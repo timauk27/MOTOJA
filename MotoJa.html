@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotoJá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped Brazilian mototaxi app — quick, confident, friendly.
+   IDEA: the dispatch board on a rider's handlebar phone: big prices, big buttons.
+   PICTURE: the live order cards themselves, price large, pickup → drop-off route line.
+   COLOUR and TYPE: cobalt #1f4cff field, white cards, sunflower #ffc400 for money; Archivo.
+   LAYOUT: one phone-width column, sticky header, segmented tabs, cards stacked. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f8,#0b0f1d);--card:light-dark(#fff,#151b30);--ink:light-dark(#111522,#eef1fb);
+--mute:light-dark(#5b6378,#9aa3bd);--line:light-dark(#dfe3ee,#263052);--brand:#1f4cff;--brand2:light-dark(#1638c9,#5d7dff);
+--gold:#ffc400;--ok:light-dark(#0a7a45,#4fd394);--bad:light-dark(#c4262e,#ff7a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:12px max(4vw,16px)}
+.top .in{max-width:560px;margin:auto;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.logo svg{width:38px;height:38px}
+.sw{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;padding:0 14px;min-height:40px;font:600 14px Archivo,sans-serif;cursor:pointer}
+main{max-width:560px;margin:auto;padding:16px max(4vw,16px) 80px}
+h1{font-size:32px;line-height:1.05;margin:8px 0 6px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:20px;margin:26px 0 10px}
+p{margin:0 0 10px}.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.roles{display:grid;gap:12px;margin-top:18px}
+.role{display:flex;gap:14px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;cursor:pointer;color:var(--ink);font:inherit}
+.role:hover,.role:focus-visible{border-color:var(--brand)}
+.role b{display:block;font-size:20px}.role svg{flex:none;width:56px;height:56px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px;gap:5px;margin:6px 0 14px}
+.seg button,.chips button{border:0;border-radius:12px;min-height:46px;font:700 16px Archivo,sans-serif;background:transparent;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+input,textarea{width:100%;font:16px Archivo,sans-serif;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:light-dark(#f7f8fc,#0f1426);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:1px;border-color:var(--brand)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--brand);color:#fff;font:800 17px Archivo,sans-serif;margin-top:16px;cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--gold);color:#1b1400}.btn.ghost{background:transparent;color:var(--bad);border:1.5px solid var(--line)}
+.btn.line{background:transparent;color:var(--brand2);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:40px;padding:0 14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.chips button[aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:#fff}
+.job .hd{display:flex;align-items:flex-start;gap:10px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand2)}
+.tag.c{background:color-mix(in srgb,var(--gold) 28%,transparent);color:light-dark(#7a5a00,#ffd54d)}
+.price{margin-left:auto;font-weight:800;font-size:28px;line-height:1;white-space:nowrap}
+.route{position:relative;margin:14px 0 4px;padding-left:26px}
+.route:before{content:"";position:absolute;left:7px;top:10px;bottom:10px;border-left:2px dashed var(--line)}
+.stop{position:relative;margin-bottom:10px}.stop:last-child{margin-bottom:0}
+.stop:before{content:"";position:absolute;left:-25px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--card)}
+.stop.to:before{background:var(--gold);border-radius:3px}
+.stop small{display:block;color:var(--mute);font-size:13px}.stop span{font-weight:600}
+.status{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:light-dark(#f2f4fa,#0f1426);font-weight:600;font-size:15px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.dot.live{animation:p 1.4s infinite}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.go{background:var(--brand)}
+@keyframes p{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot.live{animation:none}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 0}
+.steps i{height:6px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--brand)}
+.empty{text-align:center;padding:28px 16px;color:var(--mute)}
+.empty svg{width:84px;height:84px;opacity:.8}
+.online{display:flex;align-items:center;gap:12px}
+.tog{margin-left:auto;width:62px;height:36px;border-radius:999px;border:0;background:var(--line);position:relative;cursor:pointer;flex:none}
+.tog:after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+.tog[aria-pressed=true]{background:var(--ok)}.tog[aria-pressed=true]:after{left:30px}
+.quote{display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 20%,transparent)}
+.quote b{margin-left:auto;font-size:28px;line-height:1;white-space:nowrap}.quote small{display:block;color:var(--mute);font-size:13px}
+.maplink{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--brand2)}
+details.card summary{cursor:pointer;font-weight:700;min-height:28px}
+.tar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px}.tar h3{grid-column:1/-1;margin:14px 0 0;font-size:16px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.banner{font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--gold) 22%,transparent);margin-bottom:12px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:#111522;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;transition:.25s;max-width:92vw;z-index:9;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="12" cy="33" r="8" fill="none" stroke="#fff" stroke-width="4"/><circle cx="37" cy="33" r="8" fill="none" stroke="#fff" stroke-width="4"/><path d="M12 33l9-12h9l7 12M26 21l-3-7h-6M30 21h6l3-5" fill="none" stroke="#ffc400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>MotoJá</div>
+  <button class="sw" id="swRole" hidden>Trocar perfil</button>
+</div></header>
+
+<main>
+  <div class="banner" id="demoNote" hidden>Modo de teste: os pedidos ficam só nesta tela. Troque de perfil no topo para ver o lado do motorista.</div>
+
+  <!-- Escolha de perfil -->
+  <section id="vRole" hidden>
+    <h1>Moto rápida pra levar você ou sua encomenda</h1>
+    <p class="mute">Como você vai usar o app?</p>
+    <div class="roles">
+      <button class="role" data-role="cliente"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1f4cff"/><circle cx="28" cy="21" r="8" fill="#fff"/><path d="M13 44c2-9 8-13 15-13s13 4 15 13" fill="#ffc400"/></svg><span><b>Quero chamar</b><span class="mute small">Pedir corrida ou enviar uma entrega</span></span></button>
+      <button class="role" data-role="motorista"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#ffc400"/><circle cx="16" cy="36" r="6" fill="none" stroke="#111522" stroke-width="3.5"/><circle cx="40" cy="36" r="6" fill="none" stroke="#111522" stroke-width="3.5"/><path d="M16 36l7-10h8l6 10M33 26h5l3-4" fill="none" stroke="#111522" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Sou motorista</b><span class="mute small">Ver pedidos abertos e aceitar</span></span></button>
+    </div>
+  </section>
+
+  <!-- Cliente -->
+  <section id="vCliente" hidden>
+    <div class="seg" role="group" aria-label="Tipo de pedido">
+      <button id="tE" aria-pressed="true">Entrega</button>
+      <button id="tC" aria-pressed="false">Corrida</button>
+    </div>
+    <form class="card" id="fE">
+      <h1 style="font-size:26px">Enviar uma entrega</h1>
+      <p class="mute small">Informe de onde sai e para onde vai. O valor é calculado pela distância, e o primeiro motorista que aceitar vai até a empresa buscar.</p>
+      <label for="eEmp">Nome da empresa</label><input id="eEmp" required placeholder="Ex.: Padaria Pão Quente" autocomplete="organization">
+      <label for="eCol">Endereço da empresa (coleta)</label><input id="eCol" required placeholder="Rua, número, bairro">
+      <label for="eDes">Endereço de entrega</label><input id="eDes" required placeholder="Rua, número, bairro">
+      <div class="row2">
+        <div><label for="eKm">Distância (km)</label><input id="eKm" required inputmode="decimal" placeholder="Ex.: 4,5"></div>
+        <div><label for="eTel">Telefone</label><input id="eTel" inputmode="tel" placeholder="(11) 90000-0000"></div>
+      </div>
+      <a class="maplink" id="eMap" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver a distância no Google Maps</a>
+      <label for="eObs">Observação (opcional)</label><textarea id="eObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
+      <div class="quote"><div>Valor da entrega<small id="eInfo">Informe a distância</small></div><b id="eQ">—</b></div>
+      <button class="btn">Publicar entrega</button>
+    </form>
+    <form class="card" id="fC" hidden>
+      <h1 style="font-size:26px">Chamar uma moto</h1>
+      <p class="mute small">Diga onde você está e para onde vai. O valor é calculado pela distância.</p>
+      <label for="cNome">Seu nome</label><input id="cNome" required autocomplete="given-name" placeholder="Ex.: Carla">
+      <label for="cOri">Onde você está</label><input id="cOri" required placeholder="Rua, número ou ponto de referência">
+      <label for="cDes">Para onde vai</label><input id="cDes" required placeholder="Destino">
+      <div class="row2">
+        <div><label for="cKm">Distância (km)</label><input id="cKm" required inputmode="decimal" placeholder="Ex.: 6"></div>
+        <div><label for="cTel">Telefone</label><input id="cTel" inputmode="tel" placeholder="(11) 90000-0000"></div>
+      </div>
+      <a class="maplink" id="cMap" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver a distância no Google Maps</a>
+      <div class="quote"><div>Valor da corrida<small id="cInfo">Informe a distância</small></div><b id="cQ">—</b></div>
+      <button class="btn gold">Chamar moto</button>
+    </form>
+    <details class="card" id="tarifas" hidden>
+      <summary>Tabela de preços (só o dono vê)</summary>
+      <p class="small mute" style="margin-top:8px">Valor = taxa fixa + km × preço por km + minutos × preço por minuto. Se der menos que o mínimo, cobra o mínimo. O tempo é estimado a 25 km/h.</p>
+      <form id="fTar"><div class="tar">
+        <h3>Entrega</h3>
+        <div><label for="t_e_base">Taxa fixa (R$)</label><input id="t_e_base" inputmode="decimal"></div>
+        <div><label for="t_e_km">Por km (R$)</label><input id="t_e_km" inputmode="decimal"></div>
+        <div><label for="t_e_min">Por minuto (R$)</label><input id="t_e_min" inputmode="decimal"></div>
+        <div><label for="t_e_minimo">Mínimo (R$)</label><input id="t_e_minimo" inputmode="decimal"></div>
+        <h3>Corrida</h3>
+        <div><label for="t_c_base">Taxa fixa (R$)</label><input id="t_c_base" inputmode="decimal"></div>
+        <div><label for="t_c_km">Por km (R$)</label><input id="t_c_km" inputmode="decimal"></div>
+        <div><label for="t_c_min">Por minuto (R$)</label><input id="t_c_min" inputmode="decimal"></div>
+        <div><label for="t_c_minimo">Mínimo (R$)</label><input id="t_c_minimo" inputmode="decimal"></div>
+      </div><button class="btn">Salvar preços</button></form>
+    </details>
+    <h2>Seus pedidos</h2>
+    <div id="myList"></div>
+  </section>
+
+  <!-- Motorista -->
+  <section id="vMotorista" hidden>
+    <form class="card" id="fPerfil" hidden>
+      <h1 style="font-size:26px">Seu cadastro</h1>
+      <p class="mute small">Clientes veem seu nome e a placa quando você aceita.</p>
+      <label for="mNome">Seu nome</label><input id="mNome" required autocomplete="given-name">
+      <label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase">
+      <button class="btn">Salvar e começar</button>
+    </form>
+    <div id="drv" hidden>
+      <div class="card online">
+        <div><b id="mHello">Olá</b><div class="mute small" id="mSub"></div></div>
+        <button class="tog" id="tog" aria-pressed="true" aria-label="Ficar online"></button>
+      </div>
+      <div id="active"></div>
+      <div id="openWrap">
+        <h2>Pedidos abertos</h2>
+        <div class="chips" id="filt" style="margin:-2px 0 12px"><button data-f="todos" aria-pressed="true">Todos</button><button data-f="entrega" aria-pressed="false">Entregas</button><button data-f="corrida" aria-pressed="false">Corridas</button></div>
+        <div id="openList"></div>
+      </div>
+      <button class="btn line" id="editPerfil" style="margin-top:22px">Editar nome e placa</button>
+    </div>
+  </section>
+  <p class="note" id="conn" hidden></p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(+n||0);
+const num=s=>parseFloat(String(s).trim().replace(',','.'));
+const fmt=n=>String(n).replace('.',',');
+const TAR0={entrega:{base:5,km:1.8,min:0.2,minimo:8},corrida:{base:3,km:1.5,min:0.25,minimo:7}};
+let tar=JSON.parse(JSON.stringify(TAR0)),dono=false,tarRef=null;
+const minutos=km=>Math.round(km/25*60);
+const preco=(tipo,km)=>{const t=tar[tipo]||TAR0[tipo],m=minutos(km);return Math.round(Math.max(t.minimo,t.base+km*t.km+m*t.min)*100)/100};
+const ls={get(k,d){try{const v=localStorage.getItem('mj_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mj_'+k,JSON.stringify(v))}catch(e){}}};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:`há ${Math.round(m/60)} h`};
+const mapa=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+
+let me=ls.get('uid',null)||('u'+Math.random().toString(36).slice(2,10));ls.set('uid',me);
+let role=ls.get('role',null),drvInfo=ls.get('drv',null),online=ls.get('on',true),tab='entrega',filtro='todos';
+let pedidos=[],store=null,ready=false;
+
+/* ---------- Armazenamento: banco compartilhado ou modo de teste local ---------- */
+function localStore(){
+  const subs=[];const emit=()=>subs.forEach(f=>f(pedidos.slice()));
+  return{local:true,
+    subscribe(f){subs.push(f);f([])},
+    async add(d){const id='p'+Date.now();pedidos=[{id,...d},...pedidos];emit()},
+    async update(id,p){pedidos=pedidos.map(x=>x.id===id?{...x,...p}:x);emit()},
+    async claim(id,p){const x=pedidos.find(x=>x.id===id);if(!x||x.status!=='aberto')return false;await this.update(id,p);return true}};
+}
+function dbStore(db){
+  const col=db.collection('pedidos');
+  return{local:false,
+    subscribe(f,err){return col.orderBy('criadoEm','desc').limit(300).onSnapshot(s=>f(s.docs.map(d=>({id:d.id,...d.data()})),s.metadata),err)},
+    async add(d){await col.add(d)},
+    async update(id,p){await col.doc(id).update(p)},
+    async claim(id,p){const ref=col.doc(id);const l=await ref.acquire({holder:me,ttlMs:4000});if(!l.acquired)return false;
+      const s=await ref.get();if(!s.exists||s.data().status!=='aberto')return false;await ref.update(p);return true}};
+}
+async function start(){
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')])}catch(e){}
+  if(db){try{const id=await user?.id();if(id)me=id}catch(e){}store=dbStore(db);
+    try{dono=(await user?.isOwner())??false}catch(e){}
+    tarRef=db.doc('config/tarifas');
+    tarRef.onSnapshot(s=>{if(s.exists){const d=s.data();tar={entrega:{...TAR0.entrega,...d.entrega},corrida:{...TAR0.corrida,...d.corrida}}}fillTar();quote()},()=>{});}
+  else{store=localStore();dono=true;$('#demoNote').hidden=false}
+  $('#tarifas').hidden=!dono;fillTar();
+  const conn=$('#conn');const timer=setTimeout(()=>{if(!ready){conn.hidden=false;conn.textContent='Não foi possível carregar os pedidos ainda. Verifique sua internet.'}},10000);
+  store.subscribe((list,meta)=>{pedidos=list;if(!meta||!meta.fromCache){ready=true;clearTimeout(timer);conn.hidden=true}render()},
+    e=>{clearTimeout(timer);conn.hidden=false;conn.textContent='A conexão com os pedidos caiu. Recarregue a página.'});
+  render();
+}
+
+/* ---------- Telas ---------- */
+function show(){
+  $('#vRole').hidden=!!role;$('#vCliente').hidden=role!=='cliente';$('#vMotorista').hidden=role!=='motorista';
+  $('#swRole').hidden=!role;$('#swRole').textContent=role==='motorista'?'Quero chamar':'Sou motorista';
+}
+document.querySelectorAll('.role').forEach(b=>b.onclick=()=>{role=b.dataset.role;ls.set('role',role);render()});
+$('#swRole').onclick=()=>{role=role==='motorista'?'cliente':'motorista';ls.set('role',role);render();scrollTo(0,0)};
+
+const setTab=t=>{tab=t;$('#tE').setAttribute('aria-pressed',t==='entrega');$('#tC').setAttribute('aria-pressed',t==='corrida');$('#fE').hidden=t!=='entrega';$('#fC').hidden=t!=='corrida'};
+$('#tE').onclick=()=>setTab('entrega');$('#tC').onclick=()=>setTab('corrida');
+function quote(){
+  for(const [p,tipo,o,d] of [['e','entrega','eCol','eDes'],['c','corrida','cOri','cDes']]){
+    const km=num($('#'+p+'Km').value),ok=km>0&&km<500;
+    $('#'+p+'Q').textContent=ok?brl(preco(tipo,km)):'—';
+    $('#'+p+'Info').textContent=ok?`${fmt(km)} km · cerca de ${minutos(km)} min`:'Informe a distância';
+    const oa=$('#'+o).value.trim(),da=$('#'+d).value.trim();
+    $('#'+p+'Map').href=oa&&da?'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(oa)+'&destination='+encodeURIComponent(da):'https://www.google.com/maps';
+  }
+}
+['eKm','cKm','eCol','eDes','cOri','cDes'].forEach(k=>$('#'+k).addEventListener('input',quote));
+const TK=['base','km','min','minimo'];
+function fillTar(){if(document.activeElement?.closest?.('#fTar'))return;for(const [p,tipo] of [['e','entrega'],['c','corrida']])TK.forEach(k=>$(`#t_${p}_${k}`).value=fmt(tar[tipo][k]))}
+$('#fTar').onsubmit=async e=>{e.preventDefault();const n={entrega:{},corrida:{}};
+  for(const [p,tipo] of [['e','entrega'],['c','corrida']])for(const k of TK){const v=num($(`#t_${p}_${k}`).value);if(!(v>=0))return toast('Confira os valores da tabela');n[tipo][k]=v}
+  try{if(tarRef)await tarRef.set(n);tar=n;quote();document.activeElement?.blur?.();toast('Preços salvos')}catch(err){toast('Só o dono pode mudar os preços')}};
+
+// lembrar campos do cliente
+const saved=ls.get('cli',{});['eEmp','eCol','eTel','cNome','cTel'].forEach(k=>{if(saved[k])$('#'+k).value=saved[k]});
+const remember=()=>{const o={};['eEmp','eCol','eTel','cNome','cTel'].forEach(k=>o[k]=$('#'+k).value);ls.set('cli',o)};
+
+async function publicar(d,form){
+  const btn=form.querySelector('.btn');btn.disabled=true;
+  try{await store.add({...d,status:'aberto',criadoPor:me,criadoEm:Date.now()});remember();toast(d.tipo==='entrega'?'Entrega publicada! Aguardando motorista.':'Moto chamada! Aguardando motorista.');
+    form.querySelectorAll('[data-clear]').forEach(i=>i.value='');quote();$('#myList').scrollIntoView({behavior:'smooth'})}
+  catch(e){toast(e?.code==='quota_exceeded'?'Limite de pedidos atingido.':'Não deu para enviar. Tente de novo.')}
+  btn.disabled=false;
+}
+['eDes','eKm','eObs','cOri','cDes','cKm'].forEach(k=>$('#'+k).dataset.clear=1);
+$('#fE').onsubmit=e=>{e.preventDefault();const km=num($('#eKm').value);if(!(km>0&&km<500))return toast('Informe a distância em km');
+  publicar({tipo:'entrega',nome:$('#eEmp').value.trim(),origem:$('#eCol').value.trim(),destino:$('#eDes').value.trim(),km,minutos:minutos(km),valor:preco('entrega',km),tel:$('#eTel').value.trim(),obs:$('#eObs').value.trim()},e.target)};
+$('#fC').onsubmit=e=>{e.preventDefault();const km=num($('#cKm').value);if(!(km>0&&km<500))return toast('Informe a distância em km');
+  publicar({tipo:'corrida',nome:$('#cNome').value.trim(),origem:$('#cOri').value.trim(),destino:$('#cDes').value.trim(),km,minutos:minutos(km),valor:preco('corrida',km),tel:$('#cTel').value.trim(),obs:''},e.target)};
+
+const STAT={
+  aberto:['live','Procurando motorista…'],
+  aceito:['go',p=>`${p.motorista?.nome||'Motorista'} (${p.motorista?.placa||''}) aceitou e está indo ${p.tipo==='entrega'?'buscar na empresa':'até você'}`],
+  rota:['go',p=>p.tipo==='entrega'?'Pedido coletado, a caminho da entrega':'Em viagem'],
+  concluido:['ok',p=>p.tipo==='entrega'?'Entregue':'Corrida finalizada'],
+  cancelado:['bad','Cancelado']};
+const passo={aberto:0,aceito:1,rota:2,concluido:3,cancelado:0};
+
+function cardHTML(p,mode){
+  const st=STAT[p.status]||STAT.aberto,txt=typeof st[1]==='function'?st[1](p):st[1],ent=p.tipo==='entrega';
+  const a=passo[p.status];
+  let acts='';
+  if(mode==='cli'&&(p.status==='aberto'||p.status==='aceito'))acts=`<button class="btn ghost" data-act="cancel" data-id="${esc(p.id)}">Cancelar pedido</button>`;
+  if(mode==='open')acts=`<button class="btn gold" data-act="aceitar" data-id="${esc(p.id)}">Aceitar ${ent?'entrega':'corrida'} · ${brl(p.valor)}</button>`;
+  if(mode==='ativo'){
+    const alvo=p.status==='aceito'?p.origem:p.destino;
+    acts=`<a class="btn line" href="${esc(mapa(alvo))}" target="_blank" rel="noopener">Abrir rota no mapa</a>`+
+      (p.status==='aceito'?`<button class="btn" data-act="coletar" data-id="${esc(p.id)}">${ent?'Peguei a encomenda':'Passageiro embarcou'}</button>`
+      :`<button class="btn gold" data-act="finalizar" data-id="${esc(p.id)}">${ent?'Entrega feita':'Finalizar corrida'}</button>`);
+  }
+  const quem=ent?esc(p.nome):'Passageiro: '+esc(p.nome);
+  return `<div class="card job"><div class="hd"><div><span class="tag ${ent?'':'c'}">${ent?'Entrega':'Corrida'}</span><div style="font-weight:700;margin-top:6px">${quem}</div><div class="mute small">${esc(ago(p.criadoEm))}${p.km?' · '+esc(fmt(p.km))+' km':''}</div></div><div class="price">${esc(brl(p.valor))}</div></div>
+  <div class="route"><div class="stop"><small>${ent?'Coleta na empresa':'Buscar em'}</small><span>${esc(p.origem)}</span></div><div class="stop to"><small>${ent?'Entregar em':'Destino'}</small><span>${esc(p.destino)}</span></div></div>
+  ${p.obs?`<p class="small mute" style="margin-top:8px">Obs.: ${esc(p.obs)}</p>`:''}
+  ${mode==='ativo'&&p.tel?`<p class="small" style="margin-top:8px">Telefone: <b>${esc(p.tel)}</b></p>`:''}
+  ${mode!=='open'?`<div class="status"><span class="dot ${st[0]==='live'?'live':st[0]}"></span>${esc(txt)}</div>`:''}
+  ${mode!=='open'&&p.status!=='cancelado'?`<div class="steps"><i class="${a>=1?'on':''}"></i><i class="${a>=2?'on':''}"></i><i class="${a>=3?'on':''}"></i></div>`:''}
+  ${acts}</div>`;
+}
+const vazio=(t,s)=>`<div class="card empty"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="currentColor" opacity=".08"/><circle cx="26" cy="52" r="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="58" cy="52" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M26 52l9-13h10l8 13M45 39h7l4-6" fill="none" stroke="#ffc400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><p style="font-weight:700;color:var(--ink);margin-top:8px">${t}</p><p class="small">${s}</p></div>`;
+
+function render(){
+  show();
+  if(role==='cliente'){
+    const mine=pedidos.filter(p=>p.criadoPor===me);
+    $('#myList').innerHTML=mine.length?mine.map(p=>cardHTML(p,'cli')).join(''):vazio('Nenhum pedido ainda','Quando você publicar uma entrega ou chamar uma moto, o andamento aparece aqui.');
+  }
+  if(role==='motorista'){
+    $('#fPerfil').hidden=!!drvInfo;$('#drv').hidden=!drvInfo;if(!drvInfo)return;
+    $('#mHello').textContent='Olá, '+drvInfo.nome;
+    const ativo=pedidos.find(p=>p.motorista?.id===me&&(p.status==='aceito'||p.status==='rota'));
+    const feitos=pedidos.filter(p=>p.motorista?.id===me&&p.status==='concluido');
+    $('#mSub').textContent=`${drvInfo.placa} · ${online?'Online':'Offline'} · hoje: ${brl(feitos.filter(p=>new Date(p.fimEm||0).toDateString()===new Date().toDateString()).reduce((s,p)=>s+(+p.valor||0),0))}`;
+    $('#tog').setAttribute('aria-pressed',online);
+    $('#active').innerHTML=ativo?`<h2>Em andamento</h2>`+cardHTML(ativo,'ativo'):'';
+    $('#openWrap').hidden=!!ativo;
+    const abertos=pedidos.filter(p=>p.status==='aberto'&&(filtro==='todos'||p.tipo===filtro));
+    $('#openList').innerHTML=!online?vazio('Você está offline','Ligue o botão acima para ver pedidos.'):
+      abertos.length?abertos.map(p=>cardHTML(p,'open')).join(''):vazio('Nenhum pedido aberto agora','Assim que uma empresa ou passageiro chamar, aparece aqui na hora.');
+  }
+}
+
+$('#fPerfil').onsubmit=e=>{e.preventDefault();drvInfo={nome:$('#mNome').value.trim(),placa:$('#mPlaca').value.trim().toUpperCase()};ls.set('drv',drvInfo);render()};
+$('#editPerfil').onclick=()=>{$('#mNome').value=drvInfo?.nome||'';$('#mPlaca').value=drvInfo?.placa||'';drvInfo=null;render()};
+$('#tog').onclick=()=>{online=!online;ls.set('on',online);render()};
+$('#filt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;[...$('#filt').children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||!store)return;const id=b.dataset.id,act=b.dataset.act;b.disabled=true;
+  try{
+    if(act==='aceitar'){
+      if(pedidos.some(p=>p.motorista?.id===me&&(p.status==='aceito'||p.status==='rota'))){toast('Finalize o pedido atual primeiro');}
+      else{const ok=await store.claim(id,{status:'aceito',motorista:{id:me,nome:drvInfo.nome,placa:drvInfo.placa},aceitoEm:Date.now()});
+        toast(ok?'Aceito! Siga até o local de coleta.':'Outro motorista pegou esse pedido.');scrollTo({top:0,behavior:'smooth'})}
+    }
+    if(act==='coletar'){await store.update(id,{status:'rota',coletaEm:Date.now()});toast('Boa! Agora siga para o destino.')}
+    if(act==='finalizar'){await store.update(id,{status:'concluido',fimEm:Date.now()});toast('Concluído! Valor somado aos ganhos de hoje.')}
+    if(act==='cancel'){await store.update(id,{status:'cancelado'});toast('Pedido cancelado')}
+  }catch(err){toast('Não deu certo. Tente de novo.')}
+  b.disabled=false;
+});
+setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
+start();
+}
+</script>
+</body>
+</html>
