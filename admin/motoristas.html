@@ -31,7 +31,9 @@
   </aside>
   <main class="main">
     <h1>Gestão de Motoristas</h1>
-    <p class="mute">Nenhum cadastro é liberado automaticamente: confira CNH, CPF, placa e foto antes de aprovar. Aqui você aprova, ativa ou bloqueia entregadores.</p>
+    <p class="mute">Nenhum cadastro é liberado automaticamente: confira idade (21+), CNH categoria A há 2 anos com EAR, curso especializado, colete refletivo, moto categoria aluguel/inspeção e documentos antes de aprovar — conferência pessoal e documental. Aqui você aprova, ativa ou bloqueia entregadores.</p>
+    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado; os dados abaixo são de demonstração, com documentos mascarados.</p></div>
+    
     <div class="stat-grid">
       <div class="stat"><b id="nAprovados">—</b><span>Aprovados</span></div>
       <div class="stat"><b id="nPendentes">—</b><span>Aguardando aprovação</span></div>
@@ -64,7 +66,7 @@
         if (d.status === 'approved') acts += '<button class="btn btn-line btn-sm" data-act="bloquear" data-id="' + MJ.esc(d.id) + '">Bloquear</button> ';
         if (d.status === 'suspended') acts += '<button class="btn btn-sm" data-act="ativar" data-id="' + MJ.esc(d.id) + '">Ativar</button> ';
         return '<tr><td><strong>' + MJ.esc(d.nome) + '</strong><br><span class="small mute">Placa ' + MJ.esc(d.placa) + ' · ' + (d.online ? '<span class="dot"></span>Online' : '<span class="dot off"></span>Offline') + '</span></td>'
-          + '<td class="small">CPF ' + MJ.esc(d.cpf) + '<br>CNH ' + MJ.esc(d.cnh) + '<br>Foto: ' + MJ.esc(d.foto || '—') + '</td>'
+          + '<td class="small">CPF ' + MJ.esc(d.cpf) + '<br>CNH ' + MJ.esc(d.cnh) + '<br>Foto: ' + MJ.esc(d.foto || '—') + (d.categoria ? '<br>Categoria ' + MJ.esc(d.categoria) + ' · Curso: ' + MJ.esc(d.curso || '—') : '') + '</td>'
           + '<td>' + badge + '</td><td>' + d.entregas + '</td><td>' + (d.avaliacao != null ? d.avaliacao.toFixed(1).replace('.', ',') : '—') + '</td><td>' + acts + '</td></tr>';
       }).join('') + '</table>'
       : '<div class="card"><p><strong>Nenhum motorista cadastrado ainda.</strong></p></div>';

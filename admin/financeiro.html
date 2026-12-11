@@ -32,10 +32,12 @@
   <main class="main">
     <h1>Conciliação Financeira</h1>
     <p class="mute">Confira os Pix recebidos, a taxa da plataforma (platform_fee) e quanto deve ser repassado a cada entregador (driver_payout).</p>
+    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado; os dados abaixo são de demonstração, com documentos mascarados.</p></div>
+    
 
     <div class="card">
       <h3>Regra do preço — só aqui, no admin</h3>
-      <p>Entrega ou corrida até 2,5 km: <strong>R$ 10,00</strong> no total — <strong>R$ 7,80 para o motorista</strong> (driver_payout) e <strong>R$ 2,20 para a empresa</strong> (platform_fee). Acima de 2,5 km, o valor por km extra está em aberto e o pedido fica como valor a confirmar.</p>
+      <p>Tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong>. Na base, <strong>R$ 7,80 para o motorista</strong> (driver_payout, 78%) e <strong>R$ 2,20 para a empresa</strong> (platform_fee, 22%); o km extra segue a mesma proporção 78/22. Contraproposta só fora da tabela: acima de 10 km ou carga especial.</p>
       <p class="small mute">Pagamento: só Pix ou cartão, sem dinheiro. No piloto, o pagamento é por Pix; o split automático entra depois que o CNPJ sair.</p>
     </div>
 
@@ -68,15 +70,15 @@
   var paid = dels.filter(function (d) { return d.payStatus === 'PAID' && d.status !== 'CANCELLED'; });
   var totalPix = paid.reduce(function (a, d) { return a + (+d.total || 0); }, 0);
   document.getElementById('fPix').textContent = MJ.brl(totalPix);
-  document.getElementById('fTaxa').textContent = MJ.brl(paid.length * companyShare);
-  document.getElementById('fRepasse').textContent = MJ.brl(paid.length * driverShare);
+  document.getElementById('fTaxa').textContent = MJ.brl(totalPix * 0.22);
+  document.getElementById('fRepasse').textContent = MJ.brl(totalPix * 0.78);
   document.getElementById('fEntregas').textContent = paid.length;
 
   var por = {};
   paid.forEach(function (d) {
     var k = d.driver || 'Sem motorista';
     por[k] = por[k] || { n: 0, repasse: 0, taxa: 0 };
-    por[k].n++; por[k].repasse += driverShare; por[k].taxa += companyShare;
+    por[k].n++; por[k].repasse += (+d.total || 0) * 0.78; por[k].taxa += (+d.total || 0) * 0.22;
   });
   var names = Object.keys(por);
   document.getElementById('porMotorista').innerHTML = names.length ? '<table><tr><th>Entregador</th><th>Entregas pagas</th><th>Repasse (driver_payout)</th><th>Taxa da plataforma</th></tr>' +
@@ -87,7 +89,7 @@
 
   document.getElementById('list').innerHTML = paid.length ? '<table><tr><th>Pedido</th><th>Loja</th><th>Motorista</th><th>Status</th><th>Valor (Pix)</th><th>Repasse</th><th>Taxa</th></tr>' +
     paid.map(function (d) {
-      return '<tr><td><strong>' + MJ.esc(d.id) + '</strong></td><td>' + MJ.esc(d.store) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.brl(d.total || 0) + '</td><td>' + MJ.brl(driverShare) + '</td><td>' + MJ.brl(companyShare) + '</td></tr>';
+      return '<tr><td><strong>' + MJ.esc(d.id) + '</strong></td><td>' + MJ.esc(d.store) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.brl(d.total || 0) + '</td><td>' + MJ.brl((+d.total || 0) * 0.78) + '</td><td>' + MJ.brl((+d.total || 0) * 0.22) + '</td></tr>';
     }).join('') + '</table>'
     : '<div class="card"><p class="small mute">Nenhuma entrega paga neste momento.</p></div>';
 })();

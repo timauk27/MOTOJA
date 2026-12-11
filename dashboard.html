@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
@@ -23,6 +24,8 @@
       <a href="dashboard.html" class="on">Dashboard</a>
       <a href="historico.html">Histórico e financeiro</a>
       <a href="perfil.html">Perfil da empresa</a>
+      <a href="pedir.html">Pedir sem conta (passageiro)</a>
+      <a href="ajuda.html">Ajuda / bot no Zap</a>
       <a href="index.html">Ver site público</a>
       <a href="#" id="logoutLink">Sair</a>
     </nav>
@@ -39,12 +42,15 @@
       <div class="stat"><b id="stSpent">—</b><span>Total gasto (entregues)</span></div>
     </div>
 
-    <h2>Mapa ao vivo</h2>
-    <div class="map-ph">
-      <strong>Mapa ao vivo — Entre Rios de Minas</strong>
-      <span class="small">Os motoristas online aparecem aqui quando o mapa em tempo real for ligado. Por enquanto, use o mapa do Google para ver a rota de cada entrega.</span>
-      <a class="btn btn-dark btn-sm" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir mapa no Google Maps</a>
+    <h2>Mapa ao vivo — dentro do MotoJá</h2>
+    <p class="map-note">Loja/origem, cliente/destino e motorista na mesma tela, sem sair do aplicativo. Posições de <strong>demonstração</strong> até o GPS real e o Supabase ligarem.</p>
+    <div id="mapaDashboard" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas com origem, destino e motorista"></div>
+    <div class="map-actions">
+      <button class="btn btn-sm" type="button" onclick="MJ.toast('Pedido aceito nesta tela (demonstração).')">Aceitar</button>
+      <button class="btn btn-dark btn-sm" type="button" onclick="MJ.toast('Marcado como peguei (demonstração).')">Peguei</button>
+      <button class="btn btn-line btn-sm" type="button" onclick="MJ.toast('Marcado como entregue (demonstração).')">Entreguei</button>
     </div>
+    <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador e do bot</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
 
     <h2 style="margin-top:28px">Nova Entrega</h2>
     <form class="card" id="fNova">
@@ -59,7 +65,7 @@
       <label for="nObs">Observação (opcional)</label><textarea id="nObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
       <label for="nPag">Pagamento</label>
       <select id="nPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
-      <div class="quote"><div>Valor da entrega<small id="nInfo">Informe a distância</small></div><b id="nQ">—</b></div>
+      <div class="quote"><div>Valor da entrega<small id="nInfo">R$ 10,00 até 2,5 km + R$ 2,00/km extra</small></div><b id="nQ">—</b></div>
       <p style="margin-top:14px"><button class="btn">Criar entrega</button></p>
     </form>
 
@@ -69,7 +75,10 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="mapa.js"></script>
 <script src="app.js"></script>
+<script>if(window.MJMap)MJMap.init("mapaDashboard",{origem:"Loja / origem",destino:"Cliente / destino"});</script>
 <script>
 (function () {
   var s = MJ.guard();
@@ -91,7 +100,7 @@
     document.getElementById('stSpent').textContent = MJ.brl(spent);
     document.getElementById('openList').innerHTML = open.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>' +
       open.map(function (d) {
-        return '<tr><td><strong>' + MJ.esc(d.id) + '</strong><br><span class="small mute">' + MJ.when(d.createdAt) + '</span></td><td>' + MJ.esc(d.destino) + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + (d.total != null ? MJ.brl(d.total) : 'A confirmar') + '</td><td><a href="entrega.html?id=' + MJ.esc(d.id) + '">Ver detalhes</a></td></tr>';
+        return '<tr><td><strong>' + MJ.esc(d.id) + '</strong><br><span class="small mute">' + MJ.when(d.createdAt) + '</span></td><td>' + MJ.esc(d.destino) + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + '</td><td><a href="entrega.html?id=' + MJ.esc(d.id) + '">Ver detalhes</a></td></tr>';
       }).join('') + '</table>'
       : '<div class="card"><p><strong>Nenhuma entrega em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela aparece aqui e para os motoristas online.</p></div>';
   }
@@ -101,9 +110,8 @@
     var q = document.getElementById('nQ'), info = document.getElementById('nInfo');
     if (!(km > 0)) { q.textContent = '—'; info.textContent = 'Informe a distância'; return; }
     var pr = MJ.priceFor(km);
-    if (!pr.confirmed) { q.textContent = 'A confirmar'; info.textContent = km + ' km · acima de 2,5 km — valor a confirmar'; return; }
     q.textContent = MJ.brl(pr.total);
-    info.textContent = km + ' km · até 2,5 km';
+    info.textContent = km + ' km · R$ 10,00 até 2,5 km + R$ 2,00/km extra' + (pr.counterAllowed ? ' · fora da tabela: contraproposta permitida' : '');
   }
   document.getElementById('nKm').addEventListener('input', quote);
 
@@ -117,13 +125,13 @@
     dels.unshift({
       id: id, store: s.nome, origem: document.getElementById('nOrigem').value.trim(),
       destino: document.getElementById('nDestino').value.trim(), km: km,
-      total: pr.confirmed ? pr.total : null, status: 'PENDING', payStatus: 'WAITING_PAYMENT',
+      total: pr.total, status: 'PENDING', payStatus: 'WAITING_PAYMENT',
       driver: null, counter: null, createdAt: Date.now(),
       obs: document.getElementById('nObs').value.trim(), tel: document.getElementById('nTel').value.trim(),
       pagamento: document.getElementById('nPag').value
     });
     MJ.saveDeliveries(dels);
-    MJ.toast(pr.confirmed ? 'Entrega ' + id + ' criada! Aguardando motorista.' : 'Entrega ' + id + ' criada com valor a confirmar.');
+    MJ.toast('Entrega ' + id + ' criada por ' + MJ.brl(pr.total) + '! Aguardando motorista.');
     location.href = 'entrega.html?id=' + id;
   });
   render();

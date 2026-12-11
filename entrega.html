@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
@@ -23,6 +24,8 @@
       <a href="dashboard.html" class="on">Dashboard</a>
       <a href="historico.html">Histórico e financeiro</a>
       <a href="perfil.html">Perfil da empresa</a>
+      <a href="pedir.html">Pedir sem conta (passageiro)</a>
+      <a href="ajuda.html">Ajuda / bot no Zap</a>
       <a href="index.html">Ver site público</a>
       <a href="#" id="logoutLink">Sair</a>
     </nav>
@@ -35,6 +38,8 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="mapa.js"></script>
 <script src="app.js"></script>
 <script>
 (function () {
@@ -54,20 +59,23 @@
   }
   document.getElementById('title').textContent = 'Entrega ' + d.id;
 
-  function save() { MJ.saveDeliveries(dels); render(); }
+  function save() { MJ.saveDeliveries(dels); render(); if (window.MJMap) MJMap.init('mapaEntrega', { origem: d.origem, destino: d.destino }); }
 
   function render() {
     var h = '<div class="card"><p>' + MJ.statusBadge(d.status) + ' ' + MJ.payBadge(d.payStatus) + '</p>'
       + '<p><strong>Coleta:</strong> ' + MJ.esc(d.origem) + '<br><strong>Entrega:</strong> ' + MJ.esc(d.destino)
       + '<br><strong>Distância:</strong> ' + MJ.esc(String(d.km).replace('.', ',')) + ' km &middot; <strong>Loja:</strong> ' + MJ.esc(d.store)
       + '<br><strong>Motorista:</strong> ' + MJ.esc(d.driver || 'Aguardando aceite') + ' &middot; <strong>Criada:</strong> ' + MJ.when(d.createdAt) + '</p>'
-      + '<p><strong>Valor:</strong> ' + (d.total != null ? MJ.brl(d.total) : 'A confirmar') + '</p>'
+      + '<p><strong>Valor:</strong> ' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + '</p>'
       + (d.obs ? '<p class="small mute">Obs.: ' + MJ.esc(d.obs) + '</p>' : '')
-      + '<p><a class="btn btn-line btn-sm" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Ver rota no Google Maps</a></p></div>';
+      + '<div id="mapaEntrega" class="map-embed" role="img" aria-label="Mapa da entrega dentro do MotoJá"></div>'
+      + '<p class="map-note">Mapa dentro do MotoJá — origem, destino e motorista (demonstração até o GPS/Supabase ligar). <a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>'
+      + '<div class="map-actions"><button class="btn btn-sm" id="actAceitar">Aceitar</button><button class="btn btn-dark btn-sm" id="actPeguei">Peguei</button><button class="btn btn-line btn-sm" id="actEntreguei">Entreguei</button></div></div>';
 
     // Negociação / contraproposta
     if (d.status === 'COUNTER_OFFER' && d.counter != null) {
-      h += '<div class="card"><h3>Contraproposta do motorista</h3><p>O motorista ' + MJ.esc(d.driver || '') + ' propôs <strong>' + MJ.brl(d.counter) + '</strong> para esta entrega (valor original: ' + (d.total != null ? MJ.brl(d.total) : 'a confirmar') + ').</p>'
+      h += '<div class="card"><h3>Contraproposta do motorista (fora da tabela)</h3><p class="small mute">Contraproposta só vale fora da tabela de preços: acima de 10 km ou carga especial. Dentro da tabela (R$ 10,00 até 2,5 km + R$ 2,00/km extra), o preço é fixo.</p>'
+        + '<p>O motorista ' + MJ.esc(d.driver || '') + ' propôs <strong>' + MJ.brl(d.counter) + '</strong> para esta entrega (valor original: ' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + ').</p>'
         + '<p><button class="btn" id="accCounter">Aceitar contraproposta</button> <button class="btn btn-line" id="rejCounter">Recusar</button></p></div>';
     }
 
@@ -84,7 +92,7 @@
 
     // Acompanhamento em tempo real (só após PAID)
     if (d.payStatus === 'PAID' && ['IN_TRANSIT', 'DELIVERED'].indexOf(d.status) >= 0) {
-      h += '<div class="map-ph"><strong>Acompanhamento em tempo real</strong><span class="small">O motorista está a caminho. A posição ao vivo aparece aqui quando o mapa em tempo real for ligado.</span><a class="btn btn-dark btn-sm" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Acompanhar rota no Google Maps</a></div>';
+      h += '<div class="card"><h3>Acompanhamento em tempo real</h3><p class="small mute">O motorista está a caminho — acompanhe pelo mapa embutido acima, sem sair do MotoJá. GPS ao vivo entra com o Supabase ligado.</p></div>';
     } else if (d.payStatus === 'PAID') {
       h += '<div class="card"><p class="small mute">Pagamento confirmado. Assim que o motorista sair para a entrega, o acompanhamento em tempo real aparece aqui.</p></div>';
     }
@@ -104,6 +112,10 @@
     if (cx) cx.addEventListener('click', function () { d.status = 'CANCELLED'; save(); MJ.toast('Entrega cancelada.'); });
   }
   render();
+  if (window.MJMap) MJMap.init('mapaEntrega', { origem: d.origem, destino: d.destino });
+  [['actAceitar','Pedido aceito nesta tela (demonstração).'],['actPeguei','Marcado como peguei (demonstração).'],['actEntreguei','Marcado como entregue (demonstração).']].forEach(function(x){
+    var b=document.getElementById(x[0]); if(b) b.addEventListener('click',function(){ MJ.toast(x[1]); });
+  });
 })();
 </script>
 </body>
