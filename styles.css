@@ -379,3 +379,25 @@ body.home{background:#fff}
 @media (prefers-reduced-motion:reduce){
   .carousel-dot,.service-card{transition:none}
 }
+
+/* ===== v10: banners com imagem de impacto + seção social ===== */
+.banner-slide.has-image{background-size:cover;background-position:center right;color:#fff;position:relative}
+.banner-slide.has-image .banner-eyebrow{color:#FFC400}
+.banner-slide.has-image h2,.banner-slide.has-image p{text-shadow:0 2px 14px rgba(11,42,74,.55)}
+.banner-slide.has-image .btn{box-shadow:0 10px 26px rgba(11,42,74,.35)}
+.banner-img-field{margin-top:14px}
+.banner-img-field img{max-width:100%;width:420px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;display:block;margin:8px 0}
+.banner-img-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.social-sec{padding:8px 0 56px}
+.social-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.social-card{display:block;border-radius:20px;overflow:hidden;border:1px solid var(--line,#E3E7EC);box-shadow:0 8px 24px rgba(11,42,74,.08);transition:transform .15s}
+.social-card:hover{transform:translateY(-3px)}
+.social-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.social-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.social-ico{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#0B2A4A,#1B4F9C);display:inline-flex;align-items:center;justify-content:center;color:#FFC400;flex:none}
+.social-ico svg{width:28px;height:28px}
+.foot-social{display:flex;gap:10px;margin-top:12px}
+.foot-social a{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;color:#FFC400}
+.foot-social a:hover{background:rgba(255,255,255,.22)}
+.foot-social svg{width:22px;height:22px}
+@media (max-width:640px){.social-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.banner-slide.has-image{background-position:center}}
