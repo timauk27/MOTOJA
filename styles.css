@@ -307,3 +307,21 @@ body.home{background:#fff}
   .home-top .btn-ghost{display:none}
   .section4{padding:40px 0 4px}
 }
+
+/* v5: botão discreto de WhatsApp na home */
+.wa-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+
+/* ===== v6: mapa embutido, login rápido, WhatsApp, guest ===== */
+.map-embed{height:340px;border-radius:16px;overflow:hidden;border:1px solid var(--line,#E3E7EC);margin:12px 0;background:#EEF2F6;z-index:0}
+.map-fallback{height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#0B2A4A}
+.map-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.map-note{font-size:13px;color:#5B6470}
+.auth-stack{display:grid;gap:10px;margin:16px 0}
+.btn-auth{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:14px;border:1.5px solid #E3E7EC;background:#fff;color:#0B2A4A;font:700 16px Inter,sans-serif;cursor:pointer}
+.btn-auth:hover{border-color:#0B2A4A}
+.btn-auth .dot{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 14px Sora,sans-serif;color:#fff;flex:none}
+.auth-sep{display:flex;align-items:center;gap:12px;color:#5B6470;font-size:13px;margin:14px 0}
+.auth-sep:before,.auth-sep:after{content:"";height:1px;background:#E3E7EC;flex:1}
+.btn-wa{background:#128C4B;color:#fff}
+.wa-float{position:fixed;right:16px;bottom:16px;z-index:30;background:#128C4B;color:#fff;text-decoration:none;font:800 15px Sora,sans-serif;padding:14px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media (max-width:760px){.map-embed{height:280px}}

@@ -1,4 +1,4 @@
-/* MotoJá v3 — app.js (MODO DE TESTE, localStorage)
+/* MotoJá v6 — app.js (MODO DE TESTE, localStorage)
    Nada aqui está conectado ao Supabase de verdade: SUPABASE_URL/ANON_KEY
    estão vazias em config.js. Sessão, empresas, motoristas e entregas são
    dados de demonstração salvos só neste navegador (prefixo mj3_).
@@ -23,31 +23,32 @@
   };
   var tt; function toast(m) { var t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 3000); }
 
-  /* Preço — nunca inventa valor acima de 2,5 km */
+  /* Preço da tabela: R$ 10 até 2,5 km + R$ 2,00/km extra (config.js).
+     Contraproposta só fora da tabela: acima de 10 km ou carga especial. */
   function priceFor(km) {
     if (!(km > 0)) return null;
-    if (km <= (PR.baseKm || 2.5)) return { total: PR.basePrice || 10, confirmed: true };
-    if (PR.perKmExtra == null) return { total: null, confirmed: false };
-    return { total: Math.round(((PR.basePrice || 10) + (km - (PR.baseKm || 2.5)) * PR.perKmExtra) * 100) / 100, confirmed: true };
+    var base = PR.basePrice || 10, baseKm = PR.baseKm || 2.5, extra = PR.perKmExtra == null ? 2 : PR.perKmExtra;
+    var total = km <= baseKm ? base : Math.round((base + (km - baseKm) * extra) * 100) / 100;
+    return { total: total, confirmed: true, counterAllowed: km > (PR.counterOfferAboveKm || 10) };
   }
 
   /* Dados de demonstração (seed, só na primeira vez) */
   function seed() {
     if (ls.get('seeded', false)) return;
     ls.set('drivers', [
-      { id: 'd1', nome: 'João Silva', cpf: '123.456.789-00', cnh: '01234567890', placa: 'ABC1D23', foto: 'foto-joao.jpg', status: 'approved', online: true, entregas: 128, avaliacao: 4.9 },
-      { id: 'd2', nome: 'Ana Souza', cpf: '987.654.321-00', cnh: '09876543210', placa: 'XYZ2E45', foto: 'foto-ana.jpg', status: 'approved', online: true, entregas: 96, avaliacao: 4.8 },
-      { id: 'd3', nome: 'Carlos Mendes', cpf: '111.222.333-44', cnh: '01112223334', placa: 'DEF3G67', foto: 'foto-carlos.jpg', status: 'pending', online: false, entregas: 0, avaliacao: null }
+      { id: 'd1', nome: 'João Silva', cpf: '***.***.***-**', cnh: '***********', placa: 'ABC1D23', foto: 'foto-joao.jpg', status: 'approved', online: true, entregas: 0, avaliacao: null },
+      { id: 'd2', nome: 'Ana Souza', cpf: '***.***.***-**', cnh: '***********', placa: 'XYZ2E45', foto: 'foto-ana.jpg', status: 'approved', online: true, entregas: 0, avaliacao: null },
+      { id: 'd3', nome: 'Carlos Mendes', cpf: '***.***.***-**', cnh: '***********', placa: 'DEF3G67', foto: 'foto-carlos.jpg', status: 'pending', online: false, entregas: 0, avaliacao: null }
     ]);
     var now = Date.now();
     ls.set('deliveries', [
       { id: 'MJ-1005', store: 'Padaria Pão Quente', origem: 'Rua das Flores, 120 — Centro', destino: 'Rua São José, 45 — Centro', km: 1.8, total: 10.00, status: 'PENDING', payStatus: 'WAITING_PAYMENT', driver: null, counter: null, createdAt: now - 8 * 60000, obs: 'Pão francês e bolo, entregar na portaria.' },
-      { id: 'MJ-1004', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Rua do Rosário, 210 — São José', km: 2.2, total: 10.00, status: 'COUNTER_OFFER', payStatus: 'WAITING_PAYMENT', driver: 'João Silva', counter: 12.00, createdAt: now - 32 * 60000, obs: 'Compras do mês, 3 sacolas.' },
+      { id: 'MJ-1004', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Estrada rural, km 12 — zona rural (fora da tabela)', km: 12, total: 29.00, status: 'COUNTER_OFFER', payStatus: 'WAITING_PAYMENT', driver: 'João Silva', counter: 34.00, createdAt: now - 32 * 60000, obs: 'Fora da tabela (>10 km): contraproposta permitida.' },
       { id: 'MJ-1003', store: 'Farmácia Vida', origem: 'Praça da Matriz, 15 — Centro', destino: 'Rua Tiradentes, 90 — Alto do Rosário', km: 2.4, total: 10.00, status: 'IN_TRANSIT', payStatus: 'PAID', driver: 'Ana Souza', counter: null, createdAt: now - 55 * 60000, obs: 'Remédio, entregar com urgência.' },
       { id: 'MJ-1002', store: 'Padaria Pão Quente', origem: 'Rua das Flores, 120 — Centro', destino: 'Rua das Palmeiras, 300 — Bela Vista', km: 2.0, total: 10.00, status: 'DELIVERED', payStatus: 'PAID', driver: 'João Silva', counter: null, createdAt: now - 26 * 3600000, obs: '' },
-      { id: 'MJ-1001', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Rua das Acácias, 12 — Centro', km: 3.1, total: null, status: 'CANCELLED', payStatus: 'WAITING_PAYMENT', driver: null, counter: null, createdAt: now - 50 * 3600000, obs: 'Cancelada pela loja — cliente desistiu.' }
+      { id: 'MJ-1001', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Rua das Acácias, 12 — Centro', km: 3.1, total: 11.20, status: 'CANCELLED', payStatus: 'WAITING_PAYMENT', driver: null, counter: null, createdAt: now - 50 * 3600000, obs: 'Cancelada pela loja — cliente desistiu.' }
     ]);
-    ls.set('company', { nome: 'Padaria Pão Quente', razao: 'Padaria Pão Quente LTDA', cnpj: '12.345.678/0001-90', tel: '(31) 90000-0000', email: 'loja@demo.com', endereco: 'Rua das Flores, 120 — Centro, Entre Rios de Minas - MG', lat: '-20.6700', lng: '-44.0600' });
+    ls.set('company', { nome: 'Padaria Pão Quente', razao: 'Padaria Pão Quente LTDA', cnpj: '**.***.***/****-** (demonstração)', tel: '(31) 90000-0000', email: 'loja@demo.com', endereco: 'Rua das Flores, 120 — Centro, Entre Rios de Minas - MG', lat: '-20.6700', lng: '-44.0600' });
     ls.set('accounts', [
       { email: 'loja@demo.com', pass: 'demo123', role: 'store', nome: 'Padaria Pão Quente' },
       { email: 'admin@demo.com', pass: 'admin123', role: 'admin', nome: 'Admin MotoJá' }
@@ -77,7 +78,55 @@
   }
   function when(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.round(m / 60) + ' h'; }
 
+
+  /* ---------- Login rápido (Supabase Auth) — placeholders honestos ----------
+     Código pronto para produção; em modo teste (sem SUPABASE_URL/ANON_KEY)
+     NENHUM login social acontece de verdade e o aviso abaixo é mostrado.
+     Produção: carregar @supabase/supabase-js, criar client com URL+ANON key e:
+       supabase.auth.signInWithOAuth({ provider: 'google'|'facebook',
+         options: { redirectTo: location.origin + '/login.html' } })
+       supabase.auth.signInWithOtp({ phone: '+55...', options: { channel: 'whatsapp' } })
+     Segredos (Google client secret / Meta app secret) ficam SÓ no painel do
+     Supabase, nunca neste arquivo. */
+  function supabaseReady() { return !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY); }
+  function authNotReady(name) {
+    toast(name + ' ainda não está ligado (modo de teste). Configure no Supabase Auth para ativar. Por enquanto, use o login de demonstração abaixo.');
+    return { ok: false, reason: 'not_configured' };
+  }
+  function signInWithOAuth(provider) {
+    if (!supabaseReady() || !window.supabase) return authNotReady(provider === 'google' ? 'Login com Google' : 'Login com Facebook');
+    var client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    return client.auth.signInWithOAuth({ provider: provider, options: { redirectTo: location.origin + '/login.html' } });
+  }
+  function signInWithOtp(phone) {
+    if (!supabaseReady() || !window.supabase) return authNotReady('Login por WhatsApp/telefone');
+    var client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    return client.auth.signInWithOtp({ phone: phone, options: { channel: 'whatsapp' } });
+  }
+  /* ---------- WhatsApp (bot/atendimento) ---------- */
+  function waLink(text) {
+    var n = String(CFG.WHATSAPP_NUMBER || '5500000000000').replace(/\D/g, '');
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
+  }
+  function waMototaxi(nome, origem, destino) {
+    return waLink('Olá! Quero chamar um mototáxi no MotoJá.\nNome: ' + (nome||'') + '\nDe (endereço): ' + (origem||'') + '\nPara (endereço): ' + (destino||''));
+  }
+  function waEntrega(loja, retirada, destino, produto) {
+    return waLink('Olá! Quero uma entrega no MotoJá.\nLoja/origem: ' + (loja||'') + '\nEndereço de retirada: ' + (retirada||'') + '\nCliente/destino: ' + (destino||'') + '\nProduto: ' + (produto||''));
+  }
+  /* ---------- Pedido guest (passageiro/cliente sem conta) ---------- */
+  function guestOrder(o) {
+    var pr = priceFor(o.km);
+    var rec = Object.assign({ id: 'MJ-' + Math.floor(1000 + Math.random()*9000), guest: true,
+      status: 'PENDING', payStatus: 'WAITING_PAYMENT', createdAt: Date.now(),
+      total: pr ? pr.total : null, counter: null, driver: null }, o);
+    var dels = getDeliveries(); dels.unshift(rec); saveDeliveries(dels);
+    ls.set('lastGuestOrder', rec.id);
+    return rec;
+  }
+
   window.MJ = { $, $$, esc, brl, num, ls, toast, priceFor, getDeliveries, getDrivers,
     saveDeliveries, saveDrivers, session, logout, guard, statusBadge, when, CFG: CFG,
+    signInWithOAuth, signInWithOtp, supabaseReady, waLink, waMototaxi, waEntrega, guestOrder,
     payBadge: function (p) { return p === 'PAID' ? '<span class="badge paid">Pago</span>' : '<span class="badge waiting">Aguardando Pix</span>'; } };
 })();
