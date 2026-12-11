@@ -39,14 +39,37 @@
 --   • CNPJ em andamento; split via gateway (ex.: Asaas) depois, com
 --     taxa comparada em percentual. No piloto, Pix primeiro.
 --
--- SEGURANÇA:
+-- SEGURANÇA (endurecida — sem atalhos de teste):
+--   • ORDEM DE CRIAÇÃO: extensões -> enums -> set_updated_at -> tabelas
+--     -> is_admin()/funções que leem tabelas -> triggers de proteção,
+--     view pública segura, bucket privado e RPCs guest -> RLS/policies
+--     -> grants mínimos. Nenhuma função referencia tabela ainda não
+--     criada (foi o erro 42P01 da primeira tentativa de Run).
 --   • RLS HABILITADA em TODAS as tabelas (14 no total).
 --   • Nenhuma policy aberta, EXCETO leitura pública dos banners ativos
 --     da home (home_banners com active = true) — conteúdo de vitrine.
+--     Todas as demais policies são TO authenticated; anon não recebe
+--     grant nas tabelas (só home_banners, drivers_public e RPCs guest).
 --   • Cada usuário só vê/edita o que é dele; motorista só vê pedidos/
---     corridas atribuídos; admin vê tudo. Documentos do motorista em
---     bucket privado do Storage, nunca URL pública.
---   • audit_log é só leitura para admin; escrita só via service_role.
+--     corridas atribuídos; admin vê tudo. A tabela drivers NÃO é
+--     legível por terceiros (tem CPF/CNH): o cliente lê apenas a view
+--     public.drivers_public, sem CPF, CNH, placa nem localização exata.
+--   • Ninguém se promove a admin nem se autoaprova como motorista:
+--     triggers de proteção bloqueiam mudança de role para 'admin',
+--     de status/legal do motorista e de valores financeiros por
+--     quem não é admin (service_role/SQL Editor não são afetados).
+--   • Pedido guest NÃO abre orders/rides: só entra pelas funções
+--     security definer create_guest_order/create_guest_ride, que
+--     validam a entrada, calculam o preço no servidor a partir de
+--     pricing_config e devolvem um token de acompanhamento (no banco
+--     fica só o hash SHA-256 do token).
+--   • Documentos do motorista em bucket privado 'driver-documents'
+--     do Storage, com policies por dono/admin, nunca URL pública.
+--   • payments e audit_log: leitura restrita; INSERT/UPDATE/DELETE
+--     só via service_role (servidor/Edge Function), sem policy de
+--     escrita para usuário autenticado — nem para admin no cliente.
+--   • Trigger em auth.users cria profiles (+customers) com role
+--     'customer' sempre; papel nunca vem de metadado do cliente.
 --   • NÃO há nenhuma chave, token ou segredo neste arquivo. Não cole
 --     chaves aqui nem no chat.
 -- ============================================================================
@@ -133,20 +156,10 @@ begin
 end;
 $$;
 
--- Verifica se o usuário logado é admin.
--- SECURITY DEFINER: roda com as permissões do dono da função e ignora RLS,
--- evitando recursão nas policies da tabela profiles.
-create or replace function public.is_admin()
-returns boolean
-language sql
-security definer
-stable
-as $$
-  select exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role = 'admin'
-  );
-$$;
+-- NOTA DE ORDEM: public.is_admin() lê public.profiles, por isso ela é
+-- criada mais abaixo, DEPOIS de todas as tabelas. Criá-la aqui, em
+-- language sql, faz o Postgres validar o corpo na criação e falhar com
+-- 42P01 (relation "public.profiles" does not exist) num banco vazio.
 
 -- ============================================================================
 -- 1) profiles — perfil base de TODOS os usuários (liga com Supabase Auth)
@@ -154,7 +167,8 @@ $$;
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   -- id = id do usuário no Supabase Auth. Não crie perfil sem usuário de Auth.
-  email text not null unique,
+  email text unique,
+  -- email pode ser NULL em login só por telefone/WhatsApp (código).
   full_name text not null,
   phone text,
   avatar_url text,
@@ -162,7 +176,7 @@ create table if not exists public.profiles (
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint profiles_email_format check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$')
+  constraint profiles_email_format check (email is null or email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$')
 );
 comment on table public.profiles is 'Perfil base de todos os usuários do MotoJá. Um perfil = um usuário do Supabase Auth (Google, Facebook, WhatsApp/telefone ou e-mail). O campo role define se é cliente, motorista, lojista ou admin. Cliente guest sem conta não tem perfil até optar por criar conta.';
 comment on column public.profiles.role is 'Papel no app: customer (cliente), driver (motorista), store_owner (lojista), admin.';
@@ -365,7 +379,13 @@ create trigger trg_products_updated_at
 -- ============================================================================
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references public.customers (id) on delete restrict,
+  customer_id uuid references public.customers (id) on delete restrict,
+  -- customer_id NULL = pedido guest (sem conta), criado só pela RPC
+  -- create_guest_order. Nesse caso guest_name/guest_phone são exigidos.
+  guest_name text,
+  guest_phone text,
+  guest_tracking_token_hash text,
+  counter_offer_required boolean not null default false,
   store_id uuid references public.stores (id) on delete set null,
   driver_id uuid references public.drivers (id) on delete set null,
   status order_status not null default 'created',
@@ -393,7 +413,12 @@ create table if not exists public.orders (
   constraint orders_price_positive check (price_total >= 0),
   constraint orders_split_sums check (driver_amount + company_amount = price_total),
   constraint orders_amounts_positive check (driver_amount >= 0 and company_amount >= 0),
-  constraint orders_distance_positive check (distance_km is null or distance_km >= 0)
+  constraint orders_distance_positive check (distance_km is null or distance_km >= 0),
+  constraint orders_customer_or_guest check (
+    customer_id is not null
+    or (guest_name is not null and guest_phone is not null
+        and guest_tracking_token_hash is not null)
+  )
 );
 comment on table public.orders is 'Pedidos de entrega. O split é obrigatório: driver_amount + company_amount = price_total (ex.: R$ 7,80 + R$ 2,20 = R$ 10,00 até 2,5 km).';
 create index if not exists idx_orders_customer on public.orders (customer_id, created_at desc);
@@ -410,7 +435,13 @@ create trigger trg_orders_updated_at
 -- ============================================================================
 create table if not exists public.rides (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references public.customers (id) on delete restrict,
+  customer_id uuid references public.customers (id) on delete restrict,
+  -- customer_id NULL = corrida guest (sem conta), criada só pela RPC
+  -- create_guest_ride. Nesse caso guest_name/guest_phone são exigidos.
+  guest_name text,
+  guest_phone text,
+  guest_tracking_token_hash text,
+  counter_offer_required boolean not null default false,
   driver_id uuid references public.drivers (id) on delete set null,
   status ride_status not null default 'requested',
   origin_address text not null,
@@ -437,7 +468,12 @@ create table if not exists public.rides (
   constraint rides_split_sums check (driver_amount + company_amount = price_total),
   constraint rides_amounts_positive check (driver_amount >= 0 and company_amount >= 0),
   constraint rides_distance_positive check (distance_km is null or distance_km >= 0),
-  constraint rides_rating_range check (rating is null or (rating >= 1 and rating <= 5))
+  constraint rides_rating_range check (rating is null or (rating >= 1 and rating <= 5)),
+  constraint rides_customer_or_guest check (
+    customer_id is not null
+    or (guest_name is not null and guest_phone is not null
+        and guest_tracking_token_hash is not null)
+  )
 );
 comment on table public.rides is 'Corridas de mototáxi. Mesmo split dos pedidos: driver_amount + company_amount = price_total.';
 create index if not exists idx_rides_customer on public.rides (customer_id, created_at desc);
@@ -479,7 +515,8 @@ create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   order_id uuid references public.orders (id) on delete set null,
   ride_id uuid references public.rides (id) on delete set null,
-  payer_id uuid not null references public.profiles (id) on delete restrict,
+  payer_id uuid references public.profiles (id) on delete restrict,
+  -- payer_id NULL só em pagamento guest criado pelo servidor.
   driver_id uuid references public.drivers (id) on delete set null,
   amount numeric(10, 2) not null,
   driver_amount numeric(10, 2) not null,
@@ -666,6 +703,537 @@ values
 on conflict (slug) do nothing;
 
 -- ============================================================================
+-- SEGURANÇA — funções, triggers de proteção, view pública, bucket e RPCs
+-- ----------------------------------------------------------------------------
+-- Tudo aqui vem DEPOIS das 14 tabelas, porque estas funções leem tabelas.
+-- is_admin() em plpgsql + security definer + search_path fixo: sem
+-- recursão de RLS em profiles e sem sequestro de search_path.
+-- ============================================================================
+
+-- Migração idempotente das colunas guest, se orders/rides já existiam:
+alter table public.orders alter column customer_id drop not null;
+alter table public.orders add column if not exists guest_name text;
+alter table public.orders add column if not exists guest_phone text;
+alter table public.orders add column if not exists guest_tracking_token_hash text;
+alter table public.orders add column if not exists counter_offer_required boolean not null default false;
+alter table public.rides alter column customer_id drop not null;
+alter table public.rides add column if not exists guest_name text;
+alter table public.rides add column if not exists guest_phone text;
+alter table public.rides add column if not exists guest_tracking_token_hash text;
+alter table public.rides add column if not exists counter_offer_required boolean not null default false;
+alter table public.payments alter column payer_id drop not null;
+alter table public.profiles alter column email drop not null;
+create unique index if not exists idx_orders_guest_token_hash
+  on public.orders (guest_tracking_token_hash)
+  where guest_tracking_token_hash is not null;
+create unique index if not exists idx_rides_guest_token_hash
+  on public.rides (guest_tracking_token_hash)
+  where guest_tracking_token_hash is not null;
+
+create or replace function public.is_admin()
+returns boolean
+language plpgsql
+security definer
+stable
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+  return exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and p.is_active = true
+  );
+end;
+$$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- --- Trigger auth.users -> profiles (+customers) ---
+-- Role nasce SEMPRE 'customer'. Nunca aceite role vindo de
+-- raw_user_meta_data: quem se cadastra não escolhe ser admin/motorista.
+-- Promoção para driver/store_owner é feita depois, no fluxo conferido;
+-- para admin, só outro admin ou o SQL Editor/service_role.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  insert into public.profiles (id, email, full_name, phone, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(
+      nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+      nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
+      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      'Cliente MotoJá'
+    ),
+    coalesce(nullif(btrim(coalesce(new.phone, '')), ''), nullif(btrim(new.raw_user_meta_data ->> 'phone'), '')),
+    'customer'
+  )
+  on conflict do nothing;
+  insert into public.customers (id)
+  select new.id
+  where exists (select 1 from public.profiles pr where pr.id = new.id)
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- --- Triggers de proteção contra auto-promoção / auto-aprovação ---
+-- auth.uid() NULL = service_role ou SQL Editor (dono do projeto): passa.
+-- Admin logado: passa. Qualquer outro usuário: campos sensíveis travados.
+create or replace function public.guard_profile_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+  if new.role = 'admin' or old.role = 'admin' then
+    raise exception 'role admin só pode ser concedido por outro admin';
+  end if;
+  if new.is_active is distinct from old.is_active then
+    raise exception 'is_active só pode ser alterado por admin';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_profile_update() from public, anon, authenticated;
+drop trigger if exists trg_profiles_guard on public.profiles;
+create trigger trg_profiles_guard
+  before update on public.profiles
+  for each row execute function public.guard_profile_update();
+
+create or replace function public.guard_driver_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+  if new.status is distinct from old.status
+     or new.legal_requirements_checked_at is distinct from old.legal_requirements_checked_at
+     or new.legal_requirements_checked_by is distinct from old.legal_requirements_checked_by
+     or new.rating is distinct from old.rating
+     or new.total_rides is distinct from old.total_rides
+     or new.total_deliveries is distinct from old.total_deliveries then
+    raise exception 'status, conferência legal e estatísticas do motorista só mudam por admin/servidor';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_driver_update() from public, anon, authenticated;
+drop trigger if exists trg_drivers_guard on public.drivers;
+create trigger trg_drivers_guard
+  before update on public.drivers
+  for each row execute function public.guard_driver_update();
+
+create or replace function public.guard_store_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+  if new.owner_id is distinct from old.owner_id
+     or new.menu_enabled is distinct from old.menu_enabled
+     or new.is_active is distinct from old.is_active then
+    raise exception 'dono, menu_enabled e is_active da loja só mudam por admin';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_store_update() from public, anon, authenticated;
+drop trigger if exists trg_stores_guard on public.stores;
+create trigger trg_stores_guard
+  before update on public.stores
+  for each row execute function public.guard_store_update();
+
+-- Pedido/corrida: valores, distância, pagamento e identidade são
+-- imutáveis para não-admin. Motorista aprovado só pode se atribuir
+-- a registro ainda sem motorista; cliente não atribui motorista.
+create or replace function public.guard_order_ride_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if auth.uid() is null or public.is_admin() then
+    return new;
+  end if;
+  if new.customer_id is distinct from old.customer_id
+     or new.guest_name is distinct from old.guest_name
+     or new.guest_phone is distinct from old.guest_phone
+     or new.guest_tracking_token_hash is distinct from old.guest_tracking_token_hash
+     or new.distance_km is distinct from old.distance_km
+     or new.price_total is distinct from old.price_total
+     or new.driver_amount is distinct from old.driver_amount
+     or new.company_amount is distinct from old.company_amount
+     or new.payment_method is distinct from old.payment_method
+     or new.counter_offer_required is distinct from old.counter_offer_required then
+    raise exception 'valores, distância, pagamento e identidade do pedido/corrida são imutáveis no cliente';
+  end if;
+  if new.driver_id is distinct from old.driver_id then
+    if old.driver_id is not null
+       or new.driver_id is distinct from auth.uid()
+       or not exists (
+         select 1 from public.drivers d
+         where d.id = auth.uid() and d.status = 'approved'
+       ) then
+      raise exception 'só motorista aprovado pode aceitar registro ainda sem motorista, atribuindo a si mesmo';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_order_ride_update() from public, anon, authenticated;
+drop trigger if exists trg_orders_guard on public.orders;
+create trigger trg_orders_guard
+  before update on public.orders
+  for each row execute function public.guard_order_ride_update();
+drop trigger if exists trg_rides_guard on public.rides;
+create trigger trg_rides_guard
+  before update on public.rides
+  for each row execute function public.guard_order_ride_update();
+
+-- --- View pública do motorista aprovado, SEM dados sensíveis ---
+-- security_invoker = false de propósito: a view roda como dona e
+-- enxerga drivers/profiles apesar da RLS, mas expõe SÓ colunas seguras
+-- e SÓ de motorista approved e ativo. Sem CPF, CNH, placa, nascimento,
+-- documentos nem latitude/longitude exata. Não adicione coluna
+-- sensível aqui sem revisar a LGPD.
+create or replace view public.drivers_public
+with (security_invoker = false) as
+select
+  d.id,
+  p.full_name,
+  p.avatar_url,
+  d.vehicle_model,
+  d.vehicle_color,
+  d.vehicle_year,
+  d.is_online,
+  d.rating,
+  d.total_rides,
+  d.total_deliveries
+from public.drivers d
+join public.profiles p on p.id = d.id
+where d.status = 'approved' and p.is_active = true;
+comment on view public.drivers_public is 'Motoristas aprovados visíveis ao cliente, sem CPF/CNH/placa/localização exata. A tabela drivers em si só é legível pelo próprio motorista e pelo admin.';
+revoke all on public.drivers_public from public;
+grant select on public.drivers_public to anon, authenticated;
+
+-- --- Bucket privado de documentos do motorista ---
+-- Convenção de caminho: {driver_id}/{doc_type}/{arquivo}
+-- ex.: 3fa85f64-.../cnh/frente.jpg — a primeira pasta é o auth.uid()
+-- do motorista dono. Leitura/escrita só do dono ou do admin, via
+-- URL assinada de curta duração gerada pelo app; nunca URL pública.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'driver-documents', 'driver-documents', false, 10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+)
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists driver_documents_storage_select on storage.objects;
+create policy driver_documents_storage_select on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'driver-documents'
+    and (
+      public.is_admin()
+      or (storage.foldername(name))[1] = auth.uid()::text
+    )
+  );
+drop policy if exists driver_documents_storage_insert on storage.objects;
+create policy driver_documents_storage_insert on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'driver-documents'
+    and (
+      public.is_admin()
+      or (storage.foldername(name))[1] = auth.uid()::text
+    )
+  );
+drop policy if exists driver_documents_storage_update on storage.objects;
+create policy driver_documents_storage_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id = 'driver-documents'
+    and (
+      public.is_admin()
+      or (storage.foldername(name))[1] = auth.uid()::text
+    )
+  )
+  with check (
+    bucket_id = 'driver-documents'
+    and (
+      public.is_admin()
+      or (storage.foldername(name))[1] = auth.uid()::text
+    )
+  );
+drop policy if exists driver_documents_storage_delete on storage.objects;
+create policy driver_documents_storage_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'driver-documents'
+    and (
+      public.is_admin()
+      or (storage.foldername(name))[1] = auth.uid()::text
+    )
+  );
+
+-- --- Preço calculado no servidor (cliente nunca informa valor) ---
+create or replace function public.calculate_price(p_distance_km numeric)
+returns table (
+  price_total numeric,
+  driver_amount numeric,
+  company_amount numeric,
+  counter_offer_required boolean
+)
+language plpgsql
+security definer
+stable
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  cfg public.pricing_config%rowtype;
+  v_total numeric;
+  v_driver numeric;
+begin
+  if p_distance_km is null or p_distance_km <= 0 or p_distance_km > 50 then
+    raise exception 'distância inválida: informe km entre 0 e 50';
+  end if;
+  select * into cfg
+    from public.pricing_config
+   where scope = 'both' and is_active = true
+   order by effective_from desc
+   limit 1;
+  if not found then
+    raise exception 'tabela de preços ativa não encontrada';
+  end if;
+  v_total := round(
+    cfg.base_price
+    + greatest(p_distance_km - cfg.base_km, 0) * cfg.per_km_extra, 2);
+  v_driver := round(v_total * (cfg.driver_share / cfg.base_price), 2);
+  return query select
+    v_total,
+    v_driver,
+    round(v_total - v_driver, 2),
+    p_distance_km > cfg.counter_offer_above_km;
+end;
+$$;
+revoke all on function public.calculate_price(numeric) from public, anon, authenticated;
+-- authenticated precisa executar para a policy de INSERT de
+-- orders/rides conferir o preço; anon NÃO executa direto.
+grant execute on function public.calculate_price(numeric) to authenticated;
+
+-- --- Pedido guest seguro (sem abrir orders para anon) ---
+create or replace function public.create_guest_order(
+  p_guest_name text,
+  p_guest_phone text,
+  p_pickup_address text,
+  p_dropoff_address text,
+  p_distance_km numeric,
+  p_payment_method public.payment_method,
+  p_store_id uuid default null,
+  p_notes text default null
+)
+returns table (
+  order_id uuid,
+  tracking_token text,
+  price_total numeric,
+  driver_amount numeric,
+  company_amount numeric,
+  counter_offer_required boolean
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_guest_phone, ''), '\D', '', 'g');
+  v_token text := encode(gen_random_bytes(32), 'hex');
+  v_price record;
+  v_id uuid;
+begin
+  if char_length(btrim(coalesce(p_guest_name, ''))) not between 2 and 120 then
+    raise exception 'nome inválido';
+  end if;
+  if char_length(v_phone) not between 10 and 13 then
+    raise exception 'telefone inválido: informe DDD + número';
+  end if;
+  if char_length(btrim(coalesce(p_pickup_address, ''))) not between 5 and 500
+     or char_length(btrim(coalesce(p_dropoff_address, ''))) not between 5 and 500 then
+    raise exception 'endereço de coleta/entrega inválido';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'observação longa demais';
+  end if;
+  if p_store_id is not null and not exists (
+    select 1 from public.stores st
+    where st.id = p_store_id and st.is_active = true
+  ) then
+    raise exception 'loja não encontrada ou inativa';
+  end if;
+  select * into v_price from public.calculate_price(p_distance_km);
+  insert into public.orders (
+    customer_id, guest_name, guest_phone, guest_tracking_token_hash,
+    counter_offer_required, store_id, status,
+    pickup_address, dropoff_address, distance_km,
+    price_total, driver_amount, company_amount, payment_method, notes
+  ) values (
+    null, btrim(p_guest_name), v_phone,
+    encode(digest(v_token, 'sha256'), 'hex'),
+    v_price.counter_offer_required, p_store_id, 'created',
+    btrim(p_pickup_address), btrim(p_dropoff_address), p_distance_km,
+    v_price.price_total, v_price.driver_amount, v_price.company_amount,
+    p_payment_method, nullif(btrim(coalesce(p_notes, '')), '')
+  )
+  returning id into v_id;
+  return query select v_id, v_token, v_price.price_total,
+    v_price.driver_amount, v_price.company_amount,
+    v_price.counter_offer_required;
+end;
+$$;
+revoke all on function public.create_guest_order(text, text, text, text, numeric, public.payment_method, uuid, text) from public;
+grant execute on function public.create_guest_order(text, text, text, text, numeric, public.payment_method, uuid, text) to anon, authenticated;
+
+create or replace function public.create_guest_ride(
+  p_guest_name text,
+  p_guest_phone text,
+  p_origin_address text,
+  p_destination_address text,
+  p_distance_km numeric,
+  p_payment_method public.payment_method,
+  p_notes text default null
+)
+returns table (
+  ride_id uuid,
+  tracking_token text,
+  price_total numeric,
+  driver_amount numeric,
+  company_amount numeric,
+  counter_offer_required boolean
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_guest_phone, ''), '\D', '', 'g');
+  v_token text := encode(gen_random_bytes(32), 'hex');
+  v_price record;
+  v_id uuid;
+begin
+  if char_length(btrim(coalesce(p_guest_name, ''))) not between 2 and 120 then
+    raise exception 'nome inválido';
+  end if;
+  if char_length(v_phone) not between 10 and 13 then
+    raise exception 'telefone inválido: informe DDD + número';
+  end if;
+  if char_length(btrim(coalesce(p_origin_address, ''))) not between 5 and 500
+     or char_length(btrim(coalesce(p_destination_address, ''))) not between 5 and 500 then
+    raise exception 'endereço de origem/destino inválido';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'observação longa demais';
+  end if;
+  select * into v_price from public.calculate_price(p_distance_km);
+  insert into public.rides (
+    customer_id, guest_name, guest_phone, guest_tracking_token_hash,
+    counter_offer_required, status,
+    origin_address, destination_address, distance_km,
+    price_total, driver_amount, company_amount, payment_method, notes
+  ) values (
+    null, btrim(p_guest_name), v_phone,
+    encode(digest(v_token, 'sha256'), 'hex'),
+    v_price.counter_offer_required, 'requested',
+    btrim(p_origin_address), btrim(p_destination_address), p_distance_km,
+    v_price.price_total, v_price.driver_amount, v_price.company_amount,
+    p_payment_method, nullif(btrim(coalesce(p_notes, '')), '')
+  )
+  returning id into v_id;
+  return query select v_id, v_token, v_price.price_total,
+    v_price.driver_amount, v_price.company_amount,
+    v_price.counter_offer_required;
+end;
+$$;
+revoke all on function public.create_guest_ride(text, text, text, text, numeric, public.payment_method, text) from public;
+grant execute on function public.create_guest_ride(text, text, text, text, numeric, public.payment_method, text) to anon, authenticated;
+
+-- Acompanhamento guest só com o token (256 bits; no banco, só o hash).
+-- Devolve o mínimo: status, valor e, se já houver motorista, nome,
+-- veículo e placa para o passageiro/cliente reconhecer a moto.
+create or replace function public.get_guest_tracking(p_token text)
+returns table (
+  kind text,
+  record_id uuid,
+  status text,
+  price_total numeric,
+  counter_offer_required boolean,
+  driver_name text,
+  vehicle_model text,
+  vehicle_color text,
+  plate text,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+stable
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_hash text;
+begin
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+    raise exception 'token de acompanhamento inválido';
+  end if;
+  v_hash := encode(digest(p_token, 'sha256'), 'hex');
+  return query
+    select 'order'::text, o.id, o.status::text, o.price_total,
+           o.counter_offer_required, p.full_name, d.vehicle_model,
+           d.vehicle_color, d.plate, o.created_at
+      from public.orders o
+      left join public.drivers d on d.id = o.driver_id
+      left join public.profiles p on p.id = d.id
+     where o.guest_tracking_token_hash = v_hash
+    union all
+    select 'ride'::text, r.id, r.status::text, r.price_total,
+           r.counter_offer_required, p.full_name, d.vehicle_model,
+           d.vehicle_color, d.plate, r.created_at
+      from public.rides r
+      left join public.drivers d on d.id = r.driver_id
+      left join public.profiles p on p.id = d.id
+     where r.guest_tracking_token_hash = v_hash;
+end;
+$$;
+revoke all on function public.get_guest_tracking(text) from public;
+grant execute on function public.get_guest_tracking(text) to anon, authenticated;
+
+-- ============================================================================
 -- RLS — Row Level Security em TODAS as tabelas (fechada por padrão)
 -- ----------------------------------------------------------------------------
 -- Princípio: sem policy de SELECT, ninguém vê nada. Cada policy abaixo
@@ -693,94 +1261,106 @@ alter table public.home_banners enable row level security;
 -- --- profiles ---
 drop policy if exists profiles_select_own_or_admin on public.profiles;
 create policy profiles_select_own_or_admin on public.profiles
-  for select using (id = auth.uid() or public.is_admin());
+  for select to authenticated using (id = auth.uid() or public.is_admin());
 drop policy if exists profiles_insert_own on public.profiles;
 create policy profiles_insert_own on public.profiles
-  for insert with check (id = auth.uid());
+  for insert to authenticated with check (id = auth.uid() and role <> 'admin');
 drop policy if exists profiles_update_own_or_admin on public.profiles;
 create policy profiles_update_own_or_admin on public.profiles
-  for update using (id = auth.uid() or public.is_admin())
+  for update to authenticated using (id = auth.uid() or public.is_admin())
   with check (id = auth.uid() or public.is_admin());
 -- Sem policy de DELETE em profiles: perfil só é apagado via Auth / admin.
 
 -- --- customers ---
 drop policy if exists customers_select_own_or_admin on public.customers;
 create policy customers_select_own_or_admin on public.customers
-  for select using (id = auth.uid() or public.is_admin());
+  for select to authenticated using (id = auth.uid() or public.is_admin());
 drop policy if exists customers_insert_own on public.customers;
 create policy customers_insert_own on public.customers
-  for insert with check (id = auth.uid());
+  for insert to authenticated with check (id = auth.uid());
 drop policy if exists customers_update_own_or_admin on public.customers;
 create policy customers_update_own_or_admin on public.customers
-  for update using (id = auth.uid() or public.is_admin())
+  for update to authenticated using (id = auth.uid() or public.is_admin())
   with check (id = auth.uid() or public.is_admin());
 
 -- --- drivers ---
 drop policy if exists drivers_select_own_approved_or_admin on public.drivers;
-create policy drivers_select_own_approved_or_admin on public.drivers
-  for select using (
+drop policy if exists drivers_select_own_or_admin on public.drivers;
+create policy drivers_select_own_or_admin on public.drivers
+  for select to authenticated using (
     id = auth.uid()
     or public.is_admin()
-    or status = 'approved'
   );
--- Nota: clientes logados veem motoristas aprovados (para o app mostrar quem
--- está disponível). Documento e CPF/CNH NÃO ficam nesta tabela visível ao
--- cliente? Atenção: CPF e CNH estão aqui. Se quiser esconder esses campos
--- do cliente, crie uma view pública sem eles e libere a view, não a tabela.
--- Por segurança, o recomendado é: no app do cliente, leia o motorista só
--- depois de atribuído à corrida/pedido, via orders/rides.
+-- SEGURANÇA: esta tabela tem CPF e CNH, por isso NENHUM terceiro a lê,
+-- nem motorista aprovado. Cliente lê public.drivers_public (view sem
+-- CPF/CNH/placa/localização) e, após a atribuição, o acompanhamento
+-- mostra nome/veículo/placa pelo pedido ou pelo token guest.
 drop policy if exists drivers_insert_own on public.drivers;
 create policy drivers_insert_own on public.drivers
-  for insert with check (id = auth.uid());
+  for insert to authenticated with check (
+    id = auth.uid()
+    and status = 'pending'
+    and legal_requirements_checked_at is null
+    and legal_requirements_checked_by is null
+  );
 drop policy if exists drivers_update_own_or_admin on public.drivers;
 create policy drivers_update_own_or_admin on public.drivers
-  for update using (id = auth.uid() or public.is_admin())
+  for update to authenticated using (id = auth.uid() or public.is_admin())
   with check (id = auth.uid() or public.is_admin());
 
 -- --- driver_documents (só o motorista dono e o admin) ---
 drop policy if exists driver_documents_select_owner_or_admin on public.driver_documents;
 create policy driver_documents_select_owner_or_admin on public.driver_documents
-  for select using (
+  for select to authenticated using (
     public.is_admin()
     or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
   );
 drop policy if exists driver_documents_insert_owner on public.driver_documents;
 create policy driver_documents_insert_owner on public.driver_documents
-  for insert with check (
+  for insert to authenticated with check (
     exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
   );
 drop policy if exists driver_documents_update_owner_or_admin on public.driver_documents;
 create policy driver_documents_update_owner_or_admin on public.driver_documents
-  for update using (
+  for update to authenticated using (
     public.is_admin()
     or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
   )
   with check (
     public.is_admin()
-    or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+    or (
+      status = 'pending'
+      and reviewed_by is null
+      and reviewed_at is null
+      and exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+    )
   );
--- Sem DELETE: documento rejeitado vira status 'rejected', não é apagado.
+-- Reenvio pelo motorista volta para 'pending' sem revisor: ele nunca
+-- aprova o próprio documento. Sem DELETE: rejeitado vira 'rejected'.
 
 -- --- stores ---
 drop policy if exists stores_select_public_active_or_owner_or_admin on public.stores;
 create policy stores_select_public_active_or_owner_or_admin on public.stores
-  for select using (
+  for select to authenticated using (
     owner_id = auth.uid()
     or public.is_admin()
     or (is_active = true and menu_enabled = true)
   );
 drop policy if exists stores_insert_owner on public.stores;
 create policy stores_insert_owner on public.stores
-  for insert with check (owner_id = auth.uid());
+  for insert to authenticated with check (
+    owner_id = auth.uid()
+    and (menu_enabled = false or public.is_admin())
+  );
 drop policy if exists stores_update_owner_or_admin on public.stores;
 create policy stores_update_owner_or_admin on public.stores
-  for update using (owner_id = auth.uid() or public.is_admin())
+  for update to authenticated using (owner_id = auth.uid() or public.is_admin())
   with check (owner_id = auth.uid() or public.is_admin());
 
 -- --- products ---
 drop policy if exists products_select_available_or_owner_or_admin on public.products;
 create policy products_select_available_or_owner_or_admin on public.products
-  for select using (
+  for select to authenticated using (
     public.is_admin()
     or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
     or (
@@ -790,13 +1370,13 @@ create policy products_select_available_or_owner_or_admin on public.products
   );
 drop policy if exists products_insert_store_owner on public.products;
 create policy products_insert_store_owner on public.products
-  for insert with check (
+  for insert to authenticated with check (
     public.is_admin()
     or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
   );
 drop policy if exists products_update_store_owner_or_admin on public.products;
 create policy products_update_store_owner_or_admin on public.products
-  for update using (
+  for update to authenticated using (
     public.is_admin()
     or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
   )
@@ -806,7 +1386,7 @@ create policy products_update_store_owner_or_admin on public.products
   );
 drop policy if exists products_delete_store_owner_or_admin on public.products;
 create policy products_delete_store_owner_or_admin on public.products
-  for delete using (
+  for delete to authenticated using (
     public.is_admin()
     or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
   );
@@ -814,17 +1394,31 @@ create policy products_delete_store_owner_or_admin on public.products
 -- --- orders ---
 drop policy if exists orders_select_parties_or_admin on public.orders;
 create policy orders_select_parties_or_admin on public.orders
-  for select using (
+  for select to authenticated using (
     customer_id = auth.uid()
     or driver_id = auth.uid()
     or public.is_admin()
+    or exists (
+      select 1 from public.stores st
+      where st.id = orders.store_id and st.owner_id = auth.uid()
+    )
   );
 drop policy if exists orders_insert_customer on public.orders;
 create policy orders_insert_customer on public.orders
-  for insert with check (customer_id = auth.uid());
+  for insert to authenticated with check (
+    customer_id = auth.uid()
+    and guest_tracking_token_hash is null
+    and exists (
+      select 1 from public.calculate_price(distance_km) cp
+      where cp.price_total = price_total
+        and cp.driver_amount = driver_amount
+        and cp.company_amount = company_amount
+        and cp.counter_offer_required = counter_offer_required
+    )
+  );
 drop policy if exists orders_update_parties_or_admin on public.orders;
 create policy orders_update_parties_or_admin on public.orders
-  for update using (
+  for update to authenticated using (
     customer_id = auth.uid()
     or driver_id = auth.uid()
     or public.is_admin()
@@ -839,17 +1433,27 @@ create policy orders_update_parties_or_admin on public.orders
 -- --- rides ---
 drop policy if exists rides_select_parties_or_admin on public.rides;
 create policy rides_select_parties_or_admin on public.rides
-  for select using (
+  for select to authenticated using (
     customer_id = auth.uid()
     or driver_id = auth.uid()
     or public.is_admin()
   );
 drop policy if exists rides_insert_customer on public.rides;
 create policy rides_insert_customer on public.rides
-  for insert with check (customer_id = auth.uid());
+  for insert to authenticated with check (
+    customer_id = auth.uid()
+    and guest_tracking_token_hash is null
+    and exists (
+      select 1 from public.calculate_price(distance_km) cp
+      where cp.price_total = price_total
+        and cp.driver_amount = driver_amount
+        and cp.company_amount = company_amount
+        and cp.counter_offer_required = counter_offer_required
+    )
+  );
 drop policy if exists rides_update_parties_or_admin on public.rides;
 create policy rides_update_parties_or_admin on public.rides
-  for update using (
+  for update to authenticated using (
     customer_id = auth.uid()
     or driver_id = auth.uid()
     or public.is_admin()
@@ -863,23 +1467,36 @@ create policy rides_update_parties_or_admin on public.rides
 -- --- deliveries ---
 drop policy if exists deliveries_select_parties_or_admin on public.deliveries;
 create policy deliveries_select_parties_or_admin on public.deliveries
-  for select using (
+  for select to authenticated using (
     driver_id = auth.uid()
     or public.is_admin()
     or exists (select 1 from public.orders o where o.id = deliveries.order_id and o.customer_id = auth.uid())
   );
 drop policy if exists deliveries_insert_driver_or_admin on public.deliveries;
 create policy deliveries_insert_driver_or_admin on public.deliveries
-  for insert with check (driver_id = auth.uid() or public.is_admin());
+  for insert to authenticated with check (
+    public.is_admin()
+    or (
+      driver_id = auth.uid()
+      and exists (
+        select 1 from public.drivers d
+        where d.id = auth.uid() and d.status = 'approved'
+      )
+      and exists (
+        select 1 from public.orders o
+        where o.id = deliveries.order_id and o.driver_id = auth.uid()
+      )
+    )
+  );
 drop policy if exists deliveries_update_driver_or_admin on public.deliveries;
 create policy deliveries_update_driver_or_admin on public.deliveries
-  for update using (driver_id = auth.uid() or public.is_admin())
+  for update to authenticated using (driver_id = auth.uid() or public.is_admin())
   with check (driver_id = auth.uid() or public.is_admin());
 
 -- --- payments ---
 drop policy if exists payments_select_parties_or_admin on public.payments;
 create policy payments_select_parties_or_admin on public.payments
-  for select using (
+  for select to authenticated using (
     payer_id = auth.uid()
     or driver_id = auth.uid()
     or public.is_admin()
@@ -888,36 +1505,36 @@ create policy payments_select_parties_or_admin on public.payments
 -- por isso NÃO há policy de INSERT para o usuário autenticado comum.
 -- Se o app precisar criar pagamento direto, crie uma Edge Function.
 drop policy if exists payments_update_admin on public.payments;
-create policy payments_update_admin on public.payments
-  for update using (public.is_admin())
-  with check (public.is_admin());
+-- Sem policy de INSERT/UPDATE/DELETE para authenticated, nem admin:
+-- pagamento só é criado/alterado pelo servidor com service_role
+-- (Edge Function + webhook do gateway conferindo assinatura).
 
 -- --- pricing_config ---
 drop policy if exists pricing_select_active_or_admin on public.pricing_config;
 create policy pricing_select_active_or_admin on public.pricing_config
-  for select using (is_active = true or public.is_admin());
+  for select to authenticated using (is_active = true or public.is_admin());
 drop policy if exists pricing_admin_all on public.pricing_config;
 create policy pricing_admin_all on public.pricing_config
-  for all using (public.is_admin())
+  for all to authenticated using (public.is_admin())
   with check (public.is_admin());
 -- Nota: "for all" aqui é só para admin. Usuário comum só lê a ativa.
 
 -- --- support_tickets ---
 drop policy if exists support_select_owner_or_admin on public.support_tickets;
 create policy support_select_owner_or_admin on public.support_tickets
-  for select using (user_id = auth.uid() or public.is_admin());
+  for select to authenticated using (user_id = auth.uid() or public.is_admin());
 drop policy if exists support_insert_owner on public.support_tickets;
 create policy support_insert_owner on public.support_tickets
-  for insert with check (user_id = auth.uid());
+  for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists support_update_owner_or_admin on public.support_tickets;
 create policy support_update_owner_or_admin on public.support_tickets
-  for update using (user_id = auth.uid() or public.is_admin())
+  for update to authenticated using (user_id = auth.uid() or public.is_admin())
   with check (user_id = auth.uid() or public.is_admin());
 
 -- --- audit_log (só admin lê; ninguém edita/apaga; insert só service_role) ---
 drop policy if exists audit_select_admin on public.audit_log;
 create policy audit_select_admin on public.audit_log
-  for select using (public.is_admin());
+  for select to authenticated using (public.is_admin());
 -- Sem policies de INSERT / UPDATE / DELETE para authenticated:
 -- só service_role (que ignora RLS) escreve aqui.
 
@@ -941,12 +1558,39 @@ create policy home_banners_delete_admin on public.home_banners
   using (public.is_admin());
 
 -- ============================================================================
+-- GRANTS MÍNIMOS (RLS continua valendo por cima disto)
+-- ----------------------------------------------------------------------------
+-- anon: NENHUMA tabela, exceto leitura de home_banners (policy só
+-- ativos) e da view drivers_public; pedido guest só via RPC.
+-- authenticated: DML nas tabelas operacionais (RLS filtra as linhas);
+-- payments/audit_log só SELECT (escrita só service_role).
+-- ============================================================================
+revoke all on all tables in schema public from public, anon;
+grant select on public.home_banners to anon;
+grant select on public.drivers_public to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.customers, public.drivers,
+  public.driver_documents, public.stores, public.products,
+  public.orders, public.rides, public.deliveries,
+  public.pricing_config, public.support_tickets, public.home_banners
+  to authenticated;
+grant select on public.payments, public.audit_log to authenticated;
+
+-- ============================================================================
 -- FIM — Verificação rápida (rode no SQL Editor depois do Run, se quiser):
 --   select table_name from information_schema.tables
 --     where table_schema = 'public' order by 1;
 --   select tablename, rowsecurity from pg_tables
 --     where schemaname = 'public' order by 1;  -- rowsecurity deve ser true
 --   -- Esperado: 14 tabelas, rowsecurity = true em todas.
+--   select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--     where n.nspname = 'public' order by 1;
+--   -- Esperado incluir: calculate_price, create_guest_order,
+--   -- create_guest_ride, get_guest_tracking, handle_new_user, is_admin.
+--   select id, public from storage.buckets where id = 'driver-documents';
+--   -- Esperado: driver-documents | false (bucket privado).
+--   select * from public.drivers_public limit 1;
+--   -- Sem CPF/CNH/placa; vazio até existir motorista aprovado.
 --   select scope, base_price, base_km, driver_share, company_share,
 --          per_km_extra, counter_offer_above_km
 --     from public.pricing_config where is_active;
