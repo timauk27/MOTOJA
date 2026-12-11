@@ -40,29 +40,49 @@
 
 <main>
 
-  <!-- v7: banners rotativos (3 públicos, cliente primeiro).
+  <!-- v8: 6 banners rotativos, na ordem pedida pelo Tiago:
+       1 empresa, 2 motorista, 3 cliente (aviso),
+       4-6 cliente como funciona 1/3, 2/3 e 3/3.
        Conteúdo padrão abaixo; admin/banners.html edita e salva em
-       localStorage "mj_banners" (modo teste, migrar p/ Supabase depois). -->
+       localStorage "mj_banners_v8" (modo teste, migrar p/ Supabase depois). -->
   <section class="wrap banner-wrap" aria-label="Destaques do MotoJá">
-    <div class="carousel" id="bannerCarousel" role="region" aria-roledescription="carrossel" aria-label="Banners do MotoJá: cliente, empresa e motorista">
+    <div class="carousel" id="bannerCarousel" role="region" aria-roledescription="carrossel" aria-label="Banners do MotoJá: empresa, motorista, cliente e como funciona para o cliente">
       <div class="carousel-track" id="bannerTrack">
-        <article class="banner-slide theme-azul is-on" role="group" aria-roledescription="banner" aria-label="1 de 3: cliente">
-          <p class="banner-eyebrow">Para você, cliente</p>
-          <h2>Peça da loja. A moto leva até você.</h2>
-          <p>Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço. R$ 10,00 até 2,5 km + R$ 2,00/km extra, Pix ou cartão.</p>
-          <a class="btn" href="pedir.html">Pedir agora sem conta</a>
-        </article>
-        <article class="banner-slide theme-amarelo" role="group" aria-roledescription="banner" aria-label="2 de 3: empresa" hidden>
+        <article class="banner-slide theme-amarelo is-on" role="group" aria-roledescription="banner" aria-label="1 de 6: empresa">
           <p class="banner-eyebrow">Para empresas e lojistas</p>
           <h2>Tem uma loja? A loja chama a moto.</h2>
           <p>Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.</p>
           <a class="btn btn-dark" href="cadastro.html">Cadastrar minha loja</a>
         </article>
-        <article class="banner-slide theme-branco" role="group" aria-roledescription="banner" aria-label="3 de 3: motorista" hidden>
+        <article class="banner-slide theme-branco" role="group" aria-roledescription="banner" aria-label="2 de 6: motorista" hidden>
           <p class="banner-eyebrow">Para motoristas</p>
           <h2>Quer ganhar por corrida e entrega?</h2>
           <p>Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.</p>
           <a class="btn btn-dark" href="cadastro-motorista.html">Cadastrar como motorista</a>
+        </article>
+        <article class="banner-slide theme-azul" role="group" aria-roledescription="banner" aria-label="3 de 6: cliente" hidden>
+          <p class="banner-eyebrow">Para você, cliente</p>
+          <h2>Peça da loja. A moto leva até você.</h2>
+          <p>Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço.</p>
+          <a class="btn" href="pedir.html">Pedir agora sem conta</a>
+        </article>
+        <article class="banner-slide theme-branco" role="group" aria-roledescription="banner" aria-label="4 de 6: cliente como funciona 1/3" hidden>
+          <p class="banner-eyebrow">Cliente, como funciona · 1 de 3</p>
+          <h2>Peça pelo site ou pelo WhatsApp da loja.</h2>
+          <p>Sem cadastro longo: você pede, a loja confirma e chama a moto pelo MotoJá. Para mototáxi, peça direto aqui.</p>
+          <a class="btn btn-dark" href="pedir.html">Pedir sem cadastro longo</a>
+        </article>
+        <article class="banner-slide theme-amarelo" role="group" aria-roledescription="banner" aria-label="5 de 6: cliente como funciona 2/3" hidden>
+          <p class="banner-eyebrow">Cliente, como funciona · 2 de 3</p>
+          <h2>Preço fechado, sem surpresa.</h2>
+          <p>R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Pagamento por Pix ou cartão, sem dinheiro.</p>
+          <a class="btn btn-dark" href="pedir.html">Ver como pedir</a>
+        </article>
+        <article class="banner-slide theme-azul" role="group" aria-roledescription="banner" aria-label="6 de 6: cliente como funciona 3/3" hidden>
+          <p class="banner-eyebrow">Cliente, como funciona · 3 de 3</p>
+          <h2>Acompanhe no mapa, dentro do MotoJá.</h2>
+          <p>Veja a moto a caminho sem sair do aplicativo, receba sua entrega ou chegue ao seu destino.</p>
+          <a class="btn" href="pedir.html">Começar agora</a>
         </article>
       </div>
       <button class="carousel-btn prev" id="bannerPrev" type="button" aria-label="Banner anterior">‹</button>
@@ -385,8 +405,8 @@
 </script>
 
 <script>
-/* v7: carrossel de banners (editável em admin/banners.html via
-   localStorage "mj_banners") + abas "como funciona" */
+/* v8: carrossel de 6 banners (editável em admin/banners.html via
+   localStorage "mj_banners_v8") + abas "como funciona" */
 (function () {
   'use strict';
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };

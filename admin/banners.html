@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin — Banners da home — MotoJá</title>
-<meta name="description" content="Editar os 3 banners rotativos da página inicial do MotoJá.">
+<meta name="description" content="Editar os 6 banners rotativos da página inicial do MotoJá.">
 <link rel="icon" href="../assets/motoja-app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,8 +33,8 @@
   </aside>
   <main class="main">
     <h1>Banners da página inicial</h1>
-    <p class="mute">Os 3 banners rotativos da home, nesta ordem de prioridade: <strong>cliente</strong> (entrada rápida, sem conta), <strong>empresa/lojista</strong> e <strong>motorista</strong>. Edite título, subtítulo, botão, link, cor, ordem e se está ativo — a pré-visualização abaixo mostra como fica.</p>
-    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado. Os banners salvos aqui ficam só neste navegador (<code>localStorage</code>, chave <code>mj_banners</code>); na produção eles vão para uma tabela no Supabase (leitura pública dos ativos, escrita só do admin).</p></div>
+    <p class="mute">Os 6 banners rotativos da home, nesta ordem: <strong>1 empresa/lojista</strong>, <strong>2 motorista</strong>, <strong>3 cliente (aviso)</strong> e <strong>4, 5 e 6 cliente como funciona</strong> (1/3, 2/3 e 3/3). Edite título, subtítulo, botão, link, cor, ordem e se está ativo — a pré-visualização abaixo mostra como fica.</p>
+    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado. Os banners salvos aqui ficam só neste navegador (<code>localStorage</code>, chave <code>mj_banners_v8</code>); na produção eles vão para uma tabela no Supabase (leitura pública dos ativos, escrita só do admin).</p></div>
 
     <form id="bannersForm" novalidate>
       <div id="bannerFields"></div>
@@ -61,7 +61,7 @@
   document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
 
-  var AUDIENCE = { cliente: 'Cliente (prioridade)', empresa: 'Empresa / lojista', motorista: 'Motorista' };
+  var AUDIENCE = { empresa: 'Empresa / lojista', motorista: 'Motorista', cliente: 'Cliente (aviso)', 'cliente como funciona 1/3': 'Cliente como funciona 1/3', 'cliente como funciona 2/3': 'Cliente como funciona 2/3', 'cliente como funciona 3/3': 'Cliente como funciona 3/3' };
   var fieldsBox = document.getElementById('bannerFields');
   var previewBox = document.getElementById('bannerPreview');
   var note = document.getElementById('saveNote');
@@ -124,7 +124,7 @@
   document.getElementById('restoreBtn').addEventListener('click', function () {
     banners = MJBanners.reset();
     renderFields(); renderPreview(banners);
-    note.textContent = 'Banners padrão restaurados (cliente, empresa e motorista).';
+    note.textContent = 'Banners padrão restaurados: empresa, motorista, cliente e cliente como funciona 1/3, 2/3 e 3/3.';
     MJ.toast('Padrão restaurado.');
   });
   renderFields();
