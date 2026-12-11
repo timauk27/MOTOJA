@@ -1,12 +1,11 @@
-/* MotoJá v7 — app.js (MODO DE TESTE, localStorage)
-   Nada aqui está conectado ao Supabase de verdade: SUPABASE_URL/ANON_KEY
-   estão vazias em config.js. Sessão, empresas, motoristas e entregas são
-   dados de demonstração salvos só neste navegador (prefixo mj3_).
-   Status usados (adaptados do schema.sql — deliveries/payments):
-   entrega: PENDING, COUNTER_OFFER, WAITING_PAYMENT, PAID, IN_TRANSIT,
-            DELIVERED, CANCELLED
-   pagamento: WAITING_PAYMENT (aguardando Pix) / PAID (pago)
-   motorista: pending / approved / suspended (bloqueado) */
+/* MotoJá v9 — app.js (banco real: Supabase projeto_motoja)
+   Sessão, perfil, pedidos, lojas, motoristas e banners vêm do banco,
+   protegidos por RLS. Nada de dado salvo só neste navegador como fonte
+   principal: no navegador ficam apenas o token de acompanhamento do
+   pedido guest (documentado em pedir.html) e a sessão do Supabase Auth
+   (gerenciada pela biblioteca oficial).
+   A chave usada é a publishable/anon (config.js); service_role nunca
+   entra no navegador. */
 (function () {
   'use strict';
   var CFG = window.MOTOJA_CONFIG || {};
@@ -16,117 +15,182 @@
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var brl = function (n) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(+n || 0); };
   var num = function (s) { return parseFloat(String(s == null ? '' : s).trim().replace(',', '.')); };
-  var ls = {
-    get: function (k, d) { try { var v = localStorage.getItem('mj3_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('mj3_' + k, JSON.stringify(v)); } catch (e) {} },
-    del: function (k) { try { localStorage.removeItem('mj3_' + k); } catch (e) {} }
-  };
-  var tt; function toast(m) { var t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 3000); }
+  var tt; function toast(m) { var t = $('#toast'); if (!t) { console.log(m); return; } t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 4200); }
+  function errMsg(error, fallback) {
+    if (!error) return fallback || 'Algo deu errado. Tente de novo.';
+    return error.message || error.error_description || fallback || 'Algo deu errado. Tente de novo.';
+  }
 
-  /* Preço da tabela: R$ 10 até 2,5 km + R$ 2,00/km extra (config.js).
-     Contraproposta só fora da tabela: acima de 10 km ou carga especial. */
+  /* ---------- Cliente Supabase único ---------- */
+  var client = null;
+  function sb() {
+    if (client) return client;
+    if (!window.supabase || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return null;
+    client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    return client;
+  }
+  function supabaseReady() { return !!sb(); }
+  function basePath() { return location.pathname.indexOf('/admin/') !== -1 ? '../' : ''; }
+
+  /* ---------- Preço: estimativa na tela; quem manda é o servidor ---------- */
   function priceFor(km) {
     if (!(km > 0)) return null;
     var base = PR.basePrice || 10, baseKm = PR.baseKm || 2.5, extra = PR.perKmExtra == null ? 2 : PR.perKmExtra;
     var total = km <= baseKm ? base : Math.round((base + (km - baseKm) * extra) * 100) / 100;
-    return { total: total, confirmed: true, counterAllowed: km > (PR.counterOfferAboveKm || 10) };
+    var driver = Math.round(total * ((PR.driverShare || 7.8) / base) * 100) / 100;
+    return { total: total, driver: driver, company: Math.round((total - driver) * 100) / 100,
+             counterAllowed: km > (PR.counterOfferAboveKm || 10) };
   }
 
-  /* Dados de demonstração (seed, só na primeira vez) */
-  function seed() {
-    if (ls.get('seeded', false)) return;
-    ls.set('drivers', [
-      { id: 'd1', nome: 'João Silva', cpf: '***.***.***-**', cnh: '***********', placa: 'ABC1D23', foto: 'foto-joao.jpg', status: 'approved', online: true, entregas: 0, avaliacao: null },
-      { id: 'd2', nome: 'Ana Souza', cpf: '***.***.***-**', cnh: '***********', placa: 'XYZ2E45', foto: 'foto-ana.jpg', status: 'approved', online: true, entregas: 0, avaliacao: null },
-      { id: 'd3', nome: 'Carlos Mendes', cpf: '***.***.***-**', cnh: '***********', placa: 'DEF3G67', foto: 'foto-carlos.jpg', status: 'pending', online: false, entregas: 0, avaliacao: null }
-    ]);
-    var now = Date.now();
-    ls.set('deliveries', [
-      { id: 'MJ-1005', store: 'Padaria Pão Quente', origem: 'Rua das Flores, 120 — Centro', destino: 'Rua São José, 45 — Centro', km: 1.8, total: 10.00, status: 'PENDING', payStatus: 'WAITING_PAYMENT', driver: null, counter: null, createdAt: now - 8 * 60000, obs: 'Pão francês e bolo, entregar na portaria.' },
-      { id: 'MJ-1004', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Estrada rural, km 12 — zona rural (fora da tabela)', km: 12, total: 29.00, status: 'COUNTER_OFFER', payStatus: 'WAITING_PAYMENT', driver: 'João Silva', counter: 34.00, createdAt: now - 32 * 60000, obs: 'Fora da tabela (>10 km): contraproposta permitida.' },
-      { id: 'MJ-1003', store: 'Farmácia Vida', origem: 'Praça da Matriz, 15 — Centro', destino: 'Rua Tiradentes, 90 — Alto do Rosário', km: 2.4, total: 10.00, status: 'IN_TRANSIT', payStatus: 'PAID', driver: 'Ana Souza', counter: null, createdAt: now - 55 * 60000, obs: 'Remédio, entregar com urgência.' },
-      { id: 'MJ-1002', store: 'Padaria Pão Quente', origem: 'Rua das Flores, 120 — Centro', destino: 'Rua das Palmeiras, 300 — Bela Vista', km: 2.0, total: 10.00, status: 'DELIVERED', payStatus: 'PAID', driver: 'João Silva', counter: null, createdAt: now - 26 * 3600000, obs: '' },
-      { id: 'MJ-1001', store: 'Mercado Central', origem: 'Av. Brasil, 800 — Centro', destino: 'Rua das Acácias, 12 — Centro', km: 3.1, total: 11.20, status: 'CANCELLED', payStatus: 'WAITING_PAYMENT', driver: null, counter: null, createdAt: now - 50 * 3600000, obs: 'Cancelada pela loja — cliente desistiu.' }
-    ]);
-    ls.set('company', { nome: 'Padaria Pão Quente', razao: 'Padaria Pão Quente LTDA', cnpj: '**.***.***/****-** (demonstração)', tel: '(31) 90000-0000', email: 'loja@demo.com', endereco: 'Rua das Flores, 120 — Centro, Entre Rios de Minas - MG', lat: '-20.6700', lng: '-44.0600' });
-    ls.set('accounts', [
-      { email: 'loja@demo.com', pass: 'demo123', role: 'store', nome: 'Padaria Pão Quente' },
-      { email: 'admin@demo.com', pass: 'admin123', role: 'admin', nome: 'Admin MotoJá' }
-    ]);
-    ls.set('seeded', true);
-  }
-  seed();
-
+  /* ---------- Status reais do banco ---------- */
   var STATUS = {
-    PENDING: ['Pendente', 'pending'], COUNTER_OFFER: ['Contraproposta', 'counter'],
-    WAITING_PAYMENT: ['Aguardando Pix', 'waiting'], PAID: ['Pago', 'paid'],
-    IN_TRANSIT: ['A caminho', 'transit'], DELIVERED: ['Entregue', 'delivered'],
-    CANCELLED: ['Cancelada', 'cancelled']
+    created: ['Criado', 'pending'], waiting_driver: ['Aguardando motorista', 'pending'],
+    requested: ['Solicitado', 'pending'], accepted: ['Aceito', 'transit'],
+    preparing: ['Preparando', 'transit'], picked_up: ['Coletado', 'transit'],
+    on_way: ['A caminho', 'transit'], in_progress: ['Em andamento', 'transit'],
+    delivered: ['Entregue', 'delivered'], completed: ['Concluído', 'delivered'],
+    cancelled: ['Cancelado', 'cancelled'], failed: ['Falhou', 'cancelled'],
+    pending: ['Pendente', 'pending'], approved: ['Aprovado', 'approved'],
+    rejected: ['Rejeitado', 'blocked'], suspended: ['Bloqueado', 'blocked']
   };
-  function statusBadge(s) { var v = STATUS[s] || [s, 'pending']; return '<span class="badge ' + v[1] + '">' + esc(v[0]) + '</span>'; }
-  function getDeliveries() { return ls.get('deliveries', []); }
-  function getDrivers() { return ls.get('drivers', []); }
-  function saveDeliveries(d) { ls.set('deliveries', d); }
-  function saveDrivers(d) { ls.set('drivers', d); }
-  function session() { return ls.get('session', null); }
-  function logout() { ls.del('session'); location.href = 'login.html'; }
+  function statusBadge(s) { var v = STATUS[s] || [s || '—', 'pending']; return '<span class="badge ' + v[1] + '">' + esc(v[0]) + '</span>'; }
+  function payBadge(p) {
+    if (p === 'paid') return '<span class="badge paid">Pago</span>';
+    if (p === 'failed' || p === 'cancelled' || p === 'refunded') return '<span class="badge cancelled">' + esc(p === 'refunded' ? 'Estornado' : p === 'failed' ? 'Falhou' : 'Cancelado') + '</span>';
+    return '<span class="badge waiting">Aguardando pagamento</span>';
+  }
+  function when(t) {
+    var ms = typeof t === 'number' ? t : Date.parse(t);
+    if (!isFinite(ms)) return '—';
+    var m = Math.round((Date.now() - ms) / 60000);
+    return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : new Date(ms).toLocaleDateString('pt-BR');
+  }
+  function shortId(id) { return id ? '#' + String(id).slice(0, 8) : '—'; }
+
+  /* ---------- Sessão real + perfil/papel ---------- */
+  var profileCache = null;
+  function currentUser() {
+    var c = sb(); if (!c) return Promise.resolve(null);
+    return c.auth.getSession().then(function (r) {
+      return (r.data && r.data.session && r.data.session.user) || null;
+    }).catch(function () { return null; });
+  }
+  function currentProfile(force) {
+    if (profileCache && !force) return Promise.resolve(profileCache);
+    return currentUser().then(function (user) {
+      if (!user) return null;
+      return sb().from('profiles').select('id,email,full_name,phone,role,is_active')
+        .eq('id', user.id).maybeSingle().then(function (r) {
+          if (r.error || !r.data) return { user: user, profile: null, role: null,
+            nome: (user.user_metadata && user.user_metadata.full_name) || user.email || 'Conta MotoJá',
+            email: user.email || '' };
+          profileCache = { user: user, profile: r.data, role: r.data.role,
+            nome: r.data.full_name || user.email || 'Conta MotoJá', email: r.data.email || user.email || '' };
+          return profileCache;
+        });
+    });
+  }
+  /* Guard assíncrono: sem sessão vai para o login (com retorno);
+     admin só entra com profiles.role = 'admin' (RLS reforça no banco). */
   function guard(role) {
-    var s = session();
-    if (!s) { location.href = 'login.html'; return null; }
-    if (role === 'admin' && s.role !== 'admin') { location.href = 'dashboard.html'; return null; }
-    return s;
+    return currentProfile().then(function (s) {
+      if (!s || !s.user) {
+        var next = encodeURIComponent(location.pathname.split('/').pop() + location.search);
+        location.href = basePath() + 'login.html?next=' + next;
+        return null;
+      }
+      if (role === 'admin' && s.role !== 'admin') {
+        toast('Esta área é só do administrador do MotoJá.');
+        location.href = basePath() + 'dashboard.html';
+        return null;
+      }
+      return s;
+    });
   }
-  function when(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.round(m / 60) + ' h'; }
-
-
-  /* ---------- Login rápido (Supabase Auth) — placeholders honestos ----------
-     Código pronto para produção; em modo teste (sem SUPABASE_URL/ANON_KEY)
-     NENHUM login social acontece de verdade e o aviso abaixo é mostrado.
-     Produção: carregar @supabase/supabase-js, criar client com URL+ANON key e:
-       supabase.auth.signInWithOAuth({ provider: 'google'|'facebook',
-         options: { redirectTo: location.origin + '/login.html' } })
-       supabase.auth.signInWithOtp({ phone: '+55...', options: { channel: 'whatsapp' } })
-     Segredos (Google client secret / Meta app secret) ficam SÓ no painel do
-     Supabase, nunca neste arquivo. */
-  function supabaseReady() { return !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY); }
-  function authNotReady(name) {
-    toast(name + ' ainda não está ligado (modo de teste). Configure no Supabase Auth para ativar. Por enquanto, use o login de demonstração abaixo.');
-    return { ok: false, reason: 'not_configured' };
+  function logout() {
+    profileCache = null;
+    var c = sb();
+    var done = function () { location.href = basePath() + 'login.html'; };
+    if (!c) { done(); return Promise.resolve(); }
+    return c.auth.signOut().then(done).catch(done);
   }
+  function afterLoginUrl(s) {
+    var next = new URLSearchParams(location.search).get('next');
+    if (next && /^[a-z0-9._-]+\.html(\?.*)?$/i.test(next)) return next;
+    return s && s.role === 'admin' ? 'admin/motoristas.html' : 'dashboard.html';
+  }
+
+  /* ---------- Login real (Supabase Auth) ---------- */
   function signInWithOAuth(provider) {
-    if (!supabaseReady() || !window.supabase) return authNotReady(provider === 'google' ? 'Login com Google' : 'Login com Facebook');
-    var client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-    return client.auth.signInWithOAuth({ provider: provider, options: { redirectTo: location.origin + '/login.html' } });
+    var c = sb();
+    if (!c) { toast('Conexão com o banco não carregou. Recarregue a página.'); return Promise.resolve({ error: { message: 'sem cliente' } }); }
+    return c.auth.signInWithOAuth({ provider: provider,
+      options: { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, 'login.html') } })
+      .then(function (r) {
+        if (r.error) toast('Não foi possível entrar: ' + errMsg(r.error));
+        return r;
+      });
   }
   function signInWithOtp(phone) {
-    if (!supabaseReady() || !window.supabase) return authNotReady('Login por WhatsApp/telefone');
-    var client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-    return client.auth.signInWithOtp({ phone: phone, options: { channel: 'whatsapp' } });
+    var c = sb();
+    if (!c) { toast('Conexão com o banco não carregou. Recarregue a página.'); return Promise.resolve({ error: { message: 'sem cliente' } }); }
+    return c.auth.signInWithOtp({ phone: phone, options: { channel: (CFG.AUTH && CFG.AUTH.phone && CFG.AUTH.phone.channel) || 'whatsapp' } })
+      .then(function (r) {
+        if (r.error) toast('Não foi possível enviar o código: ' + errMsg(r.error));
+        else toast('Código enviado. Digite o código recebido para entrar.');
+        return r;
+      });
   }
-  /* ---------- WhatsApp (bot/atendimento) ---------- */
+  function verifyOtp(phone, token) {
+    return sb().auth.verifyOtp({ phone: phone, token: token, type: 'sms' });
+  }
+  function signInPassword(email, password) {
+    return sb().auth.signInWithPassword({ email: email, password: password });
+  }
+  function signUp(email, password, fullName, phone) {
+    return sb().auth.signUp({ email: email, password: password,
+      options: { data: { full_name: fullName || '', phone: phone || '' },
+                 emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, 'login.html') } });
+  }
+
+  /* ---------- WhatsApp (mensagem pronta; número oficial pendente) ---------- */
   function waLink(text) {
-    var n = String(CFG.WHATSAPP_NUMBER || '5500000000000').replace(/\D/g, '');
+    var n = String(CFG.WHATSAPP_NUMBER || '').replace(/\D/g, '');
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
   }
   function waMototaxi(nome, origem, destino) {
-    return waLink('Olá! Quero chamar um mototáxi no MotoJá.\nNome: ' + (nome||'') + '\nDe (endereço): ' + (origem||'') + '\nPara (endereço): ' + (destino||''));
+    return waLink('Olá! Quero chamar um mototáxi no MotoJá.\nNome: ' + (nome || '') + '\nDe (endereço): ' + (origem || '') + '\nPara (endereço): ' + (destino || ''));
   }
   function waEntrega(loja, retirada, destino, produto) {
-    return waLink('Olá! Quero uma entrega no MotoJá.\nLoja/origem: ' + (loja||'') + '\nEndereço de retirada: ' + (retirada||'') + '\nCliente/destino: ' + (destino||'') + '\nProduto: ' + (produto||''));
-  }
-  /* ---------- Pedido guest (passageiro/cliente sem conta) ---------- */
-  function guestOrder(o) {
-    var pr = priceFor(o.km);
-    var rec = Object.assign({ id: 'MJ-' + Math.floor(1000 + Math.random()*9000), guest: true,
-      status: 'PENDING', payStatus: 'WAITING_PAYMENT', createdAt: Date.now(),
-      total: pr ? pr.total : null, counter: null, driver: null }, o);
-    var dels = getDeliveries(); dels.unshift(rec); saveDeliveries(dels);
-    ls.set('lastGuestOrder', rec.id);
-    return rec;
+    return waLink('Olá! Quero uma entrega no MotoJá.\nLoja/origem: ' + (loja || '') + '\nEndereço de retirada: ' + (retirada || '') + '\nCliente/destino: ' + (destino || '') + '\nProduto: ' + (produto || ''));
   }
 
-  window.MJ = { $, $$, esc, brl, num, ls, toast, priceFor, getDeliveries, getDrivers,
-    saveDeliveries, saveDrivers, session, logout, guard, statusBadge, when, CFG: CFG,
-    signInWithOAuth, signInWithOtp, supabaseReady, waLink, waMototaxi, waEntrega, guestOrder,
-    payBadge: function (p) { return p === 'PAID' ? '<span class="badge paid">Pago</span>' : '<span class="badge waiting">Aguardando Pix</span>'; } };
+  /* ---------- Pedido guest pelas RPCs (preço calculado no servidor) ---------- */
+  function createGuestOrder(o) {
+    return sb().rpc('create_guest_order', {
+      p_guest_name: o.nome, p_guest_phone: o.tel,
+      p_pickup_address: o.origem, p_dropoff_address: o.destino,
+      p_distance_km: o.km, p_payment_method: o.pagamento || 'pix',
+      p_store_id: o.storeId || null, p_notes: o.obs || null
+    });
+  }
+  function createGuestRide(o) {
+    return sb().rpc('create_guest_ride', {
+      p_guest_name: o.nome, p_guest_phone: o.tel,
+      p_origin_address: o.origem, p_destination_address: o.destino,
+      p_distance_km: o.km, p_payment_method: o.pagamento || 'pix',
+      p_notes: o.obs || null
+    });
+  }
+  function guestTracking(token) {
+    return sb().rpc('get_guest_tracking', { p_token: token });
+  }
+
+  window.MJ = { $, $$, esc, brl, num, toast, errMsg, priceFor, statusBadge, payBadge, when, shortId,
+    CFG: CFG, sb: sb, supabaseReady: supabaseReady, currentUser: currentUser,
+    currentProfile: currentProfile, guard: guard, logout: logout, afterLoginUrl: afterLoginUrl,
+    signInWithOAuth: signInWithOAuth, signInWithOtp: signInWithOtp, verifyOtp: verifyOtp,
+    signInPassword: signInPassword, signUp: signUp,
+    waLink: waLink, waMototaxi: waMototaxi, waEntrega: waEntrega,
+    createGuestOrder: createGuestOrder, createGuestRide: createGuestRide, guestTracking: guestTracking };
 })();

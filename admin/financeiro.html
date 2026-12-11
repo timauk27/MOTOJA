@@ -33,13 +33,12 @@
   <main class="main">
     <h1>Conciliação Financeira</h1>
     <p class="mute">Confira os Pix recebidos, a taxa da plataforma (platform_fee) e quanto deve ser repassado a cada entregador (driver_payout).</p>
-    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado; os dados abaixo são de demonstração, com documentos mascarados.</p></div>
     
 
     <div class="card">
       <h3>Regra do preço — só aqui, no admin</h3>
       <p>Tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong>. Na base, <strong>R$ 7,80 para o motorista</strong> (driver_payout, 78%) e <strong>R$ 2,20 para a empresa</strong> (platform_fee, 22%); o km extra segue a mesma proporção 78/22. Contraproposta só fora da tabela: acima de 10 km ou carga especial.</p>
-      <p class="small mute">Pagamento: só Pix ou cartão, sem dinheiro. No piloto, o pagamento é por Pix; o split automático entra depois que o CNPJ sair.</p>
+      <p class="small mute">Pagamento: só Pix ou cartão, sem dinheiro. Os valores abaixo vêm da tabela payments, escrita só pelo servidor de pagamentos.</p>
     </div>
 
     <div class="stat-grid">
@@ -57,43 +56,38 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../app.js"></script>
 <script>
-(function () {
-  var s = MJ.guard('admin');
+
+(async function () {
+  var s = await MJ.guard('admin');
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-
-  var PR = MJ.CFG.PRICING || {};
-  var driverShare = PR.driverShare || 7.80, companyShare = PR.companyShare || 2.20;
-  var dels = MJ.getDeliveries();
-  var paid = dels.filter(function (d) { return d.payStatus === 'PAID' && d.status !== 'CANCELLED'; });
-  var totalPix = paid.reduce(function (a, d) { return a + (+d.total || 0); }, 0);
-  document.getElementById('fPix').textContent = MJ.brl(totalPix);
-  document.getElementById('fTaxa').textContent = MJ.brl(totalPix * 0.22);
-  document.getElementById('fRepasse').textContent = MJ.brl(totalPix * 0.78);
-  document.getElementById('fEntregas').textContent = paid.length;
-
-  var por = {};
-  paid.forEach(function (d) {
-    var k = d.driver || 'Sem motorista';
-    por[k] = por[k] || { n: 0, repasse: 0, taxa: 0 };
-    por[k].n++; por[k].repasse += (+d.total || 0) * 0.78; por[k].taxa += (+d.total || 0) * 0.22;
-  });
-  var names = Object.keys(por);
-  document.getElementById('porMotorista').innerHTML = names.length ? '<table><tr><th>Entregador</th><th>Entregas pagas</th><th>Repasse (driver_payout)</th><th>Taxa da plataforma</th></tr>' +
-    names.map(function (n) {
-      return '<tr><td><strong>' + MJ.esc(n) + '</strong></td><td>' + por[n].n + '</td><td>' + MJ.brl(por[n].repasse) + '</td><td>' + MJ.brl(por[n].taxa) + '</td></tr>';
-    }).join('') + '</table>'
-    : '<div class="card"><p><strong>Nenhuma entrega paga ainda.</strong></p><p class="small mute">Quando um Pix for confirmado, o repasse aparece aqui.</p></div>';
-
-  document.getElementById('list').innerHTML = paid.length ? '<table><tr><th>Pedido</th><th>Loja</th><th>Motorista</th><th>Status</th><th>Valor (Pix)</th><th>Repasse</th><th>Taxa</th></tr>' +
-    paid.map(function (d) {
-      return '<tr><td><strong>' + MJ.esc(d.id) + '</strong></td><td>' + MJ.esc(d.store) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.brl(d.total || 0) + '</td><td>' + MJ.brl((+d.total || 0) * 0.78) + '</td><td>' + MJ.brl((+d.total || 0) * 0.22) + '</td></tr>';
-    }).join('') + '</table>'
-    : '<div class="card"><p class="small mute">Nenhuma entrega paga neste momento.</p></div>';
+  var r=await MJ.sb().from('payments')
+    .select('id,order_id,ride_id,driver_id,amount,driver_amount,company_amount,method,status,created_at')
+    .eq('status','paid').order('created_at',{ascending:false}).limit(500);
+  if(r.error) MJ.toast('Não foi possível ler pagamentos: '+MJ.errMsg(r.error));
+  var paid=r.data||[];
+  var total=paid.reduce(function(a,p){return a+(+p.amount||0);},0);
+  var taxa=paid.reduce(function(a,p){return a+(+p.company_amount||0);},0);
+  var repasse=paid.reduce(function(a,p){return a+(+p.driver_amount||0);},0);
+  document.getElementById('fPix').textContent=MJ.brl(total);
+  document.getElementById('fTaxa').textContent=MJ.brl(taxa);
+  document.getElementById('fRepasse').textContent=MJ.brl(repasse);
+  document.getElementById('fEntregas').textContent=paid.length;
+  var por={};
+  paid.forEach(function(p){var k=p.driver_id||'Sem motorista';por[k]=por[k]||{n:0,repasse:0,taxa:0};por[k].n++;por[k].repasse+=+p.driver_amount||0;por[k].taxa+=+p.company_amount||0;});
+  var keys=Object.keys(por);
+  document.getElementById('porMotorista').innerHTML=keys.length?'<table><tr><th>Entregador</th><th>Pagamentos</th><th>Repasse</th><th>Taxa</th></tr>'+
+    keys.map(function(k){return '<tr><td><strong>'+MJ.esc(k==='Sem motorista'?k:MJ.shortId(k))+'</strong></td><td>'+por[k].n+'</td><td>'+MJ.brl(por[k].repasse)+'</td><td>'+MJ.brl(por[k].taxa)+'</td></tr>';}).join('')+'</table>'
+    :'<div class="card"><p><strong>Nenhum pagamento confirmado ainda.</strong></p><p class="small mute">Quando o servidor de pagamentos confirmar um Pix/cartão, o repasse aparece aqui.</p></div>';
+  document.getElementById('list').innerHTML=paid.length?'<table><tr><th>Pagamento</th><th>Pedido/corrida</th><th>Método</th><th>Valor</th><th>Repasse</th><th>Taxa</th></tr>'+
+    paid.map(function(p){return '<tr><td><strong>'+MJ.esc(MJ.shortId(p.id))+'</strong><br><span class="small mute">'+new Date(p.created_at).toLocaleDateString('pt-BR')+'</span></td><td>'+MJ.esc(MJ.shortId(p.order_id||p.ride_id))+'</td><td>'+(p.method==='pix'?'Pix':'Cartão')+'</td><td>'+MJ.brl(p.amount)+'</td><td>'+MJ.brl(p.driver_amount)+'</td><td>'+MJ.brl(p.company_amount)+'</td></tr>';}).join('')+'</table>'
+    :'<div class="card"><p class="small mute">Nenhum pagamento confirmado neste momento.</p></div>';
 })();
+
 </script>
 </body>
 </html>

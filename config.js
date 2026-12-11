@@ -1,28 +1,28 @@
-/* MotoJá v7 — config.js (modo de teste / placeholders de integração)
-   Supabase: URL e ANON key VAZIAS. Nada aqui é chave real.
-   Login rápido (Google/Facebook/telefone) só funciona de verdade depois de:
-   1) rodar schema.sql no Supabase projeto_motoja e preencher URL + ANON key;
-   2) Google: criar OAuth client no Google Cloud e colar client id/secret no
-      Supabase Auth > Providers > Google;
-   3) Facebook: criar app na Meta e colar app id/secret no Supabase Auth >
-      Providers > Facebook;
-   4) Telefone/WhatsApp OTP: configurar provedor no Supabase Auth.
-   Nunca coloque service_role, client secret ou app secret neste arquivo. */
+/* MotoJá v9 — config.js (banco real ligado)
+   A chave abaixo é a publishable/anon do Supabase: ela pode ficar no
+   navegador porque quem protege os dados é o RLS do banco.
+   NUNCA coloque service_role, client secret ou app secret neste arquivo.
+   Google/Facebook/telefone dependem de configuração no painel do
+   Supabase Auth; os botões chamam o Supabase de verdade e mostram o
+   erro real se o provedor ainda não estiver configurado. */
 window.MOTOJA_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://mfcnovmcabrxnfkclmeg.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_IjRgU67XjupS0essS5suqA_4NHj_HFg",
   CITY: "Entre Rios de Minas",
   STATE: "MG",
-  MAP_CENTER: [-20.6700, -44.0600], // Entre Rios de Minas - MG (aprox., demonstração)
+  MAP_CENTER: [-20.6700, -44.0600], // centro aproximado de Entre Rios de Minas - MG
   AUTH: {
-    google: { enabled: false, provider: "google" },     // habilitar no Supabase Auth
-    facebook: { enabled: false, provider: "facebook" }, // habilitar no Supabase Auth
-    phone: { enabled: false, channel: "whatsapp" }      // OTP telefone/WhatsApp
+    google: { provider: "google" },
+    facebook: { provider: "facebook" },
+    phone: { channel: "whatsapp" }
   },
+  /* Só para estimativa na tela; o valor que vale é calculado no servidor
+     a partir de pricing_config. */
   PRICING: {
     basePrice: 10.00, baseKm: 2.5, driverShare: 7.80, companyShare: 2.20,
     perKmExtra: 2.00, counterOfferAboveKm: 10
   },
   PAYMENT_METHODS: ["pix", "card"],
-  WHATSAPP_NUMBER: "5500000000000" // PLACEHOLDER: trocar pelo número oficial antes de divulgar
+  /* Número oficial ainda não informado pelo Tiago: trocar antes de divulgar. */
+  WHATSAPP_NUMBER: "5500000000000"
 };

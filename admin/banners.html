@@ -34,7 +34,6 @@
   <main class="main">
     <h1>Banners da página inicial</h1>
     <p class="mute">Os 6 banners rotativos da home, nesta ordem: <strong>1 empresa/lojista</strong>, <strong>2 motorista</strong>, <strong>3 cliente (aviso)</strong> e <strong>4, 5 e 6 cliente como funciona</strong> (1/3, 2/3 e 3/3). Edite título, subtítulo, botão, link, cor, ordem e se está ativo — a pré-visualização abaixo mostra como fica.</p>
-    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado. Os banners salvos aqui ficam só neste navegador (<code>localStorage</code>, chave <code>mj_banners_v8</code>); na produção eles vão para uma tabela no Supabase (leitura pública dos ativos, escrita só do admin).</p></div>
 
     <form id="bannersForm" novalidate>
       <div id="bannerFields"></div>
@@ -52,11 +51,12 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../app.js"></script>
 <script>
-(function () {
+(async function () {
   'use strict';
-  var s = MJ.guard('admin');
+  var s = await MJ.guard('admin');
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
@@ -65,7 +65,7 @@
   var fieldsBox = document.getElementById('bannerFields');
   var previewBox = document.getElementById('bannerPreview');
   var note = document.getElementById('saveNote');
-  var banners = MJBanners.load();
+  var banners = MJBanners.DEFAULTS;
 
   function field(i, name, label, value, attrs) {
     return '<label for="b' + i + '-' + name + '">' + label + '</label>'
@@ -107,7 +107,7 @@
         + '<p class="banner-eyebrow">' + MJ.esc(b.eyebrow) + '</p>'
         + '<h2>' + MJ.esc(b.title) + '</h2><p>' + MJ.esc(b.subtitle) + '</p>'
         + '<a class="btn' + (b.theme === 'azul' ? '' : ' btn-dark') + '" href="../' + MJ.esc(b.ctaHref.replace(/^\.\.\//, '')) + '">' + MJ.esc(b.ctaText) + '</a></article>';
-    }).join('') : '<div class="card"><p><strong>Nenhum banner ativo.</strong> A home mostra os banners padrão se nada estiver salvo; com tudo desativado e salvo, o carrossel fica vazio.</p></div>';
+    }).join('') : '<div class="card"><p><strong>Nenhum banner ativo.</strong> A home mostra os banners padrão se nada estiver salvo; com tudo desativado no banco, a home volta aos padrões.</p></div>';
   }
   fieldsBox.addEventListener('input', function () { renderPreview(readForm()); });
   fieldsBox.addEventListener('change', function () { renderPreview(readForm()); });
@@ -116,19 +116,23 @@
     var list = readForm();
     var invalido = list.some(function (b) { return !b.title || !b.ctaText || !b.ctaHref; });
     if (invalido) { MJ.toast('Confira título, texto e link do botão de cada banner.'); return; }
-    banners = MJBanners.save(list);
-    renderFields(); renderPreview(banners);
-    note.textContent = 'Banners salvos neste navegador (modo teste). Abra a home para ver o carrossel atualizado.';
-    MJ.toast('Banners salvos.');
+    MJBanners.saveRemote(list).then(function (r) {
+      if (r.error) { MJ.toast('Não foi possível salvar no banco: ' + MJ.errMsg(r.error)); return; }
+      banners = list; renderFields(); renderPreview(banners);
+      note.textContent = 'Banners salvos no banco. A home já lê os ativos de lá.';
+      MJ.toast('Banners salvos no banco.');
+    });
   });
   document.getElementById('restoreBtn').addEventListener('click', function () {
-    banners = MJBanners.reset();
-    renderFields(); renderPreview(banners);
-    note.textContent = 'Banners padrão restaurados: empresa, motorista, cliente e cliente como funciona 1/3, 2/3 e 3/3.';
-    MJ.toast('Padrão restaurado.');
+    MJBanners.resetRemote().then(function (r) {
+      if (r.error) { MJ.toast('Não foi possível restaurar: ' + MJ.errMsg(r.error)); return; }
+      banners = MJBanners.DEFAULTS; renderFields(); renderPreview(banners);
+      note.textContent = 'Banners padrão restaurados no banco: empresa, motorista, cliente e cliente como funciona 1/3, 2/3 e 3/3.';
+      MJ.toast('Padrão restaurado no banco.');
+    });
   });
-  renderFields();
-  renderPreview(banners);
+  renderFields(); renderPreview(banners);
+  MJBanners.loadForAdmin().then(function (list) { banners = list; renderFields(); renderPreview(banners); });
 })();
 </script>
 </body>

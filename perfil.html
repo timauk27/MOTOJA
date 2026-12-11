@@ -45,7 +45,7 @@
         <div><label for="pLat">Latitude</label><input id="pLat" inputmode="decimal"></div>
         <div><label for="pLng">Longitude</label><input id="pLng" inputmode="decimal"></div>
       </div>
-      <label for="pLogo">Logo (nome do arquivo enviado)</label><input id="pLogo" placeholder="Ex.: logo-loja.png — o envio do arquivo vai para o armazenamento quando o Supabase for conectado">
+      <p class="note">Logo da loja entra com o cardápio, quando o admin habilitar. CNPJ/CPF e razão social ficam na descrição da loja para conferência.</p>
       <p style="margin-top:14px"><button class="btn">Salvar perfil</button></p>
     </form>
 
@@ -54,56 +54,66 @@
       <label for="sAtual">Senha atual</label><input id="sAtual" type="password" required autocomplete="current-password">
       <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
       <p style="margin-top:14px"><button class="btn btn-dark">Alterar senha</button></p>
-      <p class="note">Esqueceu a senha? Use a <a href="recuperar-senha.html">recuperação de senha</a> — o link chega no e-mail cadastrado quando a autenticação for ativada.</p>
+      <p class="note">Esqueceu a senha? Use a <a href="recuperar-senha.html">recuperação de senha</a> — o link chega no e-mail cadastrado.</p>
     </form>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
-(function () {
-  var s = MJ.guard();
+
+(async function () {
+  var s = await MJ.guard();
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email;
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-
-  var c = MJ.ls.get('company', {}) || {};
-  document.getElementById('pNome').value = c.nome || s.nome || '';
-  document.getElementById('pRazao').value = c.razao || '';
-  document.getElementById('pCnpj').value = c.cnpj || '';
-  document.getElementById('pTel').value = c.tel || '';
-  document.getElementById('pEmail').value = c.email || s.email || '';
-  document.getElementById('pEnd').value = c.endereco || '';
-  document.getElementById('pLat').value = c.lat || '';
-  document.getElementById('pLng').value = c.lng || '';
-  document.getElementById('pLogo').value = c.logo || '';
-
-  document.getElementById('fPerfil').addEventListener('submit', function (e) {
+  var store=null;
+  var r=await MJ.sb().from('stores').select('id,name,description,address,phone,lat,lng').eq('owner_id',s.user.id).limit(1).maybeSingle();
+  if(r.error) MJ.toast('Não foi possível ler a loja: '+MJ.errMsg(r.error));
+  store=r.data;
+  if(store){
+    document.getElementById('pNome').value=store.name||'';
+    document.getElementById('pTel').value=store.phone||'';
+    document.getElementById('pEnd').value=store.address||'';
+    document.getElementById('pLat').value=store.lat==null?'':store.lat;
+    document.getElementById('pLng').value=store.lng==null?'':store.lng;
+    var m=/Razão social: ([^·]+)/.exec(store.description||'');
+    document.getElementById('pRazao').value=m?m[1].trim():'';
+    var c=/CNPJ: ([^·]+)/.exec(store.description||'');
+    document.getElementById('pCnpj').value=c?c[1].trim():'';
+  }else{
+    document.getElementById('pNome').value=s.nome||'';
+  }
+  document.getElementById('pEmail').value=s.email||'';
+  document.getElementById('pEmail').readOnly=true;
+  document.getElementById('fPerfil').addEventListener('submit',async function(e){
     e.preventDefault();
-    var nc = {
-      nome: document.getElementById('pNome').value.trim(), razao: document.getElementById('pRazao').value.trim(),
-      cnpj: document.getElementById('pCnpj').value.trim(), tel: document.getElementById('pTel').value.trim(),
-      email: document.getElementById('pEmail').value.trim().toLowerCase(),
-      endereco: document.getElementById('pEnd').value.trim(),
-      lat: document.getElementById('pLat').value.trim(), lng: document.getElementById('pLng').value.trim(),
-      logo: document.getElementById('pLogo').value.trim()
-    };
-    MJ.ls.set('company', nc);
-    var sess = MJ.session(); sess.nome = nc.nome; sess.email = nc.email; MJ.ls.set('session', sess);
-    document.getElementById('who').textContent = nc.nome + ' · ' + nc.email;
-    MJ.toast('Perfil atualizado!');
+    if(!store){MJ.toast('Nenhuma loja ligada a esta conta. Cadastre a empresa primeiro.');return;}
+    var razao=document.getElementById('pRazao').value.trim();
+    var cnpj=document.getElementById('pCnpj').value.trim();
+    var up=await MJ.sb().from('stores').update({
+      name:document.getElementById('pNome').value.trim(),
+      description:'Razão social: '+razao+(cnpj?' · CNPJ: '+cnpj:''),
+      phone:document.getElementById('pTel').value.trim(),
+      address:document.getElementById('pEnd').value.trim(),
+      lat:MJ.num(document.getElementById('pLat').value)||null,
+      lng:MJ.num(document.getElementById('pLng').value)||null
+    }).eq('id',store.id);
+    if(up.error){MJ.toast('Não foi possível salvar: '+MJ.errMsg(up.error));return;}
+    await MJ.sb().from('profiles').update({phone:document.getElementById('pTel').value.trim()}).eq('id',s.user.id);
+    MJ.toast('Perfil da loja atualizado no banco!');
   });
-  document.getElementById('fSenha').addEventListener('submit', function (e) {
+  document.getElementById('fSenha').addEventListener('submit',async function(e){
     e.preventDefault();
-    var accs = MJ.ls.get('accounts', []);
-    var acc = accs.find(function (a) { return a.email.toLowerCase() === s.email.toLowerCase(); });
-    if (!acc || acc.pass !== document.getElementById('sAtual').value) { MJ.toast('Senha atual incorreta.'); return; }
-    acc.pass = document.getElementById('sNova').value;
-    MJ.ls.set('accounts', accs);
-    MJ.toast('Senha alterada!');
-    e.target.reset();
+    var check=await MJ.signInPassword(s.email,document.getElementById('sAtual').value);
+    if(check.error){MJ.toast('Senha atual incorreta.');return;}
+    var r2=await MJ.sb().auth.updateUser({password:document.getElementById('sNova').value});
+    if(r2.error){MJ.toast('Não foi possível alterar: '+MJ.errMsg(r2.error));return;}
+    MJ.toast('Senha alterada!'); e.target.reset();
   });
 })();
+
 </script>
 </body>
 </html>

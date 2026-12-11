@@ -33,7 +33,6 @@
   <main class="main">
     <h1>Gestão de Motoristas</h1>
     <p class="mute">Nenhum cadastro é liberado automaticamente: confira idade (21+), CNH categoria A há 2 anos com EAR, curso especializado, colete refletivo, moto categoria aluguel/inspeção e documentos antes de aprovar — conferência pessoal e documental. Aqui você aprova, ativa ou bloqueia entregadores.</p>
-    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado; os dados abaixo são de demonstração, com documentos mascarados.</p></div>
     
     <div class="stat-grid">
       <div class="stat"><b id="nAprovados">—</b><span>Aprovados</span></div>
@@ -45,45 +44,64 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../app.js"></script>
 <script>
-(function () {
-  var s = MJ.guard('admin');
+
+(async function () {
+  var s = await MJ.guard('admin');
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-
-  function render() {
-    var drivers = MJ.getDrivers();
-    document.getElementById('nAprovados').textContent = drivers.filter(function (d) { return d.status === 'approved'; }).length;
-    document.getElementById('nPendentes').textContent = drivers.filter(function (d) { return d.status === 'pending'; }).length;
-    document.getElementById('nOnline').textContent = drivers.filter(function (d) { return d.status === 'approved' && d.online; }).length;
-    document.getElementById('nBloqueados').textContent = drivers.filter(function (d) { return d.status === 'suspended'; }).length;
-    document.getElementById('list').innerHTML = drivers.length ? '<table><tr><th>Motorista</th><th>Documentos</th><th>Status</th><th>Entregas</th><th>Avaliação</th><th>Ações</th></tr>' +
-      drivers.map(function (d) {
-        var badge = d.status === 'approved' ? '<span class="badge approved">Aprovado</span>' : d.status === 'pending' ? '<span class="badge pending">Aguardando</span>' : '<span class="badge blocked">Bloqueado</span>';
-        var acts = '';
-        if (d.status === 'pending') acts += '<button class="btn btn-sm" data-act="aprovar" data-id="' + MJ.esc(d.id) + '">Aprovar</button> ';
-        if (d.status === 'approved') acts += '<button class="btn btn-line btn-sm" data-act="bloquear" data-id="' + MJ.esc(d.id) + '">Bloquear</button> ';
-        if (d.status === 'suspended') acts += '<button class="btn btn-sm" data-act="ativar" data-id="' + MJ.esc(d.id) + '">Ativar</button> ';
-        return '<tr><td><strong>' + MJ.esc(d.nome) + '</strong><br><span class="small mute">Placa ' + MJ.esc(d.placa) + ' · ' + (d.online ? '<span class="dot"></span>Online' : '<span class="dot off"></span>Offline') + '</span></td>'
-          + '<td class="small">CPF ' + MJ.esc(d.cpf) + '<br>CNH ' + MJ.esc(d.cnh) + '<br>Foto: ' + MJ.esc(d.foto || '—') + (d.categoria ? '<br>Categoria ' + MJ.esc(d.categoria) + ' · Curso: ' + MJ.esc(d.curso || '—') : '') + '</td>'
-          + '<td>' + badge + '</td><td>' + d.entregas + '</td><td>' + (d.avaliacao != null ? d.avaliacao.toFixed(1).replace('.', ',') : '—') + '</td><td>' + acts + '</td></tr>';
-      }).join('') + '</table>'
-      : '<div class="card"><p><strong>Nenhum motorista cadastrado ainda.</strong></p></div>';
+  var drivers=[];
+  async function load(){
+    var r=await MJ.sb().from('drivers')
+      .select('id,cpf,cnh_number,plate,vehicle_model,status,is_online,total_deliveries,total_rides,rating,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category')
+      .order('created_at',{ascending:false});
+    if(r.error){MJ.toast('Não foi possível ler motoristas: '+MJ.errMsg(r.error));drivers=[];}
+    else drivers=r.data||[];
+    var ids=drivers.map(function(d){return d.id;});
+    if(ids.length){
+      var pr=await MJ.sb().from('profiles').select('id,full_name,phone').in('id',ids);
+      var byId={}; (pr.data||[]).forEach(function(x){byId[x.id]=x;});
+      drivers.forEach(function(d){d._nome=byId[d.id]?byId[d.id].full_name:'Motorista';d._tel=byId[d.id]?byId[d.id].phone:'';});
+    }
+    render();
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-act]'); if (!b) return;
-    var drivers = MJ.getDrivers();
-    var d = drivers.find(function (x) { return x.id === b.dataset.id; });
-    if (!d) return;
-    if (b.dataset.act === 'aprovar') { d.status = 'approved'; MJ.toast(d.nome + ' aprovado.'); }
-    if (b.dataset.act === 'bloquear') { d.status = 'suspended'; d.online = false; MJ.toast(d.nome + ' bloqueado.'); }
-    if (b.dataset.act === 'ativar') { d.status = 'approved'; MJ.toast(d.nome + ' ativado novamente.'); }
-    MJ.saveDrivers(drivers); render();
+  function mask(v,keep){ v=String(v||''); return v.length>keep?'***'+v.slice(-keep):'***'; }
+  function render(){
+    document.getElementById('nAprovados').textContent=drivers.filter(function(d){return d.status==='approved';}).length;
+    document.getElementById('nPendentes').textContent=drivers.filter(function(d){return d.status==='pending';}).length;
+    document.getElementById('nOnline').textContent=drivers.filter(function(d){return d.status==='approved'&&d.is_online;}).length;
+    document.getElementById('nBloqueados').textContent=drivers.filter(function(d){return d.status==='suspended';}).length;
+    document.getElementById('list').innerHTML=drivers.length?'<table><tr><th>Motorista</th><th>Documentos</th><th>Requisitos</th><th>Status</th><th>Entregas</th><th>Ações</th></tr>'+
+      drivers.map(function(d){
+        var acts='';
+        if(d.status==='pending')acts+='<button class="btn btn-sm" data-act="aprovar" data-id="'+MJ.esc(d.id)+'">Aprovar após conferência</button> ';
+        if(d.status==='approved')acts+='<button class="btn btn-line btn-sm" data-act="bloquear" data-id="'+MJ.esc(d.id)+'">Bloquear</button> ';
+        if(d.status==='suspended'||d.status==='rejected')acts+='<button class="btn btn-sm" data-act="ativar" data-id="'+MJ.esc(d.id)+'">Ativar</button> ';
+        var req=[d.cnh_category?'CNH '+d.cnh_category:'',d.cnh_ear?'EAR':'sem EAR',
+          d.specialized_course_completed?'curso ok':'sem curso',
+          d.reflective_vest?'colete ok':'sem colete',
+          d.vehicle_rental_category?'moto aluguel':'moto não aluguel'].filter(Boolean).join(' · ');
+        return '<tr><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(d.is_online?'Online':'Offline')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
+          +'<td class="small">CPF '+mask(d.cpf,2)+'<br>CNH '+mask(d.cnh_number,2)+'<br><span class="mute">Arquivos no bucket privado</span></td>'
+          +'<td class="small">'+MJ.esc(req)+'</td><td>'+MJ.statusBadge(d.status)+'</td>'
+          +'<td>'+(d.total_deliveries||0)+'</td><td>'+acts+'</td></tr>';
+      }).join('')+'</table>'
+      :'<div class="card"><p><strong>Nenhum motorista cadastrado ainda.</strong></p><p class="small mute">Cadastros reais aparecem aqui para conferência.</p></div>';
+  }
+  document.addEventListener('click',async function(e){
+    var b=e.target.closest('[data-act]'); if(!b)return;
+    var patch=b.dataset.act==='bloquear'?{status:'suspended',is_online:false}
+      :{status:'approved',legal_requirements_checked_at:new Date().toISOString(),legal_requirements_checked_by:s.user.id};
+    var r=await MJ.sb().from('drivers').update(patch).eq('id',b.dataset.id);
+    if(r.error){MJ.toast('Não foi possível atualizar: '+MJ.errMsg(r.error));return;}
+    MJ.toast('Motorista atualizado no banco.'); load();
   });
-  render();
+  load();
 })();
+
 </script>
 </body>
 </html>

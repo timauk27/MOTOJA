@@ -43,13 +43,9 @@
     </div>
 
     <h2>Mapa ao vivo — dentro do MotoJá</h2>
-    <p class="map-note">Loja/origem, cliente/destino e motorista na mesma tela, sem sair do aplicativo. Posições de <strong>demonstração</strong> até o GPS real e o Supabase ligarem.</p>
+    <p class="map-note">Mapa de Entre Rios de Minas dentro do MotoJá. Marcadores aparecem quando origem, destino ou motorista tiverem coordenada registrada no banco.</p>
     <div id="mapaDashboard" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas com origem, destino e motorista"></div>
-    <div class="map-actions">
-      <button class="btn btn-sm" type="button" onclick="MJ.toast('Pedido aceito nesta tela (demonstração).')">Aceitar</button>
-      <button class="btn btn-dark btn-sm" type="button" onclick="MJ.toast('Marcado como peguei (demonstração).')">Peguei</button>
-      <button class="btn btn-line btn-sm" type="button" onclick="MJ.toast('Marcado como entregue (demonstração).')">Entreguei</button>
-    </div>
+<p class="small mute">Aceitar, peguei e entreguei ficam na página de cada entrega, gravados no banco.</p>
     <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador e do bot</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
 
     <h2 style="margin-top:28px">Nova Entrega</h2>
@@ -77,65 +73,74 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
-<script>if(window.MJMap)MJMap.init("mapaDashboard",{origem:"Loja / origem",destino:"Cliente / destino"});</script>
 <script>
-(function () {
-  var s = MJ.guard();
+
+(async function () {
+  var s = await MJ.guard();
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email;
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-
-  function render() {
-    var drivers = MJ.getDrivers();
-    var online = drivers.filter(function (d) { return d.status === 'approved' && d.online; }).length;
-    var dels = MJ.getDeliveries();
-    var open = dels.filter(function (d) { return ['PENDING', 'COUNTER_OFFER', 'WAITING_PAYMENT', 'IN_TRANSIT'].indexOf(d.status) >= 0; });
-    var today = new Date().toDateString();
-    var doneToday = dels.filter(function (d) { return d.status === 'DELIVERED' && new Date(d.createdAt).toDateString() === today; });
-    var spent = dels.filter(function (d) { return d.status === 'DELIVERED'; }).reduce(function (a, d) { return a + (+d.total || 0); }, 0);
-    document.getElementById('stOnline').textContent = online;
-    document.getElementById('stOpen').textContent = open.length;
-    document.getElementById('stDone').textContent = doneToday.length;
-    document.getElementById('stSpent').textContent = MJ.brl(spent);
-    document.getElementById('openList').innerHTML = open.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>' +
-      open.map(function (d) {
-        return '<tr><td><strong>' + MJ.esc(d.id) + '</strong><br><span class="small mute">' + MJ.when(d.createdAt) + '</span></td><td>' + MJ.esc(d.destino) + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + '</td><td><a href="entrega.html?id=' + MJ.esc(d.id) + '">Ver detalhes</a></td></tr>';
-      }).join('') + '</table>'
-      : '<div class="card"><p><strong>Nenhuma entrega em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela aparece aqui e para os motoristas online.</p></div>';
+  if (window.MJMap) MJMap.init('mapaDashboard', {origem:'Loja / origem', destino:'Cliente / destino'});
+  var OPEN=['created','waiting_driver','accepted','preparing','picked_up','on_way'];
+  async function render() {
+    var results=await Promise.all([
+      MJ.sb().from('drivers_public').select('id,is_online'),
+      MJ.sb().from('orders').select('id,dropoff_address,status,driver_id,price_total,created_at,delivered_at,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng').order('created_at',{ascending:false}).limit(200)
+    ]);
+    var drivers=results[0].data||[], orders=results[1].data||[];
+    if(results[1].error) MJ.toast('Não foi possível ler as entregas: '+MJ.errMsg(results[1].error));
+    var open=orders.filter(function(o){return OPEN.indexOf(o.status)>=0;});
+    var today=new Date().toDateString();
+    var doneToday=orders.filter(function(o){return o.status==='delivered'&&o.delivered_at&&new Date(o.delivered_at).toDateString()===today;});
+    var spent=orders.filter(function(o){return o.status==='delivered';}).reduce(function(a,o){return a+(+o.price_total||0);},0);
+    document.getElementById('stOnline').textContent=drivers.filter(function(d){return d.is_online;}).length;
+    document.getElementById('stOpen').textContent=open.length;
+    document.getElementById('stDone').textContent=doneToday.length;
+    document.getElementById('stSpent').textContent=MJ.brl(spent);
+    document.getElementById('openList').innerHTML=open.length?'<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>'+
+      open.map(function(o){return '<tr><td><strong>'+MJ.esc(MJ.shortId(o.id))+'</strong><br><span class="small mute">'+MJ.when(o.created_at)+'</span></td><td>'+MJ.esc(o.dropoff_address)+'</td><td>'+MJ.statusBadge(o.status)+'</td><td>'+(o.driver_id?'Atribuído':'Aguardando aceite')+'</td><td>'+MJ.brl(o.price_total)+'</td><td><a href="entrega.html?id='+MJ.esc(o.id)+'">Ver detalhes</a></td></tr>';}).join('')+'</table>'
+      :'<div class="card"><p><strong>Nenhum pedido ainda em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela fica gravada no banco.</p></div>';
+    var first=open[0];
+    if(first&&window.MJMap&&(first.pickup_lat||first.dropoff_lat)){
+      MJMap.init('mapaDashboard',{origem:'Coleta',destino:'Entrega'},
+        {origem:first.pickup_lat?[first.pickup_lat,first.pickup_lng]:null,
+         destino:first.dropoff_lat?[first.dropoff_lat,first.dropoff_lng]:null});
+    }
   }
-
-  function quote() {
-    var km = MJ.num(document.getElementById('nKm').value);
-    var q = document.getElementById('nQ'), info = document.getElementById('nInfo');
-    if (!(km > 0)) { q.textContent = '—'; info.textContent = 'Informe a distância'; return; }
-    var pr = MJ.priceFor(km);
-    q.textContent = MJ.brl(pr.total);
-    info.textContent = km + ' km · R$ 10,00 até 2,5 km + R$ 2,00/km extra' + (pr.counterAllowed ? ' · fora da tabela: contraproposta permitida' : '');
+  function quote(){
+    var km=MJ.num(document.getElementById('nKm').value);
+    var q=document.getElementById('nQ'),info=document.getElementById('nInfo');
+    if(!(km>0)){q.textContent='—';info.textContent='Informe a distância';return;}
+    var pr=MJ.priceFor(km); q.textContent=MJ.brl(pr.total);
+    info.textContent=km+' km · estimativa; o banco confere o valor'+(pr.counterAllowed?' · fora da tabela: contraproposta permitida':'');
   }
-  document.getElementById('nKm').addEventListener('input', quote);
-
-  document.getElementById('fNova').addEventListener('submit', function (e) {
+  document.getElementById('nKm').addEventListener('input',quote);
+  document.getElementById('fNova').addEventListener('submit',async function(e){
     e.preventDefault();
-    var km = MJ.num(document.getElementById('nKm').value);
-    if (!(km > 0)) { MJ.toast('Informe a distância em km'); return; }
-    var pr = MJ.priceFor(km);
-    var dels = MJ.getDeliveries();
-    var id = 'MJ-' + (1000 + dels.length + 1);
-    dels.unshift({
-      id: id, store: s.nome, origem: document.getElementById('nOrigem').value.trim(),
-      destino: document.getElementById('nDestino').value.trim(), km: km,
-      total: pr.total, status: 'PENDING', payStatus: 'WAITING_PAYMENT',
-      driver: null, counter: null, createdAt: Date.now(),
-      obs: document.getElementById('nObs').value.trim(), tel: document.getElementById('nTel').value.trim(),
-      pagamento: document.getElementById('nPag').value
-    });
-    MJ.saveDeliveries(dels);
-    MJ.toast('Entrega ' + id + ' criada por ' + MJ.brl(pr.total) + '! Aguardando motorista.');
-    location.href = 'entrega.html?id=' + id;
+    var km=Math.round(MJ.num(document.getElementById('nKm').value)*100)/100;
+    if(!(km>0)){MJ.toast('Informe a distância em km');return;}
+    var pr=MJ.priceFor(km);
+    var storeRes=await MJ.sb().from('stores').select('id,name').eq('owner_id',s.user.id).limit(1).maybeSingle();
+    var obs=document.getElementById('nObs').value.trim();
+    var tel=document.getElementById('nTel').value.trim();
+    var notes=[tel?'Destinatário: '+tel:'',obs].filter(Boolean).join(' · ')||null;
+    var r=await MJ.sb().from('orders').insert({
+      customer_id:s.user.id, store_id:storeRes.data?storeRes.data.id:null, status:'created',
+      pickup_address:document.getElementById('nOrigem').value.trim(),
+      dropoff_address:document.getElementById('nDestino').value.trim(),
+      distance_km:km, price_total:pr.total, driver_amount:pr.driver, company_amount:pr.company,
+      counter_offer_required:pr.counterAllowed,
+      payment_method:document.getElementById('nPag').value, notes:notes
+    }).select('id').single();
+    if(r.error){MJ.toast('Não foi possível criar a entrega: '+MJ.errMsg(r.error));return;}
+    MJ.toast('Entrega criada no banco por '+MJ.brl(pr.total)+'! Aguardando motorista.');
+    location.href='entrega.html?id='+r.data.id;
   });
   render();
 })();
+
 </script>
 </body>
 </html>

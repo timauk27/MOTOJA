@@ -40,83 +40,77 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
-(function () {
-  var s = MJ.guard();
+
+(async function () {
+  var s = await MJ.guard();
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email;
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-
   var id = new URLSearchParams(location.search).get('id');
-  var dels = MJ.getDeliveries();
-  var d = dels.find(function (x) { return x.id === id; });
   var box = document.getElementById('content');
-  if (!d) {
-    document.getElementById('title').textContent = 'Entrega não encontrada';
-    box.innerHTML = '<div class="card"><p>Não encontramos uma entrega com esse código.</p><p><a class="btn btn-dark" href="dashboard.html">Voltar para o dashboard</a></p></div>';
-    return;
+  async function load(){
+    var r=await MJ.sb().from('orders')
+      .select('id,status,pickup_address,dropoff_address,pickup_lat,pickup_lng,dropoff_lat,dropoff_lng,distance_km,price_total,driver_amount,company_amount,payment_method,notes,created_at,driver_id,store_id,counter_offer_required')
+      .eq('id',id).maybeSingle();
+    if(r.error||!r.data){
+      document.getElementById('title').textContent='Entrega não encontrada';
+      box.innerHTML='<div class="card"><p>Não encontramos esta entrega para a sua conta.</p><p><a class="btn btn-dark" href="dashboard.html">Voltar para o dashboard</a></p></div>';
+      return null;
+    }
+    return r.data;
   }
-  document.getElementById('title').textContent = 'Entrega ' + d.id;
-
-  function save() { MJ.saveDeliveries(dels); render(); if (window.MJMap) MJMap.init('mapaEntrega', { origem: d.origem, destino: d.destino }); }
-
-  function render() {
-    var h = '<div class="card"><p>' + MJ.statusBadge(d.status) + ' ' + MJ.payBadge(d.payStatus) + '</p>'
-      + '<p><strong>Coleta:</strong> ' + MJ.esc(d.origem) + '<br><strong>Entrega:</strong> ' + MJ.esc(d.destino)
-      + '<br><strong>Distância:</strong> ' + MJ.esc(String(d.km).replace('.', ',')) + ' km &middot; <strong>Loja:</strong> ' + MJ.esc(d.store)
-      + '<br><strong>Motorista:</strong> ' + MJ.esc(d.driver || 'Aguardando aceite') + ' &middot; <strong>Criada:</strong> ' + MJ.when(d.createdAt) + '</p>'
-      + '<p><strong>Valor:</strong> ' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + '</p>'
-      + (d.obs ? '<p class="small mute">Obs.: ' + MJ.esc(d.obs) + '</p>' : '')
-      + '<div id="mapaEntrega" class="map-embed" role="img" aria-label="Mapa da entrega dentro do MotoJá"></div>'
-      + '<p class="map-note">Mapa dentro do MotoJá — origem, destino e motorista (demonstração até o GPS/Supabase ligar). <a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>'
-      + '<div class="map-actions"><button class="btn btn-sm" id="actAceitar">Aceitar</button><button class="btn btn-dark btn-sm" id="actPeguei">Peguei</button><button class="btn btn-line btn-sm" id="actEntreguei">Entreguei</button></div></div>';
-
-    // Negociação / contraproposta
-    if (d.status === 'COUNTER_OFFER' && d.counter != null) {
-      h += '<div class="card"><h3>Contraproposta do motorista (fora da tabela)</h3><p class="small mute">Contraproposta só vale fora da tabela de preços: acima de 10 km ou carga especial. Dentro da tabela (R$ 10,00 até 2,5 km + R$ 2,00/km extra), o preço é fixo.</p>'
-        + '<p>O motorista ' + MJ.esc(d.driver || '') + ' propôs <strong>' + MJ.brl(d.counter) + '</strong> para esta entrega (valor original: ' + MJ.brl(d.total != null ? d.total : MJ.priceFor(d.km).total) + ').</p>'
-        + '<p><button class="btn" id="accCounter">Aceitar contraproposta</button> <button class="btn btn-line" id="rejCounter">Recusar</button></p></div>';
+  var d=await load(); if(!d) return;
+  document.getElementById('title').textContent='Entrega '+MJ.shortId(d.id);
+  async function render(){
+    var pay=await MJ.sb().from('payments').select('status,method,amount').eq('order_id',d.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    var payStatus=pay.data?pay.data.status:null;
+    var driverName=null;
+    if(d.driver_id){
+      var dv=await MJ.sb().from('drivers_public').select('full_name,vehicle_model,vehicle_color').eq('id',d.driver_id).maybeSingle();
+      if(dv.data) driverName=dv.data.full_name+(dv.data.vehicle_model?' · '+dv.data.vehicle_model:'')+(dv.data.vehicle_color?' '+dv.data.vehicle_color:'');
     }
-
-    // Pagamento Pix
-    if (d.payStatus === 'WAITING_PAYMENT' && d.status !== 'CANCELLED') {
-      h += '<div class="card"><h3>Pagamento Pix — aguardando</h3><p class="small mute">Status: WAITING_PAYMENT. Pague com o QR Code ou o Copia e Cola abaixo para liberar o acompanhamento em tempo real.</p>'
-        + '<div class="qr-ph">QR Code Pix<br>(demonstração)</div>'
-        + '<p style="margin-top:12px"><strong>Pix Copia e Cola:</strong></p><p class="copybox">00020126580014BR.GOV.BCB.PIX0136motoja-demo-' + MJ.esc(d.id) + '520400005303986540' + (d.total != null ? d.total.toFixed(2) : '0.00') + '5802BR5913MotoJa Demo6009ENTRE RIOS62070503***6304DEMO</p>'
-        + '<p style="margin-top:12px"><button class="btn" id="confirmPay">Confirmar pagamento (demonstração)</button></p>'
-        + '<p class="note">Demonstração: nenhum Pix real é gerado neste modo de teste. Quando o pagamento for ligado, o QR Code e o Copia e Cola serão gerados de verdade.</p></div>';
-    } else if (d.payStatus === 'PAID') {
-      h += '<div class="card"><h3>Pagamento confirmado</h3><p>Status: PAID. O acompanhamento em tempo real está liberado abaixo.</p></div>';
+    var isDriver=d.driver_id===s.user.id;
+    var h='<div class="card"><p>'+MJ.statusBadge(d.status)+' '+(payStatus?MJ.payBadge(payStatus):'<span class="badge waiting">Pagamento a gerar</span>')+'</p>'
+      +'<p><strong>Coleta:</strong> '+MJ.esc(d.pickup_address)+'<br><strong>Entrega:</strong> '+MJ.esc(d.dropoff_address)
+      +'<br><strong>Distância:</strong> '+MJ.esc(String(d.distance_km==null?'—':d.distance_km).replace('.',','))+' km'
+      +'<br><strong>Motorista:</strong> '+MJ.esc(driverName||(d.driver_id?'Atribuído':'Aguardando aceite'))+' &middot; <strong>Criada:</strong> '+MJ.when(d.created_at)+'</p>'
+      +'<p><strong>Valor:</strong> '+MJ.brl(d.price_total)+' &middot; '+(d.payment_method==='pix'?'Pix':'Cartão')+'</p>'
+      +(d.counter_offer_required?'<p class="note">Fora da tabela (acima de 10 km): negociação necessária antes de seguir.</p>':'')
+      +(d.notes?'<p class="small mute">Obs.: '+MJ.esc(d.notes)+'</p>':'')
+      +'<div id="mapaEntrega" class="map-embed" role="img" aria-label="Mapa da entrega dentro do MotoJá"></div>'
+      +'<p class="map-note">Mapa dentro do MotoJá. Marcadores só com coordenada registrada; <a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(d.pickup_address)+'&destination='+encodeURIComponent(d.dropoff_address)+'" target="_blank" rel="noopener">abrir rota no Google Maps (opcional)</a>.</p>'
+      +(isDriver?'<div class="map-actions"><button class="btn btn-sm" id="actAceitar">Aceitar</button><button class="btn btn-dark btn-sm" id="actPeguei">Peguei</button><button class="btn btn-line btn-sm" id="actEntreguei">Entreguei</button></div>'
+        :'<p class="small mute">Os botões Aceitar / Peguei / Entreguei aparecem para o motorista atribuído, logado na conta dele.</p>')
+      +'</div>';
+    if(!payStatus&&d.status!=='cancelled'){
+      h+='<div class="card"><h3>Pagamento '+(d.payment_method==='pix'?'Pix':'cartão')+'</h3><p class="small mute">A cobrança ainda não foi gerada pelo servidor de pagamentos. Nenhum QR Code é mostrado até o gateway estar ligado — o pedido já está gravado no banco com o valor acima.</p></div>';
+    }else if(payStatus==='paid'){
+      h+='<div class="card"><h3>Pagamento confirmado</h3><p>'+MJ.brl(pay.data.amount)+' recebido.</p></div>';
     }
-
-    // Acompanhamento em tempo real (só após PAID)
-    if (d.payStatus === 'PAID' && ['IN_TRANSIT', 'DELIVERED'].indexOf(d.status) >= 0) {
-      h += '<div class="card"><h3>Acompanhamento em tempo real</h3><p class="small mute">O motorista está a caminho — acompanhe pelo mapa embutido acima, sem sair do MotoJá. GPS ao vivo entra com o Supabase ligado.</p></div>';
-    } else if (d.payStatus === 'PAID') {
-      h += '<div class="card"><p class="small mute">Pagamento confirmado. Assim que o motorista sair para a entrega, o acompanhamento em tempo real aparece aqui.</p></div>';
+    if(d.status!=='delivered'&&d.status!=='cancelled'){
+      h+='<p><button class="btn btn-line" id="cancelBtn">Cancelar entrega</button></p>';
     }
-
-    if (d.status !== 'DELIVERED' && d.status !== 'CANCELLED') {
-      h += '<p><button class="btn btn-line" id="cancelBtn">Cancelar entrega</button></p>';
+    box.innerHTML=h;
+    if(window.MJMap)MJMap.init('mapaEntrega',{origem:d.pickup_address,destino:d.dropoff_address},
+      {origem:d.pickup_lat?[d.pickup_lat,d.pickup_lng]:null,destino:d.dropoff_lat?[d.dropoff_lat,d.dropoff_lng]:null});
+    async function setStatus(status,extra){
+      var patch=Object.assign({status:status},extra||{});
+      var r=await MJ.sb().from('orders').update(patch).eq('id',d.id);
+      if(r.error){MJ.toast('Não foi possível atualizar: '+MJ.errMsg(r.error));return;}
+      d=await load(); render(); MJ.toast('Entrega atualizada no banco.');
     }
-    box.innerHTML = h;
-
-    var acc = document.getElementById('accCounter');
-    if (acc) acc.addEventListener('click', function () { d.total = d.counter; d.counter = null; d.status = 'PENDING'; save(); MJ.toast('Contraproposta aceita: ' + MJ.brl(d.total) + '.'); });
-    var rej = document.getElementById('rejCounter');
-    if (rej) rej.addEventListener('click', function () { d.counter = null; d.status = 'PENDING'; save(); MJ.toast('Contraproposta recusada. O pedido voltou a ficar disponível.'); });
-    var pay = document.getElementById('confirmPay');
-    if (pay) pay.addEventListener('click', function () { d.payStatus = 'PAID'; if (d.status === 'PENDING') d.status = 'IN_TRANSIT'; save(); MJ.toast('Pagamento confirmado. Acompanhamento liberado.'); });
-    var cx = document.getElementById('cancelBtn');
-    if (cx) cx.addEventListener('click', function () { d.status = 'CANCELLED'; save(); MJ.toast('Entrega cancelada.'); });
+    var b;
+    b=document.getElementById('actAceitar'); if(b)b.addEventListener('click',function(){setStatus('accepted',{accepted_at:new Date().toISOString()});});
+    b=document.getElementById('actPeguei'); if(b)b.addEventListener('click',function(){setStatus('picked_up');});
+    b=document.getElementById('actEntreguei'); if(b)b.addEventListener('click',function(){setStatus('delivered',{delivered_at:new Date().toISOString()});});
+    b=document.getElementById('cancelBtn'); if(b)b.addEventListener('click',function(){setStatus('cancelled',{cancelled_at:new Date().toISOString()});});
   }
   render();
-  if (window.MJMap) MJMap.init('mapaEntrega', { origem: d.origem, destino: d.destino });
-  [['actAceitar','Pedido aceito nesta tela (demonstração).'],['actPeguei','Marcado como peguei (demonstração).'],['actEntreguei','Marcado como entregue (demonstração).']].forEach(function(x){
-    var b=document.getElementById(x[0]); if(b) b.addEventListener('click',function(){ MJ.toast(x[1]); });
-  });
 })();
+
 </script>
 </body>
 </html>
