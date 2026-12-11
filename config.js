@@ -14,7 +14,7 @@ window.MOTOJA_CONFIG = {
   AUTH: {
     google: { provider: "google" },
     facebook: { provider: "facebook" },
-    phone: { channel: "whatsapp" }
+    phone: { channel: "sms" }
   },
   /* Só para estimativa na tela; o valor que vale é calculado no servidor
      a partir de pricing_config. */
@@ -23,6 +23,7 @@ window.MOTOJA_CONFIG = {
     perKmExtra: 2.00, counterOfferAboveKm: 10
   },
   PAYMENT_METHODS: ["pix", "card"],
-  /* Número oficial ainda não informado pelo Tiago: trocar antes de divulgar. */
-  WHATSAPP_NUMBER: "5500000000000"
+  /* Sem número oficial de WhatsApp por enquanto: vazio = botões de Zap
+     ficam ocultos no site. Preencher aqui quando o número existir. */
+  WHATSAPP_NUMBER: ""
 };

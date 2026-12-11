@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=16">
-<script src="config.js?v=16"></script>
+<link rel="stylesheet" href="styles.css?v=17">
+<script src="config.js?v=17"></script>
 </head>
 <body>
 <header class="top">
@@ -33,10 +33,10 @@
       <div class="auth-stack">
         <button class="btn-auth" type="button" id="btnGoogle"><span class="dot" style="background:#2563EB">G</span> Continuar com Google</button>
         <button class="btn-auth" type="button" id="btnFacebook"><span class="dot" style="background:#1877F2">f</span> Continuar com o Facebook</button>
-        <button class="btn-auth" type="button" id="btnPhone"><span class="dot" style="background:#128C4B">W</span> Entrar com WhatsApp/telefone</button>
+        <button class="btn-auth" type="button" id="btnPhone"><span class="dot" style="background:#128C4B">W</span> Entrar com telefone (código por SMS)</button>
       </div>
       <p class="note">Login rápido pelo Supabase Auth. Se um provedor ainda não estiver configurado, a tela mostra o erro real — ninguém finge que logou. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois.</p>
-      <form id="fOtp" hidden><label for="otpTel">WhatsApp/telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
+      <form id="fOtp" hidden><label for="otpTel">Telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
       <div class="auth-sep">ou com e-mail</div>
     <form id="fLogin">
       <label for="email">E-mail</label>
@@ -61,7 +61,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script>
 
 document.getElementById('btnGoogle').addEventListener('click',function(){ MJ.signInWithOAuth('google'); });

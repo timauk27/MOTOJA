@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=16"><script src="config.js?v=16"></script>
+<link rel="stylesheet" href="styles.css?v=17"><script src="config.js?v=17"></script>
 </head><body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html" aria-label="MotoJá — início"><svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg><span class="brand-word">Moto<span class="brand-ja">Já</span></span><span class="brand-city">Entre Rios de Minas</span></a>
@@ -17,7 +17,7 @@
 
 <main class="section"><div class="wrap app-wrap">
 <h1>Pedir sem conta</h1>
-<p class="mute">Com pressa? Você <strong>não precisa criar conta</strong> para chamar um mototáxi ou pedir uma entrega. Só nome, telefone/WhatsApp e endereço na confirmação. Conta vira opcional depois, para salvar endereço. Preço da tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong>, Pix ou cartão, sem dinheiro.</p>
+<p class="mute">Com pressa? Você <strong>não precisa criar conta</strong> para chamar um mototáxi ou pedir uma entrega. Só nome, telefone/WhatsApp e endereço na confirmação. Conta vira opcional depois, para salvar endereço. Preço da tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong>.</p>
 <div id="mapaPedir" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas"></div>
 <p class="map-note">Mapa dentro do MotoJá, sem sair para outro aplicativo. A posição do motorista aparece quando ele estiver a caminho com GPS registrado.</p>
 <form class="card" id="fGuest">
@@ -30,23 +30,21 @@
 <label for="gKm">Distância aproximada (km)</label><input id="gKm" required inputmode="decimal" placeholder="Ex.: 2,0">
 <div class="quote"><div>Valor pela tabela<small id="gInfo">R$ 10,00 até 2,5 km + R$ 2,00/km extra</small></div><b id="gQ">—</b></div>
 <p style="margin-top:14px"><button class="btn" style="width:100%">Confirmar pedido sem conta</button></p>
-<p class="small" style="text-align:center">ou</p>
-<p><a class="btn btn-wa" id="gWa" href="#" target="_blank" rel="noopener" style="width:100%">Pedir pelo WhatsApp</a></p>
-<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select><label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea><p class="note">O pedido é gravado no banco e o preço final é calculado no servidor. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial) — nunca no preço de tabela. O número oficial do Zap ainda será divulgado.</p>
+<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select><label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea><p class="note">O pedido é gravado no banco e o preço final é calculado no servidor. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial) — nunca no preço de tabela.</p>
 </form>
 <div id="guestDone"></div>
-<p class="small">Já tem conta? <a href="login.html">Entre com Google, Facebook, WhatsApp/telefone ou e-mail</a>. Precisa de ajuda? <a href="ajuda.html">Atendimento e bot no celular</a>.</p>
+<p class="small">Já tem conta? <a href="login.html">Entre com Google, Facebook, telefone ou e-mail</a>. Precisa de ajuda? <a href="ajuda.html">Ajuda</a>.</p>
 </div></main>
 <footer class="foot"><div class="wrap foot-grid">
 <div><img src="assets/motoja-logo-escuro.svg" alt="MotoJá" class="foot-logo"><p class="small">Entrega da loja até você e mototáxi em Entre Rios de Minas - MG.</p></div>
-<div><h4>Pedir</h4><p><a href="pedir.html">Pedir sem conta</a><br><a href="index.html">Lojas que entregam</a><br><a href="ajuda.html">Atendimento no Zap</a></p></div>
+<div><h4>Pedir</h4><p><a href="pedir.html">Pedir sem conta</a><br><a href="index.html">Lojas que entregam</a><br><a href="ajuda.html">Ajuda</a></p></div>
 <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
-</div><p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento &middot; Número de WhatsApp oficial a trocar antes da divulgação</p></footer>
+</div><p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=16"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=16"></script>
+<script src="mapa.js?v=17"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=17"></script>
 <script>
 
 if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Destino'});
@@ -59,7 +57,6 @@ if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Desti
     var v=vals(), pr=MJ.priceFor(v.km);
     document.getElementById('gQ').textContent = pr ? MJ.brl(pr.total) : '—';
     document.getElementById('gInfo').textContent = pr ? (v.km+' km · estimativa pela tabela; o servidor confirma o valor'+(pr.counterAllowed?' · fora da tabela: negociação necessária':'')) : 'Informe a distância';
-    document.getElementById('gWa').href = v.tipo==='mototaxi' ? MJ.waMototaxi(v.nome,v.origem,v.destino) : MJ.waEntrega(v.origem,v.origem,v.destino,'');
   }
   ['gTipo','gNome','gOrigem','gDestino','gKm'].forEach(function(id){ document.getElementById(id).addEventListener('input',refresh); });
   var qp=new URLSearchParams(location.search);

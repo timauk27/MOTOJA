@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=16">
-<script src="config.js?v=16"></script>
+<link rel="stylesheet" href="styles.css?v=17">
+<script src="config.js?v=17"></script>
 </head>
 <body>
 <header class="top">
@@ -34,7 +34,7 @@
       <label for="docTipo">Documento</label>
       <select id="docTipo"><option value="cnpj">CNPJ</option><option value="cpf">CPF (loja informal, no piloto)</option></select>
       <label for="cnpj" id="docLabel">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00">
-      <p class="note">Preenchimento automático pelo CNPJ: em breve. Por enquanto, confira os dados manualmente — não consultamos a Receita nesta tela.</p>
+      <p class="note">Confira os dados da loja: eles são gravados no banco e conferidos pela administração.</p>
       <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável">
       <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
       <label for="segmento">Segmento</label><select id="segmento"><option value="food">Comida</option><option value="market">Mercado</option><option value="pharmacy">Farmácia</option><option value="other">Outro</option></select>
@@ -70,7 +70,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script>
 
 (function () {

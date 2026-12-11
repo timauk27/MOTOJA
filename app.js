@@ -158,6 +158,7 @@
   /* ---------- WhatsApp (mensagem pronta; número oficial pendente) ---------- */
   function waLink(text) {
     var n = String(CFG.WHATSAPP_NUMBER || '').replace(/\D/g, '');
+    if (!n) return null; /* sem número oficial: nenhum botão de Zap aparece */
     return 'https://wa.me/' + n + '?text=' + encodeURIComponent(text);
   }
   function waMototaxi(nome, origem, destino) {

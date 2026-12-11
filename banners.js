@@ -27,7 +27,7 @@
     { id: 'cliente-como-funciona-2', image: 'assets/banners/banner-5-como-funciona-2-v15.svg', audience: 'cliente como funciona 2/3',
       eyebrow: 'Cliente, como funciona · 2 de 3',
       title: 'Preço fechado, sem surpresa.',
-      subtitle: 'R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Pagamento por Pix ou cartão, sem dinheiro.',
+      subtitle: 'R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Peça sem conta.',
       ctaText: 'Ver como pedir', ctaHref: 'pedir.html', theme: 'amarelo', active: true, order: 5 },
     { id: 'cliente-como-funciona-3', image: 'assets/banners/banner-6-como-funciona-3-v15.svg', audience: 'cliente como funciona 3/3',
       eyebrow: 'Cliente, como funciona · 3 de 3',

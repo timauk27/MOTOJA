@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=16">
-<script src="config.js?v=16"></script>
+<link rel="stylesheet" href="styles.css?v=17">
+<script src="config.js?v=17"></script>
 </head>
 <body>
 <div class="shell">
@@ -26,7 +26,7 @@
       <a href="historico.html">Histórico e financeiro</a>
       <a href="perfil.html">Perfil da empresa</a>
       <a href="pedir.html">Pedir sem conta (passageiro)</a>
-      <a href="ajuda.html">Ajuda / bot no Zap</a>
+      <a href="ajuda.html">Ajuda</a>
       <a href="index.html">Ver site público</a>
       <a href="#" id="logoutLink">Sair</a>
     </nav>
@@ -43,11 +43,11 @@
       <div class="stat"><b id="stSpent">—</b><span>Total gasto (entregues)</span></div>
     </div>
 
-    <h2>Mapa ao vivo — dentro do MotoJá</h2>
+    <h2>Mapa — dentro do MotoJá</h2>
     <p class="map-note">Mapa de Entre Rios de Minas dentro do MotoJá. Marcadores aparecem quando origem, destino ou motorista tiverem coordenada registrada no banco.</p>
     <div id="mapaDashboard" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas com origem, destino e motorista"></div>
 <p class="small mute">Aceitar, peguei e entreguei ficam na página de cada entrega, gravados no banco.</p>
-    <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador e do bot</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
+    <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
 
     <h2 style="margin-top:28px">Nova Entrega</h2>
     <form class="card" id="fNova">
@@ -73,9 +73,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=16"></script>
+<script src="mapa.js?v=17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 <script>
 
 (async function () {
