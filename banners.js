@@ -45,7 +45,7 @@
     return d ? d.image : '';
   }
   function fromRow(r) {
-    return { id: r.slug, image: r.image_url || defaultImage(r.slug), audience: audienceLabel(r.slug, r.audience),
+    return { id: r.slug, image: (r.image_url || defaultImage(r.slug)).replace(/^(assets\/banners\/[^?#]+)\.jpg(\?.*)?$/, '$1.svg'), audience: audienceLabel(r.slug, r.audience),
       eyebrow: r.eyebrow || '', title: r.title || '', subtitle: r.subtitle || '',
       ctaText: r.cta_text || '', ctaHref: r.cta_href || 'pedir.html',
       theme: THEMES.indexOf(r.theme) !== -1 ? r.theme : 'azul',

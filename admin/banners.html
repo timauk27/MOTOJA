@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../styles.css?v=11">
 <script src="../config.js"></script>
-<script src="../banners.js"></script>
+<script src="../banners.js?v=11"></script>
 </head>
 <body>
 <div class="shell">
@@ -115,7 +115,7 @@
     var ativos = MJBanners.activeSorted(list);
     previewBox.innerHTML = ativos.length ? ativos.map(function (b) {
       return '<article class="banner-slide theme-' + MJ.esc(b.theme) + (b.image ? ' has-image' : '') + ' is-on"'
-        + (b.image ? ' style="background-image:url(' + MJ.esc(imgSrc(b.image)) + ')"' : '') + '>'
+        + (b.image ? ' style="background-image:linear-gradient(90deg,rgba(11,42,74,.82),rgba(11,42,74,.35) 55%,rgba(11,42,74,.08)),url(' + MJ.esc(imgSrc(b.image)) + ');background-size:cover;background-position:center right;background-repeat:no-repeat"' : '') + '>'
         + '<p class="banner-eyebrow">' + MJ.esc(b.eyebrow) + '</p>'
         + '<h2>' + MJ.esc(b.title) + '</h2><p>' + MJ.esc(b.subtitle) + '</p>'
         + '<a class="btn' + (b.theme === 'azul' ? '' : ' btn-dark') + '" href="../' + MJ.esc(b.ctaHref.replace(/^\.\.\//, '')) + '">' + MJ.esc(b.ctaText) + '</a></article>';
