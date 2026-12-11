@@ -1,32 +1,54 @@
 -- ============================================================================
--- MotoJá — Banco de dados estruturado (Supabase / PostgreSQL)
+-- MotoJá — Banco de dados estruturado (Supabase / PostgreSQL) — SCHEMA V2
 -- Mototáxi + entrega — Entre Rios de Minas - MG
 -- ----------------------------------------------------------------------------
--- COMO USAR: cole este arquivo inteiro no SQL Editor do Supabase do Tiago
--- (Dashboard > SQL Editor > New query > colar > Run) e rode uma única vez.
--- Ele é idempotente nas partes principais (IF NOT EXISTS / ON CONFLICT),
--- mas rode com atenção: em produção, faça backup antes de rodar de novo.
+-- COMO USAR: cole este arquivo inteiro no SQL Editor do projeto
+-- projeto_motoja (Dashboard > SQL Editor > New query > colar > Run).
+-- Ele é idempotente nas partes principais (IF NOT EXISTS / ON CONFLICT /
+-- ADD COLUMN IF NOT EXISTS), mas rode com atenção: em produção, faça
+-- backup antes de rodar de novo.
 --
--- REGRAS DO PROJETO (decisões do Tiago, 2026-12-10):
+-- DECISÕES ATUAIS (Tiago, até 2026-12-11):
 --   • Pagamento: só Pix ou cartão. SEM dinheiro.
---   • Preço até 2,5 km: R$ 10,00 total — R$ 7,80 motorista / R$ 2,20 empresa.
---   • Preço acima de 2,5 km: EM ABERTO — per_km_extra pode ser NULL e é
---     configurável no admin (tabela pricing_config).
---   • Motorista: só CNH, CPF, placa e foto. Sem CRLV / antecedentes.
---   • Painéis: cliente, motorista e admin. Lojas/cardápio prontos para
---     habilitar depois (stores.menu_enabled = false por padrão).
---   • CNPJ ainda não saiu; split Asaas depois. No piloto, Pix primeiro.
+--   • Preço: R$ 10,00 até 2,5 km (R$ 7,80 motorista / R$ 2,20 empresa)
+--     + R$ 2,00 por km extra. Contraproposta/negociação SÓ acima de
+--     10 km ou carga especial — nunca no preço de tabela.
+--   • Mototáxi ATIVO no piloto por decisão expressa do Tiago, mesmo com
+--     a recomendação de lista de espera. A autorização municipal
+--     (permissão/concessão da Prefeitura) está EM VERIFICAÇÃO, assim
+--     como a confirmação no Detran-MG. Não inventar lei municipal.
+--   • Motorista conforme a lei federal atual, depois que a
+--     MP 1.360/2026 perdeu vigência em 15/09/2026: 21 anos, 2 anos de
+--     categoria A, curso especializado, colete refletivo, moto na
+--     categoria aluguel, inspeção semestral e autorização do Detran
+--     (motofrete). Aprovação SÓ após conferência pessoal/documental
+--     pelo admin — cadastro enviado não é aprovação.
+--   • Modelo inicial: a loja chama a moto; o cliente continua pedindo
+--     pelo WhatsApp da loja. Sem promessa de cardápio/carrinho no
+--     piloto (stores.menu_enabled = false por padrão).
+--   • Login rápido via Supabase Auth: Google, Facebook,
+--     WhatsApp/telefone (código) e e-mail/senha como reserva — por
+--     partes, para não assustar. Cliente/passageiro com pressa pede
+--     sem conta (guest); conta é opcional depois. Login social só
+--     identifica a pessoa: lojista ainda completa CNPJ/CPF e endereço,
+--     motorista ainda passa pela conferência legal completa.
+--   • Home com 3 banners rotativos (cliente, empresa, motorista),
+--     editáveis pelo admin em public.home_banners.
+--   • Painéis: cliente, motorista, empresa e admin (admin só após
+--     login, com proteção no servidor via Auth + RLS).
+--   • CNPJ em andamento; split via gateway (ex.: Asaas) depois, com
+--     taxa comparada em percentual. No piloto, Pix primeiro.
 --
--- SEGURANÇA — diferente do AppEntrega antigo:
---   • RLS HABILITADA em TODAS as tabelas.
---   • Nenhuma tabela tem acesso público aberto (nada de policy "all / true").
---   • Por padrão, cada usuário só vê/edita o que é dele; motorista só vê
---     os pedidos/corridas atribuídos a ele; admin vê tudo.
+-- SEGURANÇA:
+--   • RLS HABILITADA em TODAS as tabelas (14 no total).
+--   • Nenhuma policy aberta, EXCETO leitura pública dos banners ativos
+--     da home (home_banners com active = true) — conteúdo de vitrine.
+--   • Cada usuário só vê/edita o que é dele; motorista só vê pedidos/
+--     corridas atribuídos; admin vê tudo. Documentos do motorista em
+--     bucket privado do Storage, nunca URL pública.
 --   • audit_log é só leitura para admin; escrita só via service_role.
 --   • NÃO há nenhuma chave, token ou segredo neste arquivo. Não cole
---     chaves aqui nem no chat. As chaves do Supabase ficam no painel
---     do Supabase (Settings > API) e só no código do app, via variável
---     de ambiente.
+--     chaves aqui nem no chat.
 -- ============================================================================
 
 -- Extensão para gen_random_uuid() (já vem no Supabase, garantida aqui)
@@ -45,8 +67,12 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type document_type as enum ('cnh', 'cpf', 'plate', 'photo');
+  create type document_type as enum ('cnh', 'cpf', 'plate', 'photo', 'course_certificate', 'vehicle_document', 'inspection');
 exception when duplicate_object then null; end $$;
+-- Se o enum já existia na versão antiga, amplia sem apagar nada:
+alter type document_type add value if not exists 'course_certificate';
+alter type document_type add value if not exists 'vehicle_document';
+alter type document_type add value if not exists 'inspection';
 
 do $$ begin
   create type document_status as enum ('pending', 'approved', 'rejected');
@@ -138,7 +164,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now(),
   constraint profiles_email_format check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$')
 );
-comment on table public.profiles is 'Perfil base de todos os usuários do MotoJá. Um perfil = um usuário do Supabase Auth. O campo role define se é cliente, motorista, lojista ou admin.';
+comment on table public.profiles is 'Perfil base de todos os usuários do MotoJá. Um perfil = um usuário do Supabase Auth (Google, Facebook, WhatsApp/telefone ou e-mail). O campo role define se é cliente, motorista, lojista ou admin. Cliente guest sem conta não tem perfil até optar por criar conta.';
 comment on column public.profiles.role is 'Papel no app: customer (cliente), driver (motorista), store_owner (lojista), admin.';
 create index if not exists idx_profiles_role on public.profiles (role);
 create index if not exists idx_profiles_phone on public.profiles (phone);
@@ -184,6 +210,23 @@ create table if not exists public.drivers (
   is_online boolean not null default false,
   current_lat numeric(10, 7),
   current_lng numeric(10, 7),
+  -- Requisitos legais atuais (pós-MP 1.360/2026, vigência encerrada
+  -- em 15/09/2026). Campos anuláveis durante o cadastro pendente;
+  -- aprovação exige conferência pessoal/documental pelo admin.
+  birth_date date,
+  cnh_category text,
+  cnh_category_a_since date,
+  cnh_ear boolean not null default false,
+  specialized_course_completed boolean not null default false,
+  specialized_course_completed_at date,
+  reflective_vest boolean not null default false,
+  vehicle_rental_category boolean not null default false,
+  vehicle_inspection_at date,
+  vehicle_inspection_valid_until date,
+  detran_authorization_number text,
+  detran_authorization_valid_until date,
+  legal_requirements_checked_at timestamptz,
+  legal_requirements_checked_by uuid references public.profiles (id) on delete set null,
   rating numeric(3, 2) not null default 0,
   total_rides integer not null default 0,
   total_deliveries integer not null default 0,
@@ -192,11 +235,14 @@ create table if not exists public.drivers (
   constraint drivers_cpf_format check (char_length(btrim(cpf)) >= 11),
   constraint drivers_plate_format check (char_length(btrim(plate)) >= 7),
   constraint drivers_rating_range check (rating >= 0 and rating <= 5),
-  constraint drivers_vehicle_year_range check (vehicle_year is null or (vehicle_year >= 1990 and vehicle_year <= 2100))
+  constraint drivers_vehicle_year_range check (vehicle_year is null or (vehicle_year >= 1990 and vehicle_year <= 2100)),
+  constraint drivers_min_age_21 check (birth_date is null or birth_date <= (current_date - interval '21 years')),
+  constraint drivers_cnh_a_min_2_years check (cnh_category_a_since is null or cnh_category_a_since <= (current_date - interval '2 years')),
+  constraint drivers_cnh_category_format check (cnh_category is null or cnh_category ~ '^[A-E]{1,2}$')
 );
-comment on table public.drivers is 'Cadastro do motorista. Documentos exigidos: só CNH, CPF, placa e foto (ver driver_documents). Status pending = aguardando aprovação do admin.';
+comment on table public.drivers is 'Cadastro do motorista conforme a lei atual: 21 anos, 2 anos de categoria A, curso especializado, colete refletivo, moto categoria aluguel, inspeção e autorização Detran. Status pending = aguardando conferência pessoal/documental e aprovação do admin; cadastro não é aprovação.';
 comment on column public.drivers.status is 'pending = aguardando aprovação; approved = pode aceitar corridas/entregas; rejected/suspended = bloqueado.';
-comment on column public.drivers.is_online is 'Motorista online e disponível para receber pedidos agora (operação 24h, conforme disponibilidade).';
+comment on column public.drivers.is_online is 'Motorista online e disponível para receber pedidos agora, conforme a disponibilidade dele (sem promessa de operação 24 horas).';
 create index if not exists idx_drivers_status on public.drivers (status);
 create index if not exists idx_drivers_online on public.drivers (is_online, status);
 create index if not exists idx_drivers_plate on public.drivers (plate);
@@ -204,15 +250,41 @@ drop trigger if exists trg_drivers_updated_at on public.drivers;
 create trigger trg_drivers_updated_at
   before update on public.drivers
   for each row execute function public.set_updated_at();
+-- Migração idempotente se a tabela já existia na versão antiga:
+alter table public.drivers add column if not exists birth_date date;
+alter table public.drivers add column if not exists cnh_category text;
+alter table public.drivers add column if not exists cnh_category_a_since date;
+alter table public.drivers add column if not exists cnh_ear boolean not null default false;
+alter table public.drivers add column if not exists specialized_course_completed boolean not null default false;
+alter table public.drivers add column if not exists specialized_course_completed_at date;
+alter table public.drivers add column if not exists reflective_vest boolean not null default false;
+alter table public.drivers add column if not exists vehicle_rental_category boolean not null default false;
+alter table public.drivers add column if not exists vehicle_inspection_at date;
+alter table public.drivers add column if not exists vehicle_inspection_valid_until date;
+alter table public.drivers add column if not exists detran_authorization_number text;
+alter table public.drivers add column if not exists detran_authorization_valid_until date;
+alter table public.drivers add column if not exists legal_requirements_checked_at timestamptz;
+alter table public.drivers add column if not exists legal_requirements_checked_by uuid references public.profiles (id) on delete set null;
+do $$ begin
+  alter table public.drivers add constraint drivers_min_age_21
+    check (birth_date is null or birth_date <= (current_date - interval '21 years'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.drivers add constraint drivers_cnh_a_min_2_years
+    check (cnh_category_a_since is null or cnh_category_a_since <= (current_date - interval '2 years'));
+exception when duplicate_object then null; end $$;
 
 -- ============================================================================
--- 4) driver_documents — documentos do motorista (CNH, CPF, placa, foto)
+-- 4) driver_documents — documentos do motorista (conferência legal completa)
 -- ============================================================================
 create table if not exists public.driver_documents (
   id uuid primary key default gen_random_uuid(),
   driver_id uuid not null references public.drivers (id) on delete cascade,
   doc_type document_type not null,
   -- doc_type: cnh | cpf | plate (foto da placa) | photo (foto do motorista)
+  --           | course_certificate (curso especializado)
+  --           | vehicle_document (documento da moto, categoria aluguel)
+  --           | inspection (inspeção semestral / autorização Detran)
   file_path text not null,
   -- file_path: caminho do arquivo no Supabase Storage (bucket privado).
   -- NUNCA guarde o arquivo em base64 aqui, nem URL pública com token.
@@ -224,7 +296,7 @@ create table if not exists public.driver_documents (
   updated_at timestamptz not null default now(),
   constraint driver_documents_one_per_type unique (driver_id, doc_type)
 );
-comment on table public.driver_documents is 'Documentos do motorista: CNH, CPF, placa e foto — apenas esses quatro. Um registro por tipo por motorista; reenvio = update do registro, não novo.';
+comment on table public.driver_documents is 'Documentos do motorista para conferência legal: CNH, CPF, placa, foto, certificado do curso especializado, documento da moto e inspeção/autorização. Um registro por tipo por motorista; reenvio = update. Arquivos em bucket privado; aprovação só após conferência do admin.';
 create index if not exists idx_driver_documents_driver on public.driver_documents (driver_id);
 create index if not exists idx_driver_documents_status on public.driver_documents (status);
 drop trigger if exists trg_driver_documents_updated_at on public.driver_documents;
@@ -255,7 +327,7 @@ create table if not exists public.stores (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-comment on table public.stores is 'Lojas parceiras (comida, mercado, farmácia e outros). Cadastro pronto, mas o cardápio só fica visível quando menu_enabled = true.';
+comment on table public.stores is 'Lojas parceiras (comida, mercado, farmácia e outros). Modelo inicial: cliente pede pelo WhatsApp da loja e a loja chama a moto. Cardápio só fica visível quando menu_enabled = true.';
 create index if not exists idx_stores_owner on public.stores (owner_id);
 create index if not exists idx_stores_segment on public.stores (segment, is_active, menu_enabled);
 create index if not exists idx_stores_city on public.stores (city, is_active);
@@ -451,10 +523,11 @@ create table if not exists public.pricing_config (
   base_km numeric(8, 2) not null,
   driver_share numeric(10, 2) not null,
   company_share numeric(10, 2) not null,
-  per_km_extra numeric(10, 2),
-  -- per_km_extra: valor por km ACIMA de base_km. NULL = em aberto / ainda
-  -- não definido pelo admin. O app NÃO deve inventar um valor quando for NULL;
-  -- deve pedir definição no admin ou recusar calcular acima da base.
+  per_km_extra numeric(10, 2) not null default 2.00,
+  -- per_km_extra: valor por km ACIMA de base_km. Definido: R$ 2,00/km.
+  counter_offer_above_km numeric(8, 2) not null default 10,
+  -- counter_offer_above_km: contraproposta/negociação só acima desta
+  -- distância (ou carga especial). Abaixo disso, vale a tabela.
   is_active boolean not null default true,
   effective_from timestamptz not null default now(),
   created_by uuid references public.profiles (id) on delete set null,
@@ -463,10 +536,12 @@ create table if not exists public.pricing_config (
   constraint pricing_base_positive check (base_price >= 0),
   constraint pricing_base_km_positive check (base_km > 0),
   constraint pricing_split_sums check (driver_share + company_share = base_price),
-  constraint pricing_per_km_positive check (per_km_extra is null or per_km_extra >= 0)
+  constraint pricing_per_km_positive check (per_km_extra >= 0),
+  constraint pricing_counter_offer_above_base check (counter_offer_above_km > base_km)
 );
-comment on table public.pricing_config is 'Tabela de preços do MotoJá, editável pelo admin. Regra atual: até 2,5 km = R$ 10,00 (R$ 7,80 motorista + R$ 2,20 empresa). Acima de 2,5 km: per_km_extra em aberto (NULL).';
-comment on column public.pricing_config.per_km_extra is 'Valor por km extra acima de base_km. NULL significa em aberto / não definido. Não inventar valor no app.';
+comment on table public.pricing_config is 'Tabela de preços do MotoJá, editável pelo admin. Regra atual: até 2,5 km = R$ 10,00 (R$ 7,80 motorista + R$ 2,20 empresa) + R$ 2,00 por km extra. Contraproposta só acima de 10 km ou carga especial.';
+comment on column public.pricing_config.per_km_extra is 'Valor por km extra acima de base_km: R$ 2,00. Split do km extra na mesma proporção 78/22.';
+comment on column public.pricing_config.counter_offer_above_km is 'Acima desta distância (10 km) ou em carga especial, cabe contraproposta. Abaixo, preço de tabela, sem negociação.';
 -- Só pode haver UMA configuração ativa por scope
 create unique index if not exists idx_pricing_one_active_per_scope
   on public.pricing_config (scope) where is_active;
@@ -477,9 +552,18 @@ create trigger trg_pricing_updated_at
   for each row execute function public.set_updated_at();
 
 -- Semente: regra decidida pelo Tiago (só insere se ainda não existir ativa)
+-- Migração idempotente se a tabela já existia na versão antiga:
+alter table public.pricing_config add column if not exists counter_offer_above_km numeric(8, 2) not null default 10;
+do $$ begin
+  alter table public.pricing_config add constraint pricing_counter_offer_above_base
+    check (counter_offer_above_km > base_km);
+exception when duplicate_object then null; end $$;
+update public.pricing_config
+   set per_km_extra = 2.00
+ where scope = 'both' and is_active and per_km_extra is null;
 insert into public.pricing_config
-  (scope, base_price, base_km, driver_share, company_share, per_km_extra, is_active)
-select 'both', 10.00, 2.5, 7.80, 2.20, null, true
+  (scope, base_price, base_km, driver_share, company_share, per_km_extra, counter_offer_above_km, is_active)
+select 'both', 10.00, 2.5, 7.80, 2.20, 2.00, 10, true
 where not exists (
   select 1 from public.pricing_config where scope = 'both' and is_active
 );
@@ -532,6 +616,55 @@ create index if not exists idx_audit_actor on public.audit_log (actor_id, create
 create index if not exists idx_audit_table_record on public.audit_log (table_name, record_id, created_at desc);
 create index if not exists idx_audit_created on public.audit_log (created_at desc);
 
+
+-- ============================================================================
+-- 14) home_banners — 3 banners rotativos da home (editáveis pelo admin)
+-- ============================================================================
+create table if not exists public.home_banners (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  -- slug: 'cliente' | 'empresa' | 'motorista' (identifica o banner padrão)
+  audience text not null,
+  eyebrow text not null default '',
+  -- eyebrow: etiqueta pequena acima do título (ex.: 'Para você, cliente')
+  title text not null,
+  subtitle text not null default '',
+  cta_text text not null,
+  cta_href text not null,
+  theme text not null default 'azul',
+  sort_order integer not null default 1,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint home_banners_theme_check check (theme in ('azul', 'amarelo', 'branco')),
+  constraint home_banners_audience_check check (audience in ('cliente', 'empresa', 'motorista')),
+  constraint home_banners_sort_order_positive check (sort_order >= 1)
+);
+comment on table public.home_banners is 'Banners rotativos da home (cliente, empresa, motorista), editáveis no admin. Leitura pública só dos ativos; escrita só admin.';
+create index if not exists idx_home_banners_active_order on public.home_banners (active, sort_order);
+drop trigger if exists trg_home_banners_updated_at on public.home_banners;
+create trigger trg_home_banners_updated_at
+  before update on public.home_banners
+  for each row execute function public.set_updated_at();
+
+-- Semente: os 3 banners padrão da home v7 (não sobrescreve edição do admin)
+insert into public.home_banners
+  (slug, audience, eyebrow, title, subtitle, cta_text, cta_href, theme, sort_order, active)
+values
+  ('cliente', 'cliente', 'Para você, cliente',
+   'Peça da loja. A moto leva até você.',
+   'Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço. R$ 10,00 até 2,5 km + R$ 2,00/km extra, Pix ou cartão.',
+   'Pedir agora sem conta', 'pedir.html', 'azul', 1, true),
+  ('empresa', 'empresa', 'Para empresas e lojistas',
+   'Tem uma loja? A loja chama a moto.',
+   'Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.',
+   'Cadastrar minha loja', 'cadastro.html', 'amarelo', 2, true),
+  ('motorista', 'motorista', 'Para motoristas',
+   'Quer ganhar por corrida e entrega?',
+   'Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.',
+   'Cadastrar como motorista', 'cadastro-motorista.html', 'branco', 3, true)
+on conflict (slug) do nothing;
+
 -- ============================================================================
 -- RLS — Row Level Security em TODAS as tabelas (fechada por padrão)
 -- ----------------------------------------------------------------------------
@@ -555,6 +688,7 @@ alter table public.payments enable row level security;
 alter table public.pricing_config enable row level security;
 alter table public.support_tickets enable row level security;
 alter table public.audit_log enable row level security;
+alter table public.home_banners enable row level security;
 
 -- --- profiles ---
 drop policy if exists profiles_select_own_or_admin on public.profiles;
@@ -787,11 +921,37 @@ create policy audit_select_admin on public.audit_log
 -- Sem policies de INSERT / UPDATE / DELETE para authenticated:
 -- só service_role (que ignora RLS) escreve aqui.
 
+-- --- home_banners (única leitura pública: só banners ativos) ---
+drop policy if exists home_banners_select_active_or_admin on public.home_banners;
+create policy home_banners_select_active_or_admin on public.home_banners
+  for select to anon, authenticated
+  using (active = true or public.is_admin());
+drop policy if exists home_banners_insert_admin on public.home_banners;
+create policy home_banners_insert_admin on public.home_banners
+  for insert to authenticated
+  with check (public.is_admin());
+drop policy if exists home_banners_update_admin on public.home_banners;
+create policy home_banners_update_admin on public.home_banners
+  for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+drop policy if exists home_banners_delete_admin on public.home_banners;
+create policy home_banners_delete_admin on public.home_banners
+  for delete to authenticated
+  using (public.is_admin());
+
 -- ============================================================================
 -- FIM — Verificação rápida (rode no SQL Editor depois do Run, se quiser):
 --   select table_name from information_schema.tables
 --     where table_schema = 'public' order by 1;
 --   select tablename, rowsecurity from pg_tables
 --     where schemaname = 'public' order by 1;  -- rowsecurity deve ser true
---   select * from public.pricing_config where is_active;
+--   -- Esperado: 14 tabelas, rowsecurity = true em todas.
+--   select scope, base_price, base_km, driver_share, company_share,
+--          per_km_extra, counter_offer_above_km
+--     from public.pricing_config where is_active;
+--   -- Esperado: both | 10.00 | 2.5 | 7.80 | 2.20 | 2.00 | 10
+--   select slug, audience, theme, sort_order, active
+--     from public.home_banners order by sort_order;
+--   -- Esperado: cliente, empresa, motorista (nessa ordem, ativos).
 -- ============================================================================
