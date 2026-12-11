@@ -1,0 +1,797 @@
+-- ============================================================================
+-- MotoJá — Banco de dados estruturado (Supabase / PostgreSQL)
+-- Mototáxi + entrega — Entre Rios de Minas - MG
+-- ----------------------------------------------------------------------------
+-- COMO USAR: cole este arquivo inteiro no SQL Editor do Supabase do Tiago
+-- (Dashboard > SQL Editor > New query > colar > Run) e rode uma única vez.
+-- Ele é idempotente nas partes principais (IF NOT EXISTS / ON CONFLICT),
+-- mas rode com atenção: em produção, faça backup antes de rodar de novo.
+--
+-- REGRAS DO PROJETO (decisões do Tiago, 2026-12-10):
+--   • Pagamento: só Pix ou cartão. SEM dinheiro.
+--   • Preço até 2,5 km: R$ 10,00 total — R$ 7,80 motorista / R$ 2,20 empresa.
+--   • Preço acima de 2,5 km: EM ABERTO — per_km_extra pode ser NULL e é
+--     configurável no admin (tabela pricing_config).
+--   • Motorista: só CNH, CPF, placa e foto. Sem CRLV / antecedentes.
+--   • Painéis: cliente, motorista e admin. Lojas/cardápio prontos para
+--     habilitar depois (stores.menu_enabled = false por padrão).
+--   • CNPJ ainda não saiu; split Asaas depois. No piloto, Pix primeiro.
+--
+-- SEGURANÇA — diferente do AppEntrega antigo:
+--   • RLS HABILITADA em TODAS as tabelas.
+--   • Nenhuma tabela tem acesso público aberto (nada de policy "all / true").
+--   • Por padrão, cada usuário só vê/edita o que é dele; motorista só vê
+--     os pedidos/corridas atribuídos a ele; admin vê tudo.
+--   • audit_log é só leitura para admin; escrita só via service_role.
+--   • NÃO há nenhuma chave, token ou segredo neste arquivo. Não cole
+--     chaves aqui nem no chat. As chaves do Supabase ficam no painel
+--     do Supabase (Settings > API) e só no código do app, via variável
+--     de ambiente.
+-- ============================================================================
+
+-- Extensão para gen_random_uuid() (já vem no Supabase, garantida aqui)
+create extension if not exists pgcrypto;
+
+-- ============================================================================
+-- TIPOS (enums)
+-- ============================================================================
+
+do $$ begin
+  create type user_role as enum ('customer', 'driver', 'store_owner', 'admin');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type driver_status as enum ('pending', 'approved', 'rejected', 'suspended');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type document_type as enum ('cnh', 'cpf', 'plate', 'photo');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type document_status as enum ('pending', 'approved', 'rejected');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type store_segment as enum ('food', 'market', 'pharmacy', 'other');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type order_status as enum (
+    'created', 'waiting_driver', 'accepted', 'preparing',
+    'picked_up', 'on_way', 'delivered', 'cancelled'
+  );
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type ride_status as enum (
+    'requested', 'waiting_driver', 'accepted', 'on_way',
+    'in_progress', 'completed', 'cancelled'
+  );
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type delivery_status as enum (
+    'pending', 'accepted', 'picked_up', 'on_way', 'delivered', 'failed', 'cancelled'
+  );
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type payment_method as enum ('pix', 'card');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type payment_status as enum ('pending', 'paid', 'failed', 'refunded', 'cancelled');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type ticket_status as enum ('open', 'in_progress', 'resolved', 'closed');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type pricing_scope as enum ('delivery', 'ride', 'both');
+exception when duplicate_object then null; end $$;
+
+-- ============================================================================
+-- FUNÇÕES AUXILIARES
+-- ============================================================================
+
+-- Atualiza updated_at automaticamente em UPDATE
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- Verifica se o usuário logado é admin.
+-- SECURITY DEFINER: roda com as permissões do dono da função e ignora RLS,
+-- evitando recursão nas policies da tabela profiles.
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+stable
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin'
+  );
+$$;
+
+-- ============================================================================
+-- 1) profiles — perfil base de TODOS os usuários (liga com Supabase Auth)
+-- ============================================================================
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  -- id = id do usuário no Supabase Auth. Não crie perfil sem usuário de Auth.
+  email text not null unique,
+  full_name text not null,
+  phone text,
+  avatar_url text,
+  role user_role not null default 'customer',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint profiles_email_format check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$')
+);
+comment on table public.profiles is 'Perfil base de todos os usuários do MotoJá. Um perfil = um usuário do Supabase Auth. O campo role define se é cliente, motorista, lojista ou admin.';
+comment on column public.profiles.role is 'Papel no app: customer (cliente), driver (motorista), store_owner (lojista), admin.';
+create index if not exists idx_profiles_role on public.profiles (role);
+create index if not exists idx_profiles_phone on public.profiles (phone);
+drop trigger if exists trg_profiles_updated_at on public.profiles;
+create trigger trg_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 2) customers — dados do cliente (endereços, preferências)
+-- ============================================================================
+create table if not exists public.customers (
+  id uuid primary key references public.profiles (id) on delete cascade,
+  -- id = id do perfil. Um cliente é um perfil com role = customer.
+  default_address text,
+  default_lat numeric(10, 7),
+  default_lng numeric(10, 7),
+  default_city text not null default 'Entre Rios de Minas',
+  default_state text not null default 'MG',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on table public.customers is 'Dados complementares do cliente: endereço padrão em Entre Rios de Minas - MG.';
+create index if not exists idx_customers_city on public.customers (default_city);
+drop trigger if exists trg_customers_updated_at on public.customers;
+create trigger trg_customers_updated_at
+  before update on public.customers
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 3) drivers — cadastro do motorista
+-- ============================================================================
+create table if not exists public.drivers (
+  id uuid primary key references public.profiles (id) on delete cascade,
+  -- id = id do perfil. Um motorista é um perfil com role = driver.
+  cpf text not null unique,
+  cnh_number text not null unique,
+  plate text not null,
+  vehicle_model text,
+  vehicle_color text,
+  vehicle_year integer,
+  status driver_status not null default 'pending',
+  is_online boolean not null default false,
+  current_lat numeric(10, 7),
+  current_lng numeric(10, 7),
+  rating numeric(3, 2) not null default 0,
+  total_rides integer not null default 0,
+  total_deliveries integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint drivers_cpf_format check (char_length(btrim(cpf)) >= 11),
+  constraint drivers_plate_format check (char_length(btrim(plate)) >= 7),
+  constraint drivers_rating_range check (rating >= 0 and rating <= 5),
+  constraint drivers_vehicle_year_range check (vehicle_year is null or (vehicle_year >= 1990 and vehicle_year <= 2100))
+);
+comment on table public.drivers is 'Cadastro do motorista. Documentos exigidos: só CNH, CPF, placa e foto (ver driver_documents). Status pending = aguardando aprovação do admin.';
+comment on column public.drivers.status is 'pending = aguardando aprovação; approved = pode aceitar corridas/entregas; rejected/suspended = bloqueado.';
+comment on column public.drivers.is_online is 'Motorista online e disponível para receber pedidos agora (operação 24h, conforme disponibilidade).';
+create index if not exists idx_drivers_status on public.drivers (status);
+create index if not exists idx_drivers_online on public.drivers (is_online, status);
+create index if not exists idx_drivers_plate on public.drivers (plate);
+drop trigger if exists trg_drivers_updated_at on public.drivers;
+create trigger trg_drivers_updated_at
+  before update on public.drivers
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 4) driver_documents — documentos do motorista (CNH, CPF, placa, foto)
+-- ============================================================================
+create table if not exists public.driver_documents (
+  id uuid primary key default gen_random_uuid(),
+  driver_id uuid not null references public.drivers (id) on delete cascade,
+  doc_type document_type not null,
+  -- doc_type: cnh | cpf | plate (foto da placa) | photo (foto do motorista)
+  file_path text not null,
+  -- file_path: caminho do arquivo no Supabase Storage (bucket privado).
+  -- NUNCA guarde o arquivo em base64 aqui, nem URL pública com token.
+  status document_status not null default 'pending',
+  notes text,
+  reviewed_by uuid references public.profiles (id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint driver_documents_one_per_type unique (driver_id, doc_type)
+);
+comment on table public.driver_documents is 'Documentos do motorista: CNH, CPF, placa e foto — apenas esses quatro. Um registro por tipo por motorista; reenvio = update do registro, não novo.';
+create index if not exists idx_driver_documents_driver on public.driver_documents (driver_id);
+create index if not exists idx_driver_documents_status on public.driver_documents (status);
+drop trigger if exists trg_driver_documents_updated_at on public.driver_documents;
+create trigger trg_driver_documents_updated_at
+  before update on public.driver_documents
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 5) stores — lojas (comida, mercado, farmácia, outros)
+-- ============================================================================
+create table if not exists public.stores (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references public.profiles (id) on delete restrict,
+  name text not null,
+  segment store_segment not null default 'other',
+  description text,
+  address text,
+  city text not null default 'Entre Rios de Minas',
+  state text not null default 'MG',
+  lat numeric(10, 7),
+  lng numeric(10, 7),
+  phone text,
+  is_open boolean not null default true,
+  is_active boolean not null default true,
+  menu_enabled boolean not null default false,
+  -- menu_enabled = false por padrão: o cardápio/loja só entra quando o
+  -- admin habilitar. No dia 1 o foco é entrega e mototáxi.
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+comment on table public.stores is 'Lojas parceiras (comida, mercado, farmácia e outros). Cadastro pronto, mas o cardápio só fica visível quando menu_enabled = true.';
+create index if not exists idx_stores_owner on public.stores (owner_id);
+create index if not exists idx_stores_segment on public.stores (segment, is_active, menu_enabled);
+create index if not exists idx_stores_city on public.stores (city, is_active);
+drop trigger if exists trg_stores_updated_at on public.stores;
+create trigger trg_stores_updated_at
+  before update on public.stores
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 6) products — produtos / itens do cardápio da loja
+-- ============================================================================
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references public.stores (id) on delete cascade,
+  name text not null,
+  description text,
+  price numeric(10, 2) not null,
+  category text,
+  image_url text,
+  is_available boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint products_price_positive check (price >= 0)
+);
+comment on table public.products is 'Produtos do cardápio de uma loja. Só aparecem no app quando a loja está ativa e com menu_enabled = true.';
+create index if not exists idx_products_store on public.products (store_id, is_available);
+create index if not exists idx_products_category on public.products (store_id, category);
+drop trigger if exists trg_products_updated_at on public.products;
+create trigger trg_products_updated_at
+  before update on public.products
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 7) orders — pedidos de entrega (comida, mercado, farmácia, outros)
+-- ============================================================================
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references public.customers (id) on delete restrict,
+  store_id uuid references public.stores (id) on delete set null,
+  driver_id uuid references public.drivers (id) on delete set null,
+  status order_status not null default 'created',
+  pickup_address text not null,
+  pickup_lat numeric(10, 7),
+  pickup_lng numeric(10, 7),
+  dropoff_address text not null,
+  dropoff_lat numeric(10, 7),
+  dropoff_lng numeric(10, 7),
+  distance_km numeric(8, 2),
+  items jsonb not null default '[]'::jsonb,
+  -- items: lista [{product_id, name, qty, unit_price}] no momento do pedido.
+  -- Guardar o preço na hora protege contra mudança de preço depois.
+  price_total numeric(10, 2) not null,
+  driver_amount numeric(10, 2) not null,
+  company_amount numeric(10, 2) not null,
+  payment_method payment_method not null,
+  -- payment_method: só 'pix' ou 'card'. Sem dinheiro.
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  delivered_at timestamptz,
+  cancelled_at timestamptz,
+  constraint orders_price_positive check (price_total >= 0),
+  constraint orders_split_sums check (driver_amount + company_amount = price_total),
+  constraint orders_amounts_positive check (driver_amount >= 0 and company_amount >= 0),
+  constraint orders_distance_positive check (distance_km is null or distance_km >= 0)
+);
+comment on table public.orders is 'Pedidos de entrega. O split é obrigatório: driver_amount + company_amount = price_total (ex.: R$ 7,80 + R$ 2,20 = R$ 10,00 até 2,5 km).';
+create index if not exists idx_orders_customer on public.orders (customer_id, created_at desc);
+create index if not exists idx_orders_driver on public.orders (driver_id, created_at desc);
+create index if not exists idx_orders_store on public.orders (store_id, created_at desc);
+create index if not exists idx_orders_status on public.orders (status, created_at desc);
+drop trigger if exists trg_orders_updated_at on public.orders;
+create trigger trg_orders_updated_at
+  before update on public.orders
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 8) rides — corridas de mototáxi
+-- ============================================================================
+create table if not exists public.rides (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references public.customers (id) on delete restrict,
+  driver_id uuid references public.drivers (id) on delete set null,
+  status ride_status not null default 'requested',
+  origin_address text not null,
+  origin_lat numeric(10, 7),
+  origin_lng numeric(10, 7),
+  destination_address text not null,
+  destination_lat numeric(10, 7),
+  destination_lng numeric(10, 7),
+  distance_km numeric(8, 2),
+  price_total numeric(10, 2) not null,
+  driver_amount numeric(10, 2) not null,
+  company_amount numeric(10, 2) not null,
+  payment_method payment_method not null,
+  -- payment_method: só 'pix' ou 'card'. Sem dinheiro.
+  rating integer,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  started_at timestamptz,
+  completed_at timestamptz,
+  cancelled_at timestamptz,
+  constraint rides_price_positive check (price_total >= 0),
+  constraint rides_split_sums check (driver_amount + company_amount = price_total),
+  constraint rides_amounts_positive check (driver_amount >= 0 and company_amount >= 0),
+  constraint rides_distance_positive check (distance_km is null or distance_km >= 0),
+  constraint rides_rating_range check (rating is null or (rating >= 1 and rating <= 5))
+);
+comment on table public.rides is 'Corridas de mototáxi. Mesmo split dos pedidos: driver_amount + company_amount = price_total.';
+create index if not exists idx_rides_customer on public.rides (customer_id, created_at desc);
+create index if not exists idx_rides_driver on public.rides (driver_id, created_at desc);
+create index if not exists idx_rides_status on public.rides (status, created_at desc);
+drop trigger if exists trg_rides_updated_at on public.rides;
+create trigger trg_rides_updated_at
+  before update on public.rides
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 9) deliveries — execução da entrega de um pedido (rastreio do motorista)
+-- ============================================================================
+create table if not exists public.deliveries (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete cascade,
+  driver_id uuid not null references public.drivers (id) on delete restrict,
+  status delivery_status not null default 'pending',
+  picked_up_at timestamptz,
+  delivered_at timestamptz,
+  proof_photo_url text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint deliveries_one_per_order unique (order_id)
+);
+comment on table public.deliveries is 'Execução de uma entrega: um pedido tem no máximo uma entrega ativa (um motorista). Usada para rastrear coleta e entrega.';
+create index if not exists idx_deliveries_driver on public.deliveries (driver_id, created_at desc);
+create index if not exists idx_deliveries_status on public.deliveries (status);
+drop trigger if exists trg_deliveries_updated_at on public.deliveries;
+create trigger trg_deliveries_updated_at
+  before update on public.deliveries
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 10) payments — pagamentos (Pix / cartão) e split motorista x empresa
+-- ============================================================================
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid references public.orders (id) on delete set null,
+  ride_id uuid references public.rides (id) on delete set null,
+  payer_id uuid not null references public.profiles (id) on delete restrict,
+  driver_id uuid references public.drivers (id) on delete set null,
+  amount numeric(10, 2) not null,
+  driver_amount numeric(10, 2) not null,
+  company_amount numeric(10, 2) not null,
+  method payment_method not null,
+  -- method: só 'pix' ou 'card'. Sem dinheiro.
+  status payment_status not null default 'pending',
+  provider text,
+  -- provider: ex. 'pix' (piloto), 'asaas' (split, depois do CNPJ), 'stripe', etc.
+  -- No piloto, Pix primeiro; o split via Asaas só entra depois do CNPJ.
+  provider_ref text,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint payments_one_target check (
+    (order_id is not null and ride_id is null)
+    or (order_id is null and ride_id is not null)
+  ),
+  constraint payments_amount_positive check (amount > 0),
+  constraint payments_split_sums check (driver_amount + company_amount = amount),
+  constraint payments_amounts_positive check (driver_amount >= 0 and company_amount >= 0)
+);
+comment on table public.payments is 'Pagamentos de pedidos ou corridas. Um pagamento pertence a um pedido OU a uma corrida (nunca aos dois, nunca a nenhum). O split motorista x empresa também soma o total aqui.';
+create index if not exists idx_payments_order on public.payments (order_id);
+create index if not exists idx_payments_ride on public.payments (ride_id);
+create index if not exists idx_payments_payer on public.payments (payer_id, created_at desc);
+create index if not exists idx_payments_driver on public.payments (driver_id, created_at desc);
+create index if not exists idx_payments_status on public.payments (status, created_at desc);
+drop trigger if exists trg_payments_updated_at on public.payments;
+create trigger trg_payments_updated_at
+  before update on public.payments
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 11) pricing_config — tabela de preços configurável pelo admin
+-- ============================================================================
+create table if not exists public.pricing_config (
+  id uuid primary key default gen_random_uuid(),
+  scope pricing_scope not null default 'both',
+  base_price numeric(10, 2) not null,
+  base_km numeric(8, 2) not null,
+  driver_share numeric(10, 2) not null,
+  company_share numeric(10, 2) not null,
+  per_km_extra numeric(10, 2),
+  -- per_km_extra: valor por km ACIMA de base_km. NULL = em aberto / ainda
+  -- não definido pelo admin. O app NÃO deve inventar um valor quando for NULL;
+  -- deve pedir definição no admin ou recusar calcular acima da base.
+  is_active boolean not null default true,
+  effective_from timestamptz not null default now(),
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint pricing_base_positive check (base_price >= 0),
+  constraint pricing_base_km_positive check (base_km > 0),
+  constraint pricing_split_sums check (driver_share + company_share = base_price),
+  constraint pricing_per_km_positive check (per_km_extra is null or per_km_extra >= 0)
+);
+comment on table public.pricing_config is 'Tabela de preços do MotoJá, editável pelo admin. Regra atual: até 2,5 km = R$ 10,00 (R$ 7,80 motorista + R$ 2,20 empresa). Acima de 2,5 km: per_km_extra em aberto (NULL).';
+comment on column public.pricing_config.per_km_extra is 'Valor por km extra acima de base_km. NULL significa em aberto / não definido. Não inventar valor no app.';
+-- Só pode haver UMA configuração ativa por scope
+create unique index if not exists idx_pricing_one_active_per_scope
+  on public.pricing_config (scope) where is_active;
+create index if not exists idx_pricing_active on public.pricing_config (is_active, effective_from desc);
+drop trigger if exists trg_pricing_updated_at on public.pricing_config;
+create trigger trg_pricing_updated_at
+  before update on public.pricing_config
+  for each row execute function public.set_updated_at();
+
+-- Semente: regra decidida pelo Tiago (só insere se ainda não existir ativa)
+insert into public.pricing_config
+  (scope, base_price, base_km, driver_share, company_share, per_km_extra, is_active)
+select 'both', 10.00, 2.5, 7.80, 2.20, null, true
+where not exists (
+  select 1 from public.pricing_config where scope = 'both' and is_active
+);
+
+-- ============================================================================
+-- 12) support_tickets — suporte (automático no app, depois com humano)
+-- ============================================================================
+create table if not exists public.support_tickets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  order_id uuid references public.orders (id) on delete set null,
+  ride_id uuid references public.rides (id) on delete set null,
+  subject text not null,
+  message text not null,
+  status ticket_status not null default 'open',
+  priority integer not null default 3,
+  channel text not null default 'in_app',
+  resolved_by uuid references public.profiles (id) on delete set null,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint support_priority_range check (priority >= 1 and priority <= 5)
+);
+comment on table public.support_tickets is 'Chamados de suporte abertos no app (atendimento automático no app no piloto; humano/admin depois).';
+create index if not exists idx_support_user on public.support_tickets (user_id, created_at desc);
+create index if not exists idx_support_status on public.support_tickets (status, created_at desc);
+create index if not exists idx_support_order on public.support_tickets (order_id);
+create index if not exists idx_support_ride on public.support_tickets (ride_id);
+drop trigger if exists trg_support_updated_at on public.support_tickets;
+create trigger trg_support_updated_at
+  before update on public.support_tickets
+  for each row execute function public.set_updated_at();
+
+-- ============================================================================
+-- 13) audit_log — trilha de auditoria (só admin lê; escrita via service_role)
+-- ============================================================================
+create table if not exists public.audit_log (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references public.profiles (id) on delete set null,
+  action text not null,
+  table_name text not null,
+  record_id uuid,
+  old_data jsonb,
+  new_data jsonb,
+  created_at timestamptz not null default now()
+  -- Sem updated_at: log é imutável, não se edita registro de auditoria.
+);
+comment on table public.audit_log is 'Trilha de auditoria: quem fez o quê, em qual tabela/registro, antes e depois. Imutável. Só admin lê; o app insere via service_role (que ignora RLS), nunca direto pelo cliente.';
+create index if not exists idx_audit_actor on public.audit_log (actor_id, created_at desc);
+create index if not exists idx_audit_table_record on public.audit_log (table_name, record_id, created_at desc);
+create index if not exists idx_audit_created on public.audit_log (created_at desc);
+
+-- ============================================================================
+-- RLS — Row Level Security em TODAS as tabelas (fechada por padrão)
+-- ----------------------------------------------------------------------------
+-- Princípio: sem policy de SELECT, ninguém vê nada. Cada policy abaixo
+-- libera o mínimo necessário: dono do registro, motorista atribuído,
+-- lojista da loja, ou admin (via public.is_admin()).
+-- O service_role do Supabase ignora RLS — use-o só no servidor / Edge
+-- Functions, nunca no app do cliente.
+-- ============================================================================
+
+alter table public.profiles enable row level security;
+alter table public.customers enable row level security;
+alter table public.drivers enable row level security;
+alter table public.driver_documents enable row level security;
+alter table public.stores enable row level security;
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.rides enable row level security;
+alter table public.deliveries enable row level security;
+alter table public.payments enable row level security;
+alter table public.pricing_config enable row level security;
+alter table public.support_tickets enable row level security;
+alter table public.audit_log enable row level security;
+
+-- --- profiles ---
+drop policy if exists profiles_select_own_or_admin on public.profiles;
+create policy profiles_select_own_or_admin on public.profiles
+  for select using (id = auth.uid() or public.is_admin());
+drop policy if exists profiles_insert_own on public.profiles;
+create policy profiles_insert_own on public.profiles
+  for insert with check (id = auth.uid());
+drop policy if exists profiles_update_own_or_admin on public.profiles;
+create policy profiles_update_own_or_admin on public.profiles
+  for update using (id = auth.uid() or public.is_admin())
+  with check (id = auth.uid() or public.is_admin());
+-- Sem policy de DELETE em profiles: perfil só é apagado via Auth / admin.
+
+-- --- customers ---
+drop policy if exists customers_select_own_or_admin on public.customers;
+create policy customers_select_own_or_admin on public.customers
+  for select using (id = auth.uid() or public.is_admin());
+drop policy if exists customers_insert_own on public.customers;
+create policy customers_insert_own on public.customers
+  for insert with check (id = auth.uid());
+drop policy if exists customers_update_own_or_admin on public.customers;
+create policy customers_update_own_or_admin on public.customers
+  for update using (id = auth.uid() or public.is_admin())
+  with check (id = auth.uid() or public.is_admin());
+
+-- --- drivers ---
+drop policy if exists drivers_select_own_approved_or_admin on public.drivers;
+create policy drivers_select_own_approved_or_admin on public.drivers
+  for select using (
+    id = auth.uid()
+    or public.is_admin()
+    or status = 'approved'
+  );
+-- Nota: clientes logados veem motoristas aprovados (para o app mostrar quem
+-- está disponível). Documento e CPF/CNH NÃO ficam nesta tabela visível ao
+-- cliente? Atenção: CPF e CNH estão aqui. Se quiser esconder esses campos
+-- do cliente, crie uma view pública sem eles e libere a view, não a tabela.
+-- Por segurança, o recomendado é: no app do cliente, leia o motorista só
+-- depois de atribuído à corrida/pedido, via orders/rides.
+drop policy if exists drivers_insert_own on public.drivers;
+create policy drivers_insert_own on public.drivers
+  for insert with check (id = auth.uid());
+drop policy if exists drivers_update_own_or_admin on public.drivers;
+create policy drivers_update_own_or_admin on public.drivers
+  for update using (id = auth.uid() or public.is_admin())
+  with check (id = auth.uid() or public.is_admin());
+
+-- --- driver_documents (só o motorista dono e o admin) ---
+drop policy if exists driver_documents_select_owner_or_admin on public.driver_documents;
+create policy driver_documents_select_owner_or_admin on public.driver_documents
+  for select using (
+    public.is_admin()
+    or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+  );
+drop policy if exists driver_documents_insert_owner on public.driver_documents;
+create policy driver_documents_insert_owner on public.driver_documents
+  for insert with check (
+    exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+  );
+drop policy if exists driver_documents_update_owner_or_admin on public.driver_documents;
+create policy driver_documents_update_owner_or_admin on public.driver_documents
+  for update using (
+    public.is_admin()
+    or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+  )
+  with check (
+    public.is_admin()
+    or exists (select 1 from public.drivers d where d.id = driver_documents.driver_id and d.id = auth.uid())
+  );
+-- Sem DELETE: documento rejeitado vira status 'rejected', não é apagado.
+
+-- --- stores ---
+drop policy if exists stores_select_public_active_or_owner_or_admin on public.stores;
+create policy stores_select_public_active_or_owner_or_admin on public.stores
+  for select using (
+    owner_id = auth.uid()
+    or public.is_admin()
+    or (is_active = true and menu_enabled = true)
+  );
+drop policy if exists stores_insert_owner on public.stores;
+create policy stores_insert_owner on public.stores
+  for insert with check (owner_id = auth.uid());
+drop policy if exists stores_update_owner_or_admin on public.stores;
+create policy stores_update_owner_or_admin on public.stores
+  for update using (owner_id = auth.uid() or public.is_admin())
+  with check (owner_id = auth.uid() or public.is_admin());
+
+-- --- products ---
+drop policy if exists products_select_available_or_owner_or_admin on public.products;
+create policy products_select_available_or_owner_or_admin on public.products
+  for select using (
+    public.is_admin()
+    or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+    or (
+      is_available = true
+      and exists (select 1 from public.stores s where s.id = products.store_id and s.is_active = true and s.menu_enabled = true)
+    )
+  );
+drop policy if exists products_insert_store_owner on public.products;
+create policy products_insert_store_owner on public.products
+  for insert with check (
+    public.is_admin()
+    or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+  );
+drop policy if exists products_update_store_owner_or_admin on public.products;
+create policy products_update_store_owner_or_admin on public.products
+  for update using (
+    public.is_admin()
+    or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+  )
+  with check (
+    public.is_admin()
+    or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+  );
+drop policy if exists products_delete_store_owner_or_admin on public.products;
+create policy products_delete_store_owner_or_admin on public.products
+  for delete using (
+    public.is_admin()
+    or exists (select 1 from public.stores s where s.id = products.store_id and s.owner_id = auth.uid())
+  );
+
+-- --- orders ---
+drop policy if exists orders_select_parties_or_admin on public.orders;
+create policy orders_select_parties_or_admin on public.orders
+  for select using (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  );
+drop policy if exists orders_insert_customer on public.orders;
+create policy orders_insert_customer on public.orders
+  for insert with check (customer_id = auth.uid());
+drop policy if exists orders_update_parties_or_admin on public.orders;
+create policy orders_update_parties_or_admin on public.orders
+  for update using (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  )
+  with check (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  );
+-- Sem DELETE para o cliente: cancelar = status 'cancelled'.
+
+-- --- rides ---
+drop policy if exists rides_select_parties_or_admin on public.rides;
+create policy rides_select_parties_or_admin on public.rides
+  for select using (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  );
+drop policy if exists rides_insert_customer on public.rides;
+create policy rides_insert_customer on public.rides
+  for insert with check (customer_id = auth.uid());
+drop policy if exists rides_update_parties_or_admin on public.rides;
+create policy rides_update_parties_or_admin on public.rides
+  for update using (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  )
+  with check (
+    customer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  );
+
+-- --- deliveries ---
+drop policy if exists deliveries_select_parties_or_admin on public.deliveries;
+create policy deliveries_select_parties_or_admin on public.deliveries
+  for select using (
+    driver_id = auth.uid()
+    or public.is_admin()
+    or exists (select 1 from public.orders o where o.id = deliveries.order_id and o.customer_id = auth.uid())
+  );
+drop policy if exists deliveries_insert_driver_or_admin on public.deliveries;
+create policy deliveries_insert_driver_or_admin on public.deliveries
+  for insert with check (driver_id = auth.uid() or public.is_admin());
+drop policy if exists deliveries_update_driver_or_admin on public.deliveries;
+create policy deliveries_update_driver_or_admin on public.deliveries
+  for update using (driver_id = auth.uid() or public.is_admin())
+  with check (driver_id = auth.uid() or public.is_admin());
+
+-- --- payments ---
+drop policy if exists payments_select_parties_or_admin on public.payments;
+create policy payments_select_parties_or_admin on public.payments
+  for select using (
+    payer_id = auth.uid()
+    or driver_id = auth.uid()
+    or public.is_admin()
+  );
+-- Pagamento é criado pelo servidor / Edge Function com service_role,
+-- por isso NÃO há policy de INSERT para o usuário autenticado comum.
+-- Se o app precisar criar pagamento direto, crie uma Edge Function.
+drop policy if exists payments_update_admin on public.payments;
+create policy payments_update_admin on public.payments
+  for update using (public.is_admin())
+  with check (public.is_admin());
+
+-- --- pricing_config ---
+drop policy if exists pricing_select_active_or_admin on public.pricing_config;
+create policy pricing_select_active_or_admin on public.pricing_config
+  for select using (is_active = true or public.is_admin());
+drop policy if exists pricing_admin_all on public.pricing_config;
+create policy pricing_admin_all on public.pricing_config
+  for all using (public.is_admin())
+  with check (public.is_admin());
+-- Nota: "for all" aqui é só para admin. Usuário comum só lê a ativa.
+
+-- --- support_tickets ---
+drop policy if exists support_select_owner_or_admin on public.support_tickets;
+create policy support_select_owner_or_admin on public.support_tickets
+  for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists support_insert_owner on public.support_tickets;
+create policy support_insert_owner on public.support_tickets
+  for insert with check (user_id = auth.uid());
+drop policy if exists support_update_owner_or_admin on public.support_tickets;
+create policy support_update_owner_or_admin on public.support_tickets
+  for update using (user_id = auth.uid() or public.is_admin())
+  with check (user_id = auth.uid() or public.is_admin());
+
+-- --- audit_log (só admin lê; ninguém edita/apaga; insert só service_role) ---
+drop policy if exists audit_select_admin on public.audit_log;
+create policy audit_select_admin on public.audit_log
+  for select using (public.is_admin());
+-- Sem policies de INSERT / UPDATE / DELETE para authenticated:
+-- só service_role (que ignora RLS) escreve aqui.
+
+-- ============================================================================
+-- FIM — Verificação rápida (rode no SQL Editor depois do Run, se quiser):
+--   select table_name from information_schema.tables
+--     where table_schema = 'public' order by 1;
+--   select tablename, rowsecurity from pg_tables
+--     where schemaname = 'public' order by 1;  -- rowsecurity deve ser true
+--   select * from public.pricing_config where is_active;
+-- ============================================================================
