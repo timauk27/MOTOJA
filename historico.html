@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histórico e financeiro — MotoJá</title>
+<meta name="description" content="Histórico de entregas concluídas e canceladas, com total gasto por período.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="historico.html" class="on">Histórico e financeiro</a>
+      <a href="perfil.html">Perfil da empresa</a>
+      <a href="index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Histórico e financeiro</h1>
+    <p class="mute">Entregas concluídas (DELIVERED) e canceladas, com filtros por data e total gasto no período — para fechar o caixa da loja.</p>
+
+    <form class="card" id="fFiltro">
+      <div class="row2">
+        <div><label for="dIni">De</label><input id="dIni" type="date"></div>
+        <div><label for="dFim">Até</label><input id="dFim" type="date"></div>
+      </div>
+      <label for="fStatus">Status</label>
+      <select id="fStatus">
+        <option value="todos">Todos (concluídas e canceladas)</option>
+        <option value="DELIVERED">Somente entregues (DELIVERED)</option>
+        <option value="CANCELLED">Somente canceladas</option>
+      </select>
+      <p style="margin-top:14px"><button class="btn btn-dark">Aplicar filtros</button></p>
+    </form>
+
+    <div class="stat-grid">
+      <div class="stat"><b id="tEntregues">—</b><span>Entregues no período</span></div>
+      <div class="stat"><b id="tCanceladas">—</b><span>Canceladas no período</span></div>
+      <div class="stat"><b id="tGasto">—</b><span>Total gasto (entregues)</span></div>
+      <div class="stat"><b id="tMedia">—</b><span>Gasto médio por entrega</span></div>
+    </div>
+
+    <div id="list"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = MJ.guard();
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  function render() {
+    var ini = document.getElementById('dIni').value;
+    var fim = document.getElementById('dFim').value;
+    var st = document.getElementById('fStatus').value;
+    var dels = MJ.getDeliveries().filter(function (d) { return d.status === 'DELIVERED' || d.status === 'CANCELLED'; });
+    if (ini) dels = dels.filter(function (d) { return new Date(d.createdAt) >= new Date(ini + 'T00:00:00'); });
+    if (fim) dels = dels.filter(function (d) { return new Date(d.createdAt) <= new Date(fim + 'T23:59:59'); });
+    if (st !== 'todos') dels = dels.filter(function (d) { return d.status === st; });
+    var ent = dels.filter(function (d) { return d.status === 'DELIVERED'; });
+    var can = dels.filter(function (d) { return d.status === 'CANCELLED'; });
+    var gasto = ent.reduce(function (a, d) { return a + (+d.total || 0); }, 0);
+    document.getElementById('tEntregues').textContent = ent.length;
+    document.getElementById('tCanceladas').textContent = can.length;
+    document.getElementById('tGasto').textContent = MJ.brl(gasto);
+    document.getElementById('tMedia').textContent = ent.length ? MJ.brl(gasto / ent.length) : '—';
+    document.getElementById('list').innerHTML = dels.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Data</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>' +
+      dels.map(function (d) {
+        return '<tr><td><strong>' + MJ.esc(d.id) + '</strong></td><td>' + MJ.esc(d.destino) + '</td><td>' + new Date(d.createdAt).toLocaleDateString('pt-BR') + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + (d.total != null ? MJ.brl(d.total) : '—') + '</td><td><a href="entrega.html?id=' + MJ.esc(d.id) + '">Ver</a></td></tr>';
+      }).join('') + '</table>'
+      : '<div class="card"><p><strong>Nenhuma entrega neste filtro.</strong></p><p class="small mute">Ajuste as datas ou o status — as entregas concluídas e canceladas aparecem aqui.</p></div>';
+  }
+  document.getElementById('fFiltro').addEventListener('submit', function (e) { e.preventDefault(); render(); });
+  render();
+})();
+</script>
+</body>
+</html>

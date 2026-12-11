@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalhes da Entrega — MotoJá</title>
+<meta name="description" content="Status da entrega, negociação com o motorista e pagamento Pix.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="dashboard.html" class="on">Dashboard</a>
+      <a href="historico.html">Histórico e financeiro</a>
+      <a href="perfil.html">Perfil da empresa</a>
+      <a href="index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <p><a href="dashboard.html">&larr; Voltar para o dashboard</a></p>
+    <h1 id="title">Entrega</h1>
+    <div id="content"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = MJ.guard();
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  var id = new URLSearchParams(location.search).get('id');
+  var dels = MJ.getDeliveries();
+  var d = dels.find(function (x) { return x.id === id; });
+  var box = document.getElementById('content');
+  if (!d) {
+    document.getElementById('title').textContent = 'Entrega não encontrada';
+    box.innerHTML = '<div class="card"><p>Não encontramos uma entrega com esse código.</p><p><a class="btn btn-dark" href="dashboard.html">Voltar para o dashboard</a></p></div>';
+    return;
+  }
+  document.getElementById('title').textContent = 'Entrega ' + d.id;
+
+  function save() { MJ.saveDeliveries(dels); render(); }
+
+  function render() {
+    var h = '<div class="card"><p>' + MJ.statusBadge(d.status) + ' ' + MJ.payBadge(d.payStatus) + '</p>'
+      + '<p><strong>Coleta:</strong> ' + MJ.esc(d.origem) + '<br><strong>Entrega:</strong> ' + MJ.esc(d.destino)
+      + '<br><strong>Distância:</strong> ' + MJ.esc(String(d.km).replace('.', ',')) + ' km &middot; <strong>Loja:</strong> ' + MJ.esc(d.store)
+      + '<br><strong>Motorista:</strong> ' + MJ.esc(d.driver || 'Aguardando aceite') + ' &middot; <strong>Criada:</strong> ' + MJ.when(d.createdAt) + '</p>'
+      + '<p><strong>Valor:</strong> ' + (d.total != null ? MJ.brl(d.total) : 'A confirmar') + '</p>'
+      + (d.obs ? '<p class="small mute">Obs.: ' + MJ.esc(d.obs) + '</p>' : '')
+      + '<p><a class="btn btn-line btn-sm" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Ver rota no Google Maps</a></p></div>';
+
+    // Negociação / contraproposta
+    if (d.status === 'COUNTER_OFFER' && d.counter != null) {
+      h += '<div class="card"><h3>Contraproposta do motorista</h3><p>O motorista ' + MJ.esc(d.driver || '') + ' propôs <strong>' + MJ.brl(d.counter) + '</strong> para esta entrega (valor original: ' + (d.total != null ? MJ.brl(d.total) : 'a confirmar') + ').</p>'
+        + '<p><button class="btn" id="accCounter">Aceitar contraproposta</button> <button class="btn btn-line" id="rejCounter">Recusar</button></p></div>';
+    }
+
+    // Pagamento Pix
+    if (d.payStatus === 'WAITING_PAYMENT' && d.status !== 'CANCELLED') {
+      h += '<div class="card"><h3>Pagamento Pix — aguardando</h3><p class="small mute">Status: WAITING_PAYMENT. Pague com o QR Code ou o Copia e Cola abaixo para liberar o acompanhamento em tempo real.</p>'
+        + '<div class="qr-ph">QR Code Pix<br>(demonstração)</div>'
+        + '<p style="margin-top:12px"><strong>Pix Copia e Cola:</strong></p><p class="copybox">00020126580014BR.GOV.BCB.PIX0136motoja-demo-' + MJ.esc(d.id) + '520400005303986540' + (d.total != null ? d.total.toFixed(2) : '0.00') + '5802BR5913MotoJa Demo6009ENTRE RIOS62070503***6304DEMO</p>'
+        + '<p style="margin-top:12px"><button class="btn" id="confirmPay">Confirmar pagamento (demonstração)</button></p>'
+        + '<p class="note">Demonstração: nenhum Pix real é gerado neste modo de teste. Quando o pagamento for ligado, o QR Code e o Copia e Cola serão gerados de verdade.</p></div>';
+    } else if (d.payStatus === 'PAID') {
+      h += '<div class="card"><h3>Pagamento confirmado</h3><p>Status: PAID. O acompanhamento em tempo real está liberado abaixo.</p></div>';
+    }
+
+    // Acompanhamento em tempo real (só após PAID)
+    if (d.payStatus === 'PAID' && ['IN_TRANSIT', 'DELIVERED'].indexOf(d.status) >= 0) {
+      h += '<div class="map-ph"><strong>Acompanhamento em tempo real</strong><span class="small">O motorista está a caminho. A posição ao vivo aparece aqui quando o mapa em tempo real for ligado.</span><a class="btn btn-dark btn-sm" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(d.origem) + '&destination=' + encodeURIComponent(d.destino) + '" target="_blank" rel="noopener">Acompanhar rota no Google Maps</a></div>';
+    } else if (d.payStatus === 'PAID') {
+      h += '<div class="card"><p class="small mute">Pagamento confirmado. Assim que o motorista sair para a entrega, o acompanhamento em tempo real aparece aqui.</p></div>';
+    }
+
+    if (d.status !== 'DELIVERED' && d.status !== 'CANCELLED') {
+      h += '<p><button class="btn btn-line" id="cancelBtn">Cancelar entrega</button></p>';
+    }
+    box.innerHTML = h;
+
+    var acc = document.getElementById('accCounter');
+    if (acc) acc.addEventListener('click', function () { d.total = d.counter; d.counter = null; d.status = 'PENDING'; save(); MJ.toast('Contraproposta aceita: ' + MJ.brl(d.total) + '.'); });
+    var rej = document.getElementById('rejCounter');
+    if (rej) rej.addEventListener('click', function () { d.counter = null; d.status = 'PENDING'; save(); MJ.toast('Contraproposta recusada. O pedido voltou a ficar disponível.'); });
+    var pay = document.getElementById('confirmPay');
+    if (pay) pay.addEventListener('click', function () { d.payStatus = 'PAID'; if (d.status === 'PENDING') d.status = 'IN_TRANSIT'; save(); MJ.toast('Pagamento confirmado. Acompanhamento liberado.'); });
+    var cx = document.getElementById('cancelBtn');
+    if (cx) cx.addEventListener('click', function () { d.status = 'CANCELLED'; save(); MJ.toast('Entrega cancelada.'); });
+  }
+  render();
+})();
+</script>
+</body>
+</html>

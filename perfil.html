@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil da Empresa — MotoJá</title>
+<meta name="description" content="Altere o endereço base da loja, o telefone de contato, a logo e a senha.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="historico.html">Histórico e financeiro</a>
+      <a href="perfil.html" class="on">Perfil da empresa</a>
+      <a href="index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Perfil da Empresa</h1>
+    <p class="mute">Altere o endereço base da loja, o telefone de contato, a logo e a senha de acesso ao painel.</p>
+
+    <form class="card" id="fPerfil">
+      <label for="pNome">Nome fantasia</label><input id="pNome" required>
+      <label for="pRazao">Razão social</label><input id="pRazao" required>
+      <label for="pCnpj">CNPJ</label><input id="pCnpj" required>
+      <div class="row2">
+        <div><label for="pTel">Telefone / WhatsApp</label><input id="pTel" required inputmode="tel"></div>
+        <div><label for="pEmail">E-mail</label><input id="pEmail" type="email" required></div>
+      </div>
+      <label for="pEnd">Endereço base da loja</label><input id="pEnd" required>
+      <div class="row2">
+        <div><label for="pLat">Latitude</label><input id="pLat" inputmode="decimal"></div>
+        <div><label for="pLng">Longitude</label><input id="pLng" inputmode="decimal"></div>
+      </div>
+      <label for="pLogo">Logo (nome do arquivo enviado)</label><input id="pLogo" placeholder="Ex.: logo-loja.png — o envio do arquivo vai para o armazenamento quando o Supabase for conectado">
+      <p style="margin-top:14px"><button class="btn">Salvar perfil</button></p>
+    </form>
+
+    <form class="card" id="fSenha">
+      <h3>Alterar senha</h3>
+      <label for="sAtual">Senha atual</label><input id="sAtual" type="password" required autocomplete="current-password">
+      <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+      <p style="margin-top:14px"><button class="btn btn-dark">Alterar senha</button></p>
+      <p class="note">Esqueceu a senha? Use a <a href="recuperar-senha.html">recuperação de senha</a> — o link chega no e-mail cadastrado quando a autenticação for ativada.</p>
+    </form>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = MJ.guard();
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  var c = MJ.ls.get('company', {}) || {};
+  document.getElementById('pNome').value = c.nome || s.nome || '';
+  document.getElementById('pRazao').value = c.razao || '';
+  document.getElementById('pCnpj').value = c.cnpj || '';
+  document.getElementById('pTel').value = c.tel || '';
+  document.getElementById('pEmail').value = c.email || s.email || '';
+  document.getElementById('pEnd').value = c.endereco || '';
+  document.getElementById('pLat').value = c.lat || '';
+  document.getElementById('pLng').value = c.lng || '';
+  document.getElementById('pLogo').value = c.logo || '';
+
+  document.getElementById('fPerfil').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nc = {
+      nome: document.getElementById('pNome').value.trim(), razao: document.getElementById('pRazao').value.trim(),
+      cnpj: document.getElementById('pCnpj').value.trim(), tel: document.getElementById('pTel').value.trim(),
+      email: document.getElementById('pEmail').value.trim().toLowerCase(),
+      endereco: document.getElementById('pEnd').value.trim(),
+      lat: document.getElementById('pLat').value.trim(), lng: document.getElementById('pLng').value.trim(),
+      logo: document.getElementById('pLogo').value.trim()
+    };
+    MJ.ls.set('company', nc);
+    var sess = MJ.session(); sess.nome = nc.nome; sess.email = nc.email; MJ.ls.set('session', sess);
+    document.getElementById('who').textContent = nc.nome + ' · ' + nc.email;
+    MJ.toast('Perfil atualizado!');
+  });
+  document.getElementById('fSenha').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var accs = MJ.ls.get('accounts', []);
+    var acc = accs.find(function (a) { return a.email.toLowerCase() === s.email.toLowerCase(); });
+    if (!acc || acc.pass !== document.getElementById('sAtual').value) { MJ.toast('Senha atual incorreta.'); return; }
+    acc.pass = document.getElementById('sNova').value;
+    MJ.ls.set('accounts', accs);
+    MJ.toast('Senha alterada!');
+    e.target.reset();
+  });
+})();
+</script>
+</body>
+</html>

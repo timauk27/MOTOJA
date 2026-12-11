@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Motoristas — MotoJá</title>
+<meta name="description" content="Gestão e aprovação de entregadores do MotoJá.">
+<link rel="icon" href="../assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<script src="../config.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="../index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="motoristas.html" class="on">Motoristas</a>
+      <a href="entregas.html">Entregas</a>
+      <a href="financeiro.html">Financeiro</a>
+      <a href="../dashboard.html">Painel da empresa</a>
+      <a href="../index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Gestão de Motoristas</h1>
+    <p class="mute">Nenhum cadastro é liberado automaticamente: confira CNH, CPF, placa e foto antes de aprovar. Aqui você aprova, ativa ou bloqueia entregadores.</p>
+    <div class="stat-grid">
+      <div class="stat"><b id="nAprovados">—</b><span>Aprovados</span></div>
+      <div class="stat"><b id="nPendentes">—</b><span>Aguardando aprovação</span></div>
+      <div class="stat"><b id="nOnline">—</b><span>Online agora</span></div>
+      <div class="stat"><b id="nBloqueados">—</b><span>Bloqueados</span></div>
+    </div>
+    <div id="list"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../app.js"></script>
+<script>
+(function () {
+  var s = MJ.guard('admin');
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  function render() {
+    var drivers = MJ.getDrivers();
+    document.getElementById('nAprovados').textContent = drivers.filter(function (d) { return d.status === 'approved'; }).length;
+    document.getElementById('nPendentes').textContent = drivers.filter(function (d) { return d.status === 'pending'; }).length;
+    document.getElementById('nOnline').textContent = drivers.filter(function (d) { return d.status === 'approved' && d.online; }).length;
+    document.getElementById('nBloqueados').textContent = drivers.filter(function (d) { return d.status === 'suspended'; }).length;
+    document.getElementById('list').innerHTML = drivers.length ? '<table><tr><th>Motorista</th><th>Documentos</th><th>Status</th><th>Entregas</th><th>Avaliação</th><th>Ações</th></tr>' +
+      drivers.map(function (d) {
+        var badge = d.status === 'approved' ? '<span class="badge approved">Aprovado</span>' : d.status === 'pending' ? '<span class="badge pending">Aguardando</span>' : '<span class="badge blocked">Bloqueado</span>';
+        var acts = '';
+        if (d.status === 'pending') acts += '<button class="btn btn-sm" data-act="aprovar" data-id="' + MJ.esc(d.id) + '">Aprovar</button> ';
+        if (d.status === 'approved') acts += '<button class="btn btn-line btn-sm" data-act="bloquear" data-id="' + MJ.esc(d.id) + '">Bloquear</button> ';
+        if (d.status === 'suspended') acts += '<button class="btn btn-sm" data-act="ativar" data-id="' + MJ.esc(d.id) + '">Ativar</button> ';
+        return '<tr><td><strong>' + MJ.esc(d.nome) + '</strong><br><span class="small mute">Placa ' + MJ.esc(d.placa) + ' · ' + (d.online ? '<span class="dot"></span>Online' : '<span class="dot off"></span>Offline') + '</span></td>'
+          + '<td class="small">CPF ' + MJ.esc(d.cpf) + '<br>CNH ' + MJ.esc(d.cnh) + '<br>Foto: ' + MJ.esc(d.foto || '—') + '</td>'
+          + '<td>' + badge + '</td><td>' + d.entregas + '</td><td>' + (d.avaliacao != null ? d.avaliacao.toFixed(1).replace('.', ',') : '—') + '</td><td>' + acts + '</td></tr>';
+      }).join('') + '</table>'
+      : '<div class="card"><p><strong>Nenhum motorista cadastrado ainda.</strong></p></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var drivers = MJ.getDrivers();
+    var d = drivers.find(function (x) { return x.id === b.dataset.id; });
+    if (!d) return;
+    if (b.dataset.act === 'aprovar') { d.status = 'approved'; MJ.toast(d.nome + ' aprovado.'); }
+    if (b.dataset.act === 'bloquear') { d.status = 'suspended'; d.online = false; MJ.toast(d.nome + ' bloqueado.'); }
+    if (b.dataset.act === 'ativar') { d.status = 'approved'; MJ.toast(d.nome + ' ativado novamente.'); }
+    MJ.saveDrivers(drivers); render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

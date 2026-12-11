@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — MotoJá</title>
+<meta name="description" content="Painel da empresa: motoristas online, entregas em andamento e nova entrega.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="dashboard.html" class="on">Dashboard</a>
+      <a href="historico.html">Histórico e financeiro</a>
+      <a href="perfil.html">Perfil da empresa</a>
+      <a href="index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Dashboard</h1>
+    <p class="mute">Visão da operação em Entre Rios de Minas — motoristas online, entregas em andamento e nova entrega.</p>
+
+    <div class="stat-grid">
+      <div class="stat"><b id="stOnline">—</b><span>Motoristas online</span></div>
+      <div class="stat"><b id="stOpen">—</b><span>Entregas em andamento</span></div>
+      <div class="stat"><b id="stDone">—</b><span>Entregues hoje</span></div>
+      <div class="stat"><b id="stSpent">—</b><span>Total gasto (entregues)</span></div>
+    </div>
+
+    <h2>Mapa ao vivo</h2>
+    <div class="map-ph">
+      <strong>Mapa ao vivo — Entre Rios de Minas</strong>
+      <span class="small">Os motoristas online aparecem aqui quando o mapa em tempo real for ligado. Por enquanto, use o mapa do Google para ver a rota de cada entrega.</span>
+      <a class="btn btn-dark btn-sm" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir mapa no Google Maps</a>
+    </div>
+
+    <h2 style="margin-top:28px">Nova Entrega</h2>
+    <form class="card" id="fNova">
+      <div class="row2">
+        <div><label for="nOrigem">Endereço de coleta</label><input id="nOrigem" required placeholder="Rua, número, bairro"></div>
+        <div><label for="nDestino">Endereço de entrega</label><input id="nDestino" required placeholder="Rua, número, bairro"></div>
+      </div>
+      <div class="row2">
+        <div><label for="nKm">Distância (km)</label><input id="nKm" required inputmode="decimal" placeholder="Ex.: 2,0"></div>
+        <div><label for="nTel">Telefone do destinatário</label><input id="nTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
+      </div>
+      <label for="nObs">Observação (opcional)</label><textarea id="nObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
+      <label for="nPag">Pagamento</label>
+      <select id="nPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
+      <div class="quote"><div>Valor da entrega<small id="nInfo">Informe a distância</small></div><b id="nQ">—</b></div>
+      <p style="margin-top:14px"><button class="btn">Criar entrega</button></p>
+    </form>
+
+    <h2>Entregas em andamento</h2>
+    <div id="openList"></div>
+    <p class="small"><a href="historico.html">Ver histórico completo e financeiro &rarr;</a></p>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = MJ.guard();
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  function render() {
+    var drivers = MJ.getDrivers();
+    var online = drivers.filter(function (d) { return d.status === 'approved' && d.online; }).length;
+    var dels = MJ.getDeliveries();
+    var open = dels.filter(function (d) { return ['PENDING', 'COUNTER_OFFER', 'WAITING_PAYMENT', 'IN_TRANSIT'].indexOf(d.status) >= 0; });
+    var today = new Date().toDateString();
+    var doneToday = dels.filter(function (d) { return d.status === 'DELIVERED' && new Date(d.createdAt).toDateString() === today; });
+    var spent = dels.filter(function (d) { return d.status === 'DELIVERED'; }).reduce(function (a, d) { return a + (+d.total || 0); }, 0);
+    document.getElementById('stOnline').textContent = online;
+    document.getElementById('stOpen').textContent = open.length;
+    document.getElementById('stDone').textContent = doneToday.length;
+    document.getElementById('stSpent').textContent = MJ.brl(spent);
+    document.getElementById('openList').innerHTML = open.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>' +
+      open.map(function (d) {
+        return '<tr><td><strong>' + MJ.esc(d.id) + '</strong><br><span class="small mute">' + MJ.when(d.createdAt) + '</span></td><td>' + MJ.esc(d.destino) + '</td><td>' + MJ.statusBadge(d.status) + '</td><td>' + MJ.esc(d.driver || '—') + '</td><td>' + (d.total != null ? MJ.brl(d.total) : 'A confirmar') + '</td><td><a href="entrega.html?id=' + MJ.esc(d.id) + '">Ver detalhes</a></td></tr>';
+      }).join('') + '</table>'
+      : '<div class="card"><p><strong>Nenhuma entrega em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela aparece aqui e para os motoristas online.</p></div>';
+  }
+
+  function quote() {
+    var km = MJ.num(document.getElementById('nKm').value);
+    var q = document.getElementById('nQ'), info = document.getElementById('nInfo');
+    if (!(km > 0)) { q.textContent = '—'; info.textContent = 'Informe a distância'; return; }
+    var pr = MJ.priceFor(km);
+    if (!pr.confirmed) { q.textContent = 'A confirmar'; info.textContent = km + ' km · acima de 2,5 km — valor a confirmar'; return; }
+    q.textContent = MJ.brl(pr.total);
+    info.textContent = km + ' km · até 2,5 km';
+  }
+  document.getElementById('nKm').addEventListener('input', quote);
+
+  document.getElementById('fNova').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var km = MJ.num(document.getElementById('nKm').value);
+    if (!(km > 0)) { MJ.toast('Informe a distância em km'); return; }
+    var pr = MJ.priceFor(km);
+    var dels = MJ.getDeliveries();
+    var id = 'MJ-' + (1000 + dels.length + 1);
+    dels.unshift({
+      id: id, store: s.nome, origem: document.getElementById('nOrigem').value.trim(),
+      destino: document.getElementById('nDestino').value.trim(), km: km,
+      total: pr.confirmed ? pr.total : null, status: 'PENDING', payStatus: 'WAITING_PAYMENT',
+      driver: null, counter: null, createdAt: Date.now(),
+      obs: document.getElementById('nObs').value.trim(), tel: document.getElementById('nTel').value.trim(),
+      pagamento: document.getElementById('nPag').value
+    });
+    MJ.saveDeliveries(dels);
+    MJ.toast(pr.confirmed ? 'Entrega ' + id + ' criada! Aguardando motorista.' : 'Entrega ' + id + ' criada com valor a confirmar.');
+    location.href = 'entrega.html?id=' + id;
+  });
+  render();
+})();
+</script>
+</body>
+</html>
