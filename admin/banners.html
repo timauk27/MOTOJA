@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Banners da home — MotoJá</title>
+<meta name="description" content="Editar os 3 banners rotativos da página inicial do MotoJá.">
+<link rel="icon" href="../assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<script src="../config.js"></script>
+<script src="../banners.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="../index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="motoristas.html">Motoristas</a>
+      <a href="entregas.html">Entregas</a>
+      <a href="financeiro.html">Financeiro</a>
+      <a href="banners.html" class="on">Banners da home</a>
+      <a href="../dashboard.html">Painel da empresa</a>
+      <a href="../index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Banners da página inicial</h1>
+    <p class="mute">Os 3 banners rotativos da home, nesta ordem de prioridade: <strong>cliente</strong> (entrada rápida, sem conta), <strong>empresa/lojista</strong> e <strong>motorista</strong>. Edite título, subtítulo, botão, link, cor, ordem e se está ativo — a pré-visualização abaixo mostra como fica.</p>
+    <div class="card"><p><strong>⚠ Modo de teste:</strong> esta tela ainda não é protegida de verdade — esconder o link não protege nada. A proteção real será no servidor, com Supabase Auth + RLS no banco e documentos em bucket privado. <strong>Não insira CPF, CNH ou documento real</strong> enquanto o Supabase não estiver ligado. Os banners salvos aqui ficam só neste navegador (<code>localStorage</code>, chave <code>mj_banners</code>); na produção eles vão para uma tabela no Supabase (leitura pública dos ativos, escrita só do admin).</p></div>
+
+    <form id="bannersForm" novalidate>
+      <div id="bannerFields"></div>
+      <div class="map-actions">
+        <button class="btn" type="submit">Salvar banners</button>
+        <button class="btn btn-line" type="button" id="restoreBtn">Restaurar padrão</button>
+        <a class="btn btn-line" href="../index.html" target="_blank" rel="noopener">Ver a home</a>
+      </div>
+      <p class="note" id="saveNote" role="status"></p>
+    </form>
+
+    <h2 style="margin-top:28px">Pré-visualização</h2>
+    <p class="mute small">Só os banners ativos, na ordem salva. Na home eles giram a cada 5 segundos, com setas e bolinhas.</p>
+    <div id="bannerPreview" class="banner-preview"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var s = MJ.guard('admin');
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+
+  var AUDIENCE = { cliente: 'Cliente (prioridade)', empresa: 'Empresa / lojista', motorista: 'Motorista' };
+  var fieldsBox = document.getElementById('bannerFields');
+  var previewBox = document.getElementById('bannerPreview');
+  var note = document.getElementById('saveNote');
+  var banners = MJBanners.load();
+
+  function field(i, name, label, value, attrs) {
+    return '<label for="b' + i + '-' + name + '">' + label + '</label>'
+      + '<input id="b' + i + '-' + name + '" data-i="' + i + '" data-field="' + name + '" value="' + MJ.esc(value) + '" ' + (attrs || '') + '>';
+  }
+  function renderFields() {
+    fieldsBox.innerHTML = banners.map(function (b, i) {
+      return '<fieldset class="card banner-edit"><legend><strong>Banner ' + (i + 1) + ' — ' + MJ.esc(AUDIENCE[b.audience] || b.audience) + '</strong></legend>'
+        + field(i, 'eyebrow', 'Etiqueta (texto pequeno acima do título)', b.eyebrow)
+        + field(i, 'title', 'Título', b.title, 'required maxlength="90"')
+        + '<label for="b' + i + '-subtitle">Subtítulo</label>'
+        + '<textarea id="b' + i + '-subtitle" data-i="' + i + '" data-field="subtitle" maxlength="260">' + MJ.esc(b.subtitle) + '</textarea>'
+        + field(i, 'ctaText', 'Texto do botão', b.ctaText, 'required maxlength="40"')
+        + field(i, 'ctaHref', 'Link do botão (ex.: pedir.html, cadastro.html, #mototaxi)', b.ctaHref, 'required')
+        + '<div class="row2"><div><label for="b' + i + '-theme">Cor de fundo</label>'
+        + '<select id="b' + i + '-theme" data-i="' + i + '" data-field="theme">'
+        + ['azul', 'amarelo', 'branco'].map(function (t) {
+            return '<option value="' + t + '"' + (b.theme === t ? ' selected' : '') + '>' + t[0].toUpperCase() + t.slice(1) + '</option>';
+          }).join('') + '</select></div>'
+        + '<div>' + field(i, 'order', 'Ordem (1 aparece primeiro)', b.order, 'type="number" min="1" max="9" step="1"') + '</div></div>'
+        + '<label class="check-inline"><input type="checkbox" data-i="' + i + '" data-field="active"' + (b.active ? ' checked' : '') + '> Banner ativo na home</label>'
+        + '</fieldset>';
+    }).join('');
+  }
+  function readForm() {
+    return banners.map(function (b, i) {
+      var out = Object.assign({}, b);
+      fieldsBox.querySelectorAll('[data-i="' + i + '"]').forEach(function (el) {
+        var f = el.getAttribute('data-field');
+        out[f] = f === 'active' ? el.checked : f === 'order' ? (+el.value || b.order) : el.value.trim();
+      });
+      return out;
+    });
+  }
+  function renderPreview(list) {
+    var ativos = MJBanners.activeSorted(list);
+    previewBox.innerHTML = ativos.length ? ativos.map(function (b) {
+      return '<article class="banner-slide theme-' + MJ.esc(b.theme) + ' is-on">'
+        + '<p class="banner-eyebrow">' + MJ.esc(b.eyebrow) + '</p>'
+        + '<h2>' + MJ.esc(b.title) + '</h2><p>' + MJ.esc(b.subtitle) + '</p>'
+        + '<a class="btn' + (b.theme === 'azul' ? '' : ' btn-dark') + '" href="../' + MJ.esc(b.ctaHref.replace(/^\.\.\//, '')) + '">' + MJ.esc(b.ctaText) + '</a></article>';
+    }).join('') : '<div class="card"><p><strong>Nenhum banner ativo.</strong> A home mostra os banners padrão se nada estiver salvo; com tudo desativado e salvo, o carrossel fica vazio.</p></div>';
+  }
+  fieldsBox.addEventListener('input', function () { renderPreview(readForm()); });
+  fieldsBox.addEventListener('change', function () { renderPreview(readForm()); });
+  document.getElementById('bannersForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var list = readForm();
+    var invalido = list.some(function (b) { return !b.title || !b.ctaText || !b.ctaHref; });
+    if (invalido) { MJ.toast('Confira título, texto e link do botão de cada banner.'); return; }
+    banners = MJBanners.save(list);
+    renderFields(); renderPreview(banners);
+    note.textContent = 'Banners salvos neste navegador (modo teste). Abra a home para ver o carrossel atualizado.';
+    MJ.toast('Banners salvos.');
+  });
+  document.getElementById('restoreBtn').addEventListener('click', function () {
+    banners = MJBanners.reset();
+    renderFields(); renderPreview(banners);
+    note.textContent = 'Banners padrão restaurados (cliente, empresa e motorista).';
+    MJ.toast('Padrão restaurado.');
+  });
+  renderFields();
+  renderPreview(banners);
+})();
+</script>
+</body>
+</html>

@@ -325,3 +325,57 @@ body.home{background:#fff}
 .btn-wa{background:#128C4B;color:#fff}
 .wa-float{position:fixed;right:16px;bottom:16px;z-index:30;background:#128C4B;color:#fff;text-decoration:none;font:800 15px Sora,sans-serif;padding:14px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 @media (max-width:760px){.map-embed{height:280px}}
+
+/* ===== v7: banners rotativos, serviços, como funciona (abas), admin banners ===== */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.banner-wrap{padding-top:28px}
+.carousel{position:relative;border-radius:28px;overflow:hidden;box-shadow:0 18px 44px rgba(11,42,74,.14)}
+.banner-slide{padding:48px 56px 64px;min-height:300px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px}
+.banner-slide[hidden]{display:none}
+.banner-slide h2{font-size:clamp(28px,4.6vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0;max-width:720px}
+.banner-slide p{margin:0;max-width:640px;line-height:1.6;font-size:17px}
+.banner-slide .btn{margin-top:10px}
+.banner-eyebrow{font-weight:800;letter-spacing:.07em;text-transform:uppercase;font-size:12.5px;margin:0}
+.theme-azul{background:linear-gradient(135deg,#0B2A4A,#1B4F9C);color:#fff}
+.theme-azul .banner-eyebrow{color:#FFC400}
+.theme-amarelo{background:linear-gradient(135deg,#FFC400,#FFD84D);color:#0B2A4A}
+.theme-amarelo .banner-eyebrow{color:#7A5B00}
+.theme-branco{background:#fff;color:#0B2A4A;border:1px solid var(--line,#E3E7EC)}
+.theme-branco .banner-eyebrow{color:#1B4F9C}
+.theme-branco p{color:#3D4A5C}
+.carousel-btn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(11,42,74,.18);background:rgba(255,255,255,.92);color:#0B2A4A;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(11,42,74,.18)}
+.carousel-btn:hover{background:#fff}
+.carousel-btn.prev{left:14px}.carousel-btn.next{right:14px}
+.carousel-btn:focus-visible,.carousel-dot:focus-visible,.how-tab:focus-visible{outline:3px solid #FFC400;outline-offset:2px}
+.carousel-dots{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:8px;justify-content:center}
+.carousel-dot{width:12px;height:12px;border-radius:999px;border:2px solid rgba(11,42,74,.35);background:rgba(255,255,255,.65);cursor:pointer;padding:0;transition:width .2s,background .2s}
+.carousel-dot.is-on{width:32px;background:#FFC400;border-color:#0B2A4A}
+.services{padding-top:40px}
+.services-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.service-card{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line,#E3E7EC);border-radius:22px;padding:24px;text-decoration:none;color:#0B2A4A;box-shadow:0 6px 20px rgba(11,42,74,.05);transition:transform .15s,box-shadow .15s}
+.service-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(11,42,74,.12)}
+.service-card strong{font-family:Sora,sans-serif;font-size:20px}
+.service-card span{color:#5B6470;line-height:1.5;flex:1}
+.service-card em{font-style:normal;font-weight:800;color:#1B4F9C}
+.service-main{border:2px solid #FFC400;background:linear-gradient(180deg,#FFFDF4,#fff)}
+.how-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.how-tab{border:1.5px solid var(--line,#E3E7EC);background:#fff;color:#0B2A4A;border-radius:999px;padding:11px 20px;font:700 15px Inter,sans-serif;cursor:pointer}
+.how-tab.is-on{background:#0B2A4A;color:#fff;border-color:#0B2A4A}
+.how-panel[hidden]{display:none}
+.banner-edit{margin-bottom:16px}
+.banner-edit legend{padding:0 8px}
+.check-inline{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600}
+.check-inline input{width:auto}
+.banner-preview{display:grid;gap:16px}
+.banner-preview .banner-slide{border-radius:22px;min-height:0;padding:32px}
+@media (max-width:980px){.services-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){
+  .banner-slide{padding:36px 24px 60px;min-height:320px}
+  .carousel-btn{width:38px;height:38px;font-size:22px}
+  .carousel-btn.prev{left:8px}.carousel-btn.next{right:8px}
+  .services-grid{grid-template-columns:1fr}
+  .how-tab{flex:1 1 auto;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+  .carousel-dot,.service-card{transition:none}
+}

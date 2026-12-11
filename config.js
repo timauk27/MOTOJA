@@ -1,4 +1,4 @@
-/* MotoJá v6 — config.js (modo de teste / placeholders de integração)
+/* MotoJá v7 — config.js (modo de teste / placeholders de integração)
    Supabase: URL e ANON key VAZIAS. Nada aqui é chave real.
    Login rápido (Google/Facebook/telefone) só funciona de verdade depois de:
    1) rodar schema.sql no Supabase projeto_motoja e preencher URL + ANON key;

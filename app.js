@@ -1,4 +1,4 @@
-/* MotoJá v6 — app.js (MODO DE TESTE, localStorage)
+/* MotoJá v7 — app.js (MODO DE TESTE, localStorage)
    Nada aqui está conectado ao Supabase de verdade: SUPABASE_URL/ANON_KEY
    estão vazias em config.js. Sessão, empresas, motoristas e entregas são
    dados de demonstração salvos só neste navegador (prefixo mj3_).

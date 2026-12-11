@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
+<script src="banners.js"></script>
 </head>
 <body class="home">
 
@@ -38,6 +39,48 @@
 </header>
 
 <main>
+
+  <!-- v7: banners rotativos (3 públicos, cliente primeiro).
+       Conteúdo padrão abaixo; admin/banners.html edita e salva em
+       localStorage "mj_banners" (modo teste, migrar p/ Supabase depois). -->
+  <section class="wrap banner-wrap" aria-label="Destaques do MotoJá">
+    <div class="carousel" id="bannerCarousel" role="region" aria-roledescription="carrossel" aria-label="Banners do MotoJá: cliente, empresa e motorista">
+      <div class="carousel-track" id="bannerTrack">
+        <article class="banner-slide theme-azul is-on" role="group" aria-roledescription="banner" aria-label="1 de 3: cliente">
+          <p class="banner-eyebrow">Para você, cliente</p>
+          <h2>Peça da loja. A moto leva até você.</h2>
+          <p>Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço. R$ 10,00 até 2,5 km + R$ 2,00/km extra, Pix ou cartão.</p>
+          <a class="btn" href="pedir.html">Pedir agora sem conta</a>
+        </article>
+        <article class="banner-slide theme-amarelo" role="group" aria-roledescription="banner" aria-label="2 de 3: empresa" hidden>
+          <p class="banner-eyebrow">Para empresas e lojistas</p>
+          <h2>Tem uma loja? A loja chama a moto.</h2>
+          <p>Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.</p>
+          <a class="btn btn-dark" href="cadastro.html">Cadastrar minha loja</a>
+        </article>
+        <article class="banner-slide theme-branco" role="group" aria-roledescription="banner" aria-label="3 de 3: motorista" hidden>
+          <p class="banner-eyebrow">Para motoristas</p>
+          <h2>Quer ganhar por corrida e entrega?</h2>
+          <p>Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.</p>
+          <a class="btn btn-dark" href="cadastro-motorista.html">Cadastrar como motorista</a>
+        </article>
+      </div>
+      <button class="carousel-btn prev" id="bannerPrev" type="button" aria-label="Banner anterior">‹</button>
+      <button class="carousel-btn next" id="bannerNext" type="button" aria-label="Próximo banner">›</button>
+      <div class="carousel-dots" id="bannerDots" role="tablist" aria-label="Escolher banner"></div>
+      <p class="sr-only" id="bannerStatus" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="wrap services" aria-label="Serviços do MotoJá">
+    <div class="sec-head"><h2>Serviços</h2><p>Cliente primeiro: entre pelo caminho mais rápido para você.</p></div>
+    <div class="services-grid">
+      <a class="service-card service-main" href="pedir.html"><strong>Pedir entrega</strong><span>Da loja até você, sem conta. Comida, mercado, farmácia e mais.</span><em>Pedir agora →</em></a>
+      <a class="service-card service-main" href="#mototaxi"><strong>Chamar mototáxi</strong><span>Você precisa ir: a moto busca você e leva até o destino.</span><em>Chamar uma moto →</em></a>
+      <a class="service-card" href="cadastro.html"><strong>Para empresas</strong><span>Tem uma loja? Chame a moto pelo painel, sem entregador próprio.</span><em>Cadastrar minha loja →</em></a>
+      <a class="service-card" href="cadastro-motorista.html"><strong>Para motoristas</strong><span>Ganhe por corrida e entrega, online quando quiser.</span><em>Cadastrar como motorista →</em></a>
+    </div>
+  </section>
   <section class="hero4">
     <div class="wrap hero4-grid">
       <div class="hero4-copy">
@@ -174,11 +217,32 @@
 
   <section id="como-funciona" class="section4">
     <div class="wrap">
-      <div class="sec-head"><h2>Como funciona a entrega</h2><p>No piloto não há cardápio nem carrinho no site: o cliente pede pelo WhatsApp da loja e a loja chama a moto pelo MotoJá.</p></div>
-      <div class="steps4">
-        <article class="step4"><span class="step4-n">1</span><h3>Você pede pelo WhatsApp da loja</h3><p>Você fala direto com a loja, como já faz hoje, e informa onde entregar.</p></article>
-        <article class="step4"><span class="step4-n">2</span><h3>A loja chama a moto</h3><p>A loja cria a entrega no painel do MotoJá e um entregador aprovado aceita e retira o pedido.</p></article>
-        <article class="step4"><span class="step4-n">3</span><h3>Chega na sua porta</h3><p>Você acompanha o andamento e paga a entrega com Pix ou cartão: R$ 10,00 até 2,5 km, mais R$ 2,00 por km extra.</p></article>
+      <div class="sec-head"><h2>Como funciona</h2><p>Escolha quem você é — cliente primeiro, com o caminho mais curto para entrar.</p></div>
+      <div class="how-tabs" role="tablist" aria-label="Como funciona para cada público">
+        <button class="how-tab is-on" role="tab" id="tab-cliente" aria-selected="true" aria-controls="painel-cliente" data-how="cliente">Para o cliente</button>
+        <button class="how-tab" role="tab" id="tab-empresa" aria-selected="false" aria-controls="painel-empresa" data-how="empresa" tabindex="-1">Para a empresa</button>
+        <button class="how-tab" role="tab" id="tab-motorista" aria-selected="false" aria-controls="painel-motorista" data-how="motorista" tabindex="-1">Para o motorista</button>
+      </div>
+      <div class="how-panel" role="tabpanel" id="painel-cliente" aria-labelledby="tab-cliente">
+        <div class="steps4">
+          <article class="step4"><span class="step4-n">1</span><h3>Peça sem conta</h3><p>Entrega ou mototáxi em <a href="pedir.html">pedir.html</a>: só nome, telefone e endereço. Ou peça pelo WhatsApp da loja, como já faz hoje.</p></article>
+          <article class="step4"><span class="step4-n">2</span><h3>Confirme o preço</h3><p>R$ 10,00 até 2,5 km, mais R$ 2,00 por km extra. Você vê o valor antes de fechar e paga com Pix ou cartão.</p></article>
+          <article class="step4"><span class="step4-n">3</span><h3>Acompanhe e receba</h3><p>A moto busca na loja (ou busca você, no mototáxi) e você acompanha o andamento até a porta.</p></article>
+        </div>
+      </div>
+      <div class="how-panel" role="tabpanel" id="painel-empresa" aria-labelledby="tab-empresa" hidden>
+        <div class="steps4">
+          <article class="step4"><span class="step4-n">1</span><h3>Cadastre a loja</h3><p>CNPJ ou CPF no piloto, endereço da loja e contato em <a href="cadastro.html">cadastro.html</a>.</p></article>
+          <article class="step4"><span class="step4-n">2</span><h3>Cliente pede no seu WhatsApp</h3><p>No piloto não há cardápio nem carrinho no site: o cliente pede direto com a sua loja, como já faz hoje.</p></article>
+          <article class="step4"><span class="step4-n">3</span><h3>A loja chama a moto</h3><p>Você cria a entrega no painel, um entregador aprovado aceita, retira e entrega. Histórico e financeiro fecham o caixa.</p></article>
+        </div>
+      </div>
+      <div class="how-panel" role="tabpanel" id="painel-motorista" aria-labelledby="tab-motorista" hidden>
+        <div class="steps4">
+          <article class="step4"><span class="step4-n">1</span><h3>Cadastre-se com documentos</h3><p>21 anos, CNH categoria A há 2 anos, curso especializado e os demais requisitos legais em <a href="cadastro-motorista.html">cadastro-motorista.html</a>.</p></article>
+          <article class="step4"><span class="step4-n">2</span><h3>Aprovação conferida</h3><p>Nada é liberado automaticamente: a aprovação só acontece após conferência pessoal e documental.</p></article>
+          <article class="step4"><span class="step4-n">3</span><h3>Fique online e aceite</h3><p>Pedido chega no celular, você vê o mapa dentro do MotoJá, aceita, busca e entrega — sem sair do aplicativo.</p></article>
+        </div>
       </div>
       <div id="precos" class="card" style="margin-top:20px">
         <h3>Preços claros, sem surpresa</h3>
@@ -316,6 +380,99 @@
     e.preventDefault(); cotar();
     if (window.MJ && MJ.toast) MJ.toast('Piloto em Entre Rios: faça seu cadastro para chamar o mototáxi.');
     setTimeout(function () { window.location.href = 'login.html'; }, 900);
+  });
+})();
+</script>
+
+<script>
+/* v7: carrossel de banners (editável em admin/banners.html via
+   localStorage "mj_banners") + abas "como funciona" */
+(function () {
+  'use strict';
+  var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var track = document.getElementById('bannerTrack');
+  var dotsBox = document.getElementById('bannerDots');
+  var status = document.getElementById('bannerStatus');
+  var carousel = document.getElementById('bannerCarousel');
+  var banners = window.MJBanners ? MJBanners.activeSorted() : [];
+  if (track && banners.length) {
+    track.innerHTML = banners.map(function (b, i) {
+      var dark = b.theme === 'azul';
+      return '<article class="banner-slide theme-' + esc(b.theme) + (i === 0 ? ' is-on' : '') + '" role="group" aria-roledescription="banner" aria-label="' + (i + 1) + ' de ' + banners.length + ': ' + esc(b.audience) + '"' + (i === 0 ? '' : ' hidden') + '>'
+        + '<p class="banner-eyebrow">' + esc(b.eyebrow) + '</p>'
+        + '<h2>' + esc(b.title) + '</h2><p>' + esc(b.subtitle) + '</p>'
+        + '<a class="btn' + (dark ? '' : ' btn-dark') + '" href="' + esc(b.ctaHref) + '">' + esc(b.ctaText) + '</a></article>';
+    }).join('');
+  }
+  var slides = track ? Array.prototype.slice.call(track.children) : [];
+  var atual = 0, timer = null, pausado = false;
+  var reduzMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function mostrar(i, foco) {
+    if (!slides.length) return;
+    atual = (i + slides.length) % slides.length;
+    slides.forEach(function (slide, j) {
+      var on = j === atual;
+      slide.classList.toggle('is-on', on);
+      slide.hidden = !on;
+    });
+    Array.prototype.forEach.call(dotsBox.children, function (dot, j) {
+      dot.classList.toggle('is-on', j === atual);
+      dot.setAttribute('aria-selected', j === atual);
+      dot.tabIndex = j === atual ? 0 : -1;
+    });
+    if (status) status.textContent = 'Banner ' + (atual + 1) + ' de ' + slides.length;
+    if (foco && dotsBox.children[atual]) dotsBox.children[atual].focus();
+  }
+  function parar() { if (timer) { clearInterval(timer); timer = null; } }
+  function girar() {
+    parar();
+    if (reduzMovimento || pausado || slides.length < 2) return;
+    timer = setInterval(function () { mostrar(atual + 1); }, 5000);
+  }
+  if (carousel && slides.length) {
+    dotsBox.innerHTML = slides.map(function (_, i) {
+      return '<button type="button" class="carousel-dot" role="tab" aria-label="Ir para o banner ' + (i + 1) + '" aria-selected="' + (i === 0) + '"></button>';
+    }).join('');
+    dotsBox.addEventListener('click', function (e) {
+      var dot = e.target.closest('.carousel-dot'); if (!dot) return;
+      mostrar(Array.prototype.indexOf.call(dotsBox.children, dot)); girar();
+    });
+    document.getElementById('bannerPrev').addEventListener('click', function () { mostrar(atual - 1); girar(); });
+    document.getElementById('bannerNext').addEventListener('click', function () { mostrar(atual + 1); girar(); });
+    ['mouseenter', 'focusin', 'touchstart'].forEach(function (ev) {
+      carousel.addEventListener(ev, function () { pausado = true; parar(); }, { passive: true });
+    });
+    ['mouseleave', 'focusout'].forEach(function (ev) {
+      carousel.addEventListener(ev, function () { pausado = false; girar(); });
+    });
+    carousel.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { mostrar(atual - 1); girar(); }
+      if (e.key === 'ArrowRight') { mostrar(atual + 1); girar(); }
+    });
+    document.addEventListener('visibilitychange', function () { document.hidden ? parar() : girar(); });
+    mostrar(0); girar();
+  }
+  /* Abas como funciona: cliente / empresa / motorista */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.how-tab'));
+  function ativarTab(tab, foco) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      var painel = document.getElementById(t.getAttribute('aria-controls'));
+      if (painel) painel.hidden = !on;
+    });
+    if (foco) tab.focus();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { ativarTab(tab); });
+    tab.addEventListener('keydown', function (e) {
+      var j = null;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      if (j !== null) { e.preventDefault(); ativarTab(tabs[j], true); }
+    });
   });
 })();
 </script>
