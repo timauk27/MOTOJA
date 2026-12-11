@@ -37,6 +37,7 @@
       <p class="note">Preenchimento automático pelo CNPJ: em breve. Por enquanto, confira os dados manualmente — não consultamos a Receita nesta tela.</p>
       <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável">
       <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
+      <label for="segmento">Segmento</label><select id="segmento"><option value="food">Comida</option><option value="market">Mercado</option><option value="pharmacy">Farmácia</option><option value="other">Outro</option></select>
       <div class="row2">
         <div><label for="tel">Telefone / WhatsApp da loja</label><input id="tel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
         <div><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="loja@empresa.com.br"></div>
@@ -50,7 +51,7 @@
       <label for="end">Rua, número e bairro</label><input id="end" required placeholder="Rua, número, bairro — Entre Rios de Minas - MG">
       <h3 style="margin-top:20px">Pino da loja no mapa</h3>
       <p class="small mute">Você não precisa digitar latitude e longitude. Confira o endereço no mapa e ajuste o pino na confirmação do cadastro — as coordenadas são preenchidas automaticamente a partir do endereço.</p>
-      <div class="map-ph"><strong>📍 Pino da loja (demonstração)</strong><span class="small">No piloto, o pino arrastável entra com o mapa real. Por enquanto, abra o endereço no Google Maps para conferir se está certo.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
+      <div class="map-ph"><strong>📍 Confira o endereço da loja</strong><span class="small">Abra o endereço no Google Maps para conferir se está certo. A coordenada exata é registrada na conferência do cadastro.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
       <input type="hidden" id="lat" value=""><input type="hidden" id="lng" value="">
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
       <p style="margin-top:14px"><button class="btn" style="width:100%">Cadastrar minha empresa</button></p>
@@ -68,8 +69,10 @@
   <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
+
 (function () {
   var docTipo = document.getElementById('docTipo');
   docTipo.addEventListener('change', function () {
@@ -80,26 +83,56 @@
   document.getElementById('end').addEventListener('input', function () {
     document.getElementById('mapaLoja').href = 'https://www.google.com/maps/search/' + encodeURIComponent(this.value + ', Entre Rios de Minas - MG');
   });
+  function formData(){
+    return { nome:document.getElementById('nome').value.trim(), razao:document.getElementById('razao').value.trim(),
+      docTipo:docTipo.value, doc:document.getElementById('cnpj').value.trim(), cep:document.getElementById('cep').value.trim(),
+      segmento:document.getElementById('segmento').value, tel:document.getElementById('tel').value.trim(),
+      email:document.getElementById('email').value.trim().toLowerCase(),
+      endereco:document.getElementById('end').value.trim(), cidade:document.getElementById('cidade').value.trim() };
+  }
+  function saveStore(user,d){
+    /* CPF não vai para a descrição da loja (dado sensível); CNPJ e razão social sim. */
+    var desc='Razão social: '+d.razao+(d.docTipo==='cnpj'?' · CNPJ: '+d.doc:' · Documento: CPF do responsável (conferência presencial)')+(d.cep?' · CEP: '+d.cep:'');
+    return MJ.sb().from('profiles').update({role:'store_owner',full_name:d.razao,phone:d.tel}).eq('id',user.id)
+      .then(function(r){ if(r.error) throw r.error;
+        return MJ.sb().from('stores').insert({owner_id:user.id,name:d.nome,segment:d.segmento,description:desc,
+          address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false}).select('id').single();
+      });
+  }
   document.getElementById('fCad').addEventListener('submit', function (e) {
     e.preventDefault();
-    var empresa = {
-      nome: document.getElementById('nome').value.trim(),
-      razao: document.getElementById('razao').value.trim(),
-      docTipo: docTipo.value, cnpj: document.getElementById('cnpj').value.trim(), cep: document.getElementById('cep').value.trim(),
-      tel: document.getElementById('tel').value.trim(),
-      email: document.getElementById('email').value.trim().toLowerCase(),
-      endereco: document.getElementById('end').value.trim() + ' — ' + document.getElementById('cidade').value.trim(),
-      lat: document.getElementById('lat').value.trim(),
-      lng: document.getElementById('lng').value.trim()
-    };
-    MJ.ls.set('company', empresa);
-    var accs = MJ.ls.get('accounts', []);
-    accs.push({ email: empresa.email, pass: document.getElementById('senha').value, role: 'store', nome: empresa.nome });
-    MJ.ls.set('accounts', accs);
-    MJ.toast('Empresa cadastrada! Agora entre com seu e-mail e senha.');
-    location.href = 'login.html';
+    var d=formData();
+    MJ.currentUser().then(function(user){
+      if(user) return saveStore(user,d);
+      return MJ.signUp(d.email, document.getElementById('senha').value, d.razao, d.tel).then(function(r){
+        if(r.error) throw r.error;
+        if(!r.data.session){
+          /* Confirmação de e-mail ligada no painel: rascunho só nesta aba,
+             para concluir o cadastro da loja ao voltar logado. */
+          try{ sessionStorage.setItem('mj_pending_store', JSON.stringify(d)); }catch(err){}
+          MJ.toast('Conta criada! Confirme o e-mail e volte a esta página logado para concluir o cadastro da loja.');
+          location.href='login.html?next=cadastro.html'; return null;
+        }
+        return saveStore(r.data.user,d);
+      });
+    }).then(function(r){
+      if(!r) return;
+      if(r.error) throw r.error;
+      try{ sessionStorage.removeItem('mj_pending_store'); }catch(err){}
+      MJ.toast('Empresa cadastrada no banco! Bem-vindo ao painel.');
+      location.href='dashboard.html';
+    }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
   });
+  /* Volta logado após confirmar e-mail: repõe o rascunho desta aba. */
+  try{
+    var draft=JSON.parse(sessionStorage.getItem('mj_pending_store')||'null');
+    if(draft){ document.getElementById('nome').value=draft.nome||''; document.getElementById('razao').value=draft.razao||'';
+      document.getElementById('tel').value=draft.tel||''; document.getElementById('email').value=draft.email||'';
+      document.getElementById('end').value=draft.endereco||''; document.getElementById('segmento').value=draft.segmento||'other';
+      MJ.toast('Você voltou logado: confira os dados e toque em Cadastrar para gravar a loja.'); }
+  }catch(err){}
 })();
+
 </script>
 </body>
 </html>

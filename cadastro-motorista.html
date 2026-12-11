@@ -39,11 +39,12 @@
         <li><strong>Colete com faixas refletivas</strong> e equipamentos exigidos;</li>
         <li>Moto registrada na <strong>categoria aluguel</strong>, com <strong>inspeção semestral</strong> e autorização do Detran para o motofrete.</li>
       </ul>
-      <p class="small mute"><strong>A aprovação só acontece após conferência pessoal e documental</strong> — nenhum cadastro é liberado automaticamente. Em modo de teste, não envie documentos reais por esta tela.</p>
+      <p class="small mute"><strong>A aprovação só acontece após conferência pessoal e documental</strong> — nenhum cadastro é liberado automaticamente. Seus documentos vão para área privada, vista só na aprovação.</p>
     </div>
     <form class="card" id="fMot">
       <h3>Seus dados</h3>
       <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva">
+      <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div></div>
       <div class="row2">
         <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
         <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
@@ -65,7 +66,8 @@
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mAluguel" style="width:auto;margin-top:4px"> A moto está registrada na categoria <strong>aluguel</strong> e com a inspeção semestral em dia.</label></p>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
       <h3 style="margin-top:20px">Documentos (upload)</h3>
-      <p class="note">Em modo de teste, os arquivos não são enviados de verdade e nenhum dado real deve ser inserido. Quando o Supabase for ligado, os documentos vão para um bucket privado, vistos só na aprovação.</p>
+      <p class="note">Os arquivos vão para um bucket privado no banco, vistos só por você e pela aprovação. Nunca ficam em link público.</p>
+      <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" placeholder="Ex.: Honda CG 160"></div><div><label for="mCor">Cor</label><input id="mCor" placeholder="Ex.: vermelha"></div></div><label for="mAno">Ano da moto</label><input id="mAno" inputmode="numeric" placeholder="Ex.: 2022">
       <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/*" required>
       <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/*,application/pdf" required>
       <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/*,application/pdf">
@@ -85,34 +87,76 @@
   <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
+
 (function () {
+  function ext(file){ var m=/\.([a-z0-9]+)$/i.exec(file.name||''); return m?m[1].toLowerCase():'jpg'; }
+  function uploadDoc(user, inputId, docType){
+    var input=document.getElementById(inputId);
+    var file=input.files && input.files[0];
+    if(!file) return Promise.resolve(null);
+    var path=user.id+'/'+docType+'.'+ext(file);
+    return MJ.sb().storage.from('driver-documents').upload(path,file,{upsert:true,contentType:file.type||undefined})
+      .then(function(r){ if(r.error) throw r.error;
+        return MJ.sb().from('driver_documents').upsert(
+          {driver_id:user.id,doc_type:docType,file_path:path,status:'pending'},
+          {onConflict:'driver_id,doc_type'});
+      }).then(function(r){ if(r && r.error) throw r.error; return path; });
+  }
   document.getElementById('fMot').addEventListener('submit', function (e) {
     e.preventDefault();
-    var nasc = new Date(document.getElementById('mNasc').value);
-    var idade = Math.floor((Date.now() - nasc.getTime()) / (365.25 * 24 * 3600 * 1000));
-    if (!(idade >= 21)) { MJ.toast('É preciso ter 21 anos completos para motofrete e mototáxi.'); return; }
-    var desde = new Date(document.getElementById('mCnhDesde').value);
-    var anosA = (Date.now() - desde.getTime()) / (365.25 * 24 * 3600 * 1000);
-    if (!(anosA >= 2)) { MJ.toast('É preciso ter CNH categoria A há pelo menos 2 anos.'); return; }
-    if (document.getElementById('mCurso').value === 'nao') { MJ.toast('O curso especializado é obrigatório. Faça o curso e volte para se cadastrar.'); return; }
-    function nomeArquivo(id) { var f = document.getElementById(id).files[0]; return f ? f.name : ''; }
-    var drivers = MJ.getDrivers();
-    drivers.push({
-      id: 'd' + Date.now(), nome: document.getElementById('mNome').value.trim(),
-      cpf: '***.***.***-**', cnh: '***********',
-      placa: document.getElementById('mPlaca').value.trim().toUpperCase(),
-      foto: nomeArquivo('mFoto'), cnhArquivo: nomeArquivo('mCnhFile'), cursoArquivo: nomeArquivo('mCursoFile'),
-      categoria: document.getElementById('mCat').value, curso: document.getElementById('mCurso').value,
-      motoAluguel: document.getElementById('mAluguel').checked, colete: document.getElementById('mColete').checked,
-      status: 'pending', online: false, entregas: 0, avaliacao: null
-    });
-    MJ.saveDrivers(drivers);
-    MJ.toast('Cadastro enviado para conferência pessoal e documental. Aguarde a aprovação.');
-    location.href = 'login.html';
+    var nasc=new Date(document.getElementById('mNasc').value);
+    var idade=Math.floor((Date.now()-nasc.getTime())/(365.25*24*3600*1000));
+    if(!(idade>=21)){ MJ.toast('É preciso ter 21 anos completos para motofrete e mototáxi.'); return; }
+    var desde=new Date(document.getElementById('mCnhDesde').value);
+    var anosA=(Date.now()-desde.getTime())/(365.25*24*3600*1000);
+    if(!(anosA>=2)){ MJ.toast('É preciso ter CNH categoria A há pelo menos 2 anos.'); return; }
+    if(document.getElementById('mCurso').value==='nao'){ MJ.toast('O curso especializado é obrigatório. Faça o curso e volte para se cadastrar.'); return; }
+    var cat=document.getElementById('mCat').value;
+    if(cat!=='A'&&cat!=='AB'){ MJ.toast('É preciso CNH categoria A para motofrete e mototáxi.'); return; }
+    var nome=document.getElementById('mNome').value.trim();
+    var tel=document.getElementById('mTel').value.trim();
+    var email=document.getElementById('mEmail').value.trim().toLowerCase();
+    MJ.currentUser().then(function(user){
+      if(user) return user;
+      return MJ.signUp(email,document.getElementById('mSenha').value,nome,tel).then(function(r){
+        if(r.error) throw r.error;
+        if(!r.data.session) throw new Error('Conta criada! Confirme o e-mail, entre e envie o cadastro de novo para gravar documentos.');
+        return r.data.user;
+      });
+    }).then(function(user){
+      return MJ.sb().from('profiles').update({role:'driver',full_name:nome,phone:tel}).eq('id',user.id)
+        .then(function(r){ if(r.error) throw r.error;
+          return MJ.sb().from('drivers').upsert({
+            id:user.id,
+            cpf:document.getElementById('mCpf').value.replace(/\D/g,''),
+            cnh_number:document.getElementById('mCnh').value.trim(),
+            plate:document.getElementById('mPlaca').value.trim().toUpperCase(),
+            vehicle_model:document.getElementById('mModelo').value.trim()||null,
+            vehicle_color:document.getElementById('mCor').value.trim()||null,
+            vehicle_year:parseInt(document.getElementById('mAno').value,10)||null,
+            status:'pending', is_online:false,
+            birth_date:document.getElementById('mNasc').value,
+            cnh_category:cat, cnh_category_a_since:document.getElementById('mCnhDesde').value,
+            cnh_ear:document.getElementById('mEar').checked,
+            specialized_course_completed:true,
+            reflective_vest:document.getElementById('mColete').checked,
+            vehicle_rental_category:document.getElementById('mAluguel').checked
+          },{onConflict:'id'});
+        }).then(function(r){ if(r.error) throw r.error; return user; });
+    }).then(function(user){
+      return uploadDoc(user,'mFoto','photo')
+        .then(function(){ return uploadDoc(user,'mCnhFile','cnh'); })
+        .then(function(){ return uploadDoc(user,'mCursoFile','course_certificate'); });
+    }).then(function(){
+      MJ.toast('Cadastro gravado no banco e enviado para conferência pessoal e documental. Aguarde a aprovação.');
+      location.href='login.html';
+    }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
   });
 })();
+
 </script>
 </body>
 </html>

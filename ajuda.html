@@ -23,7 +23,7 @@
 <p>Cliente com pressa pede sem conta e sem abrir cadastro:</p>
 <p><a class="btn btn-wa" id="waTaxi" href="#" target="_blank" rel="noopener">Pedir mototáxi pelo WhatsApp</a></p>
 <p><a class="btn btn-wa" id="waEntrega" href="#" target="_blank" rel="noopener">Pedir entrega pelo WhatsApp</a></p>
-<p class="note">Mensagens prontas; número oficial ainda é placeholder (trocar antes de divulgar). No começo o atendimento é manual no Zap — sem robô disparando em massa. Depois, com pedidos reais, automatiza pela API oficial do WhatsApp Business.</p></div>
+<p class="note">Mensagens prontas; o número oficial do Zap ainda será divulgado. No começo o atendimento é manual no Zap — sem robô disparando em massa. Depois, com pedidos reais, automatiza pela API oficial do WhatsApp Business.</p></div>
 
 <div class="card"><h3>Como a negociação funciona</h3>
 <p>Preço de tabela é fixo e não se negocia: <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong>, Pix ou cartão.</p>
@@ -42,7 +42,7 @@
 <div class="card"><h3>Login rápido, por partes</h3>
 <p>Na <a href="login.html">página de login</a>, nesta ordem: <strong>Google</strong>, <strong>Facebook</strong>, <strong>WhatsApp/telefone</strong> (código) e e-mail/senha como reserva. Nada de quatro botões grandes na home assustando o cliente.</p>
 <p>Login rápido só identifica a pessoa. Depois, cada perfil completa só o seu: cliente só endereço/telefone na entrega; lojista, CNPJ ou CPF e endereço da loja; motorista, documentos e aprovação. Passageiro com pressa pode <a href="pedir.html">pedir sem conta</a>.</p>
-<p class="note">Para funcionar de verdade, Google/Facebook/telefone precisam ser configurados no Supabase Auth (Google Cloud, app da Meta e provedor de código). Em modo de teste, os botões avisam honestamente que ainda não estão ligados.</p></div>
+<p class="note">Google, Facebook e código por telefone entram pelo Supabase Auth. Se um provedor ainda não estiver configurado no painel, a tela de login mostra o erro real.</p></div>
 
 <div class="card"><h3>Passageiro / cliente</h3>
 <p><a href="pedir.html">Peça mototáxi ou entrega sem conta</a>, acompanhe pelo link do pedido e fale com o suporte pelo Zap. Se quiser salvar endereço para a próxima, aí sim crie a conta com login rápido.</p></div>
@@ -54,6 +54,7 @@
 </div><p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento &middot; Número de WhatsApp oficial a trocar antes da divulgação</p></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
 document.getElementById('waTaxi').href = MJ.waMototaxi('','','');

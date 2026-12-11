@@ -44,7 +44,7 @@
        1 empresa, 2 motorista, 3 cliente (aviso),
        4-6 cliente como funciona 1/3, 2/3 e 3/3.
        Conteúdo padrão abaixo; admin/banners.html edita e salva em
-       localStorage "mj_banners_v8" (modo teste, migrar p/ Supabase depois). -->
+       public.home_banners no Supabase. -->
   <section class="wrap banner-wrap" aria-label="Destaques do MotoJá">
     <div class="carousel" id="bannerCarousel" role="region" aria-roledescription="carrossel" aria-label="Banners do MotoJá: empresa, motorista, cliente e como funciona para o cliente">
       <div class="carousel-track" id="bannerTrack">
@@ -201,37 +201,12 @@
   <section id="lojas" class="section4 lojas-sec">
     <div class="wrap">
       <div class="sec-head sec-head-row">
-        <div><h2>Lojas em Entre Rios de Minas</h2><p>É assim que as lojas da cidade aparecem para quem pede. <strong>Exemplos de vitrine</strong> — estamos cadastrando os lojistas do piloto.</p></div>
+        <div><h2>Lojas em Entre Rios de Minas</h2><p>Lojas reais cadastradas no banco e liberadas para a vitrine. Estamos cadastrando os lojistas do piloto.</p></div>
         <span class="fee-pill">Entrega <strong>R$ 10,00</strong> até 2,5 km · +R$ 2,00/km</span>
       </div>
-      <div class="stores" id="stores">
-        <article class="store" data-cat="comida" data-name="padaria pao quente comida cafe bolo centro">
-          <div class="store-cover cover-food"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥐</span></div>
-          <div class="store-body"><h3>Padaria Pão Quente <span class="ex-tag">exemplo</span></h3><p class="store-meta">Comida · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-        <article class="store" data-cat="mercado" data-name="mercado central mercado compras centro">
-          <div class="store-cover cover-market"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🛒</span></div>
-          <div class="store-body"><h3>Mercado Central <span class="ex-tag">exemplo</span></h3><p class="store-meta">Mercado · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-        <article class="store" data-cat="farmacia" data-name="farmacia vida farmacia remedio centro">
-          <div class="store-cover cover-pharm"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">💊</span></div>
-          <div class="store-body"><h3>Farmácia Vida <span class="ex-tag">exemplo</span></h3><p class="store-meta">Farmácia · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-        <article class="store" data-cat="comida" data-name="lanchonete sabor da praca comida lanche pizza praca">
-          <div class="store-cover cover-food2"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🍔</span></div>
-          <div class="store-body"><h3>Lanchonete Sabor da Praça <span class="ex-tag">exemplo</span></h3><p class="store-meta">Comida · Praça da Matriz · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-        <article class="store" data-cat="bebidas" data-name="distribuidora gelada bebidas cerveja refrigerante sao jose">
-          <div class="store-cover cover-drink"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥤</span></div>
-          <div class="store-body"><h3>Distribuidora Gelada <span class="ex-tag">exemplo</span></h3><p class="store-meta">Bebidas · São José · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-        <article class="store" data-cat="pet" data-name="pet amigo pet racao bela vista">
-          <div class="store-cover cover-pet"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🐾</span></div>
-          <div class="store-body"><h3>Pet Amigo <span class="ex-tag">exemplo</span></h3><p class="store-meta">Pet · Bela Vista · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
-        </article>
-      </div>
-      <p class="stores-empty" id="storesEmpty" hidden>Nenhuma loja de exemplo nessa busca ainda. <a href="cadastro.html">Tem uma loja? Cadastre a sua →</a></p>
-      <p class="note4">Preço da tabela: R$ 10,00 até 2,5 km e mais R$ 2,00 por km extra (ex.: 4 km = R$ 13,00; 5 km = R$ 15,00). Pagamento só Pix ou cartão. As lojas acima são exemplos de vitrine, sem avaliação nem tempo inventados — as lojas reais do piloto estão em cadastro.</p>
+      <div class="stores" id="stores"></div>
+      <p class="stores-empty" id="storesEmpty">Nenhuma loja publicada ainda. <a href="cadastro.html">Tem uma loja? Cadastre a sua →</a> Você também pode <a href="pedir.html">pedir uma entrega sem conta</a>.</p>
+      <p class="note4">Preço da tabela: R$ 10,00 até 2,5 km e mais R$ 2,00 por km extra (ex.: 4 km = R$ 13,00; 5 km = R$ 15,00). Pagamento só Pix ou cartão. Só aparecem aqui lojas reais, sem avaliação nem tempo inventados.</p>
     </div>
   </section>
 
@@ -286,9 +261,9 @@
       </div>
       <div class="band-mock" aria-hidden="true">
         <div class="mock-head"><span></span><span></span><span></span><strong>Painel da loja</strong></div>
-        <div class="mock-row"><span class="mock-dot on"></span><div><strong>Nova entrega</strong><small>Padaria → Rua São José, 45</small></div><b>R$ 10,00</b></div>
-        <div class="mock-row"><span class="mock-dot"></span><div><strong>A caminho</strong><small>Entregador retirou na loja</small></div><b>●</b></div>
-        <div class="mock-row"><span class="mock-dot ok"></span><div><strong>Entregue</strong><small>Cliente confirmou o recebimento</small></div><b>✓</b></div>
+        <div class="mock-row"><span class="mock-dot on"></span><div><strong>Nova entrega</strong><small>Você cria no painel, gravada no banco</small></div><b>R$ 10,00</b></div>
+        <div class="mock-row"><span class="mock-dot"></span><div><strong>A caminho</strong><small>Motorista aprovado aceita e retira</small></div><b>●</b></div>
+        <div class="mock-row"><span class="mock-dot ok"></span><div><strong>Entregue</strong><small>Histórico e financeiro no painel</small></div><b>✓</b></div>
       </div>
     </div>
   </section>
@@ -349,72 +324,89 @@
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
 (function () {
   'use strict';
   var busca = document.getElementById('busca');
-  var stores = Array.prototype.slice.call(document.querySelectorAll('.store'));
+  var box = document.getElementById('stores');
   var empty = document.getElementById('storesEmpty');
   var catAtual = 'todas';
-  function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-  function filtrar() {
-    var q = norm(busca.value.trim());
-    var visiveis = 0;
-    stores.forEach(function (card) {
-      var okCat = catAtual === 'todas' || card.getAttribute('data-cat') === catAtual;
-      var okBusca = !q || norm(card.getAttribute('data-name')).indexOf(q) !== -1;
-      var show = okCat && okBusca;
-      card.hidden = !show;
-      if (show) visiveis++;
+  var SEG = {food:['comida','Comida','cover-food','🍽'],market:['mercado','Mercado','cover-market','🛒'],
+             pharmacy:['farmacia','Farmácia','cover-pharm','💊'],other:['outros','Outros','cover-other','📦']};
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function filtrar(){
+    var q=norm(busca.value.trim()), vis=0;
+    Array.prototype.forEach.call(box.children,function(card){
+      var show=(catAtual==='todas'||card.getAttribute('data-cat')===catAtual)&&(!q||norm(card.getAttribute('data-name')).indexOf(q)!==-1);
+      card.hidden=!show; if(show)vis++;
     });
-    empty.hidden = visiveis !== 0;
+    empty.hidden=vis!==0;
+    if(!box.children.length) empty.innerHTML='Nenhuma loja publicada ainda. <a href="cadastro.html">Tem uma loja? Cadastre a sua →</a> Você também pode <a href="pedir.html">pedir uma entrega sem conta</a>.';
+    else if(!vis) empty.textContent='Nenhuma loja nessa busca ou categoria ainda.';
   }
-  document.getElementById('buscaForm').addEventListener('submit', function (e) {
+  /* Lojas reais do banco (RLS libera as ativas com vitrine habilitada). */
+  if(window.MJ&&MJ.sb()){
+    MJ.sb().from('stores').select('id,name,segment,address,city,is_open')
+      .eq('is_active',true).eq('menu_enabled',true).order('name').limit(60)
+      .then(function(r){
+        var rows=(r&&r.data)||[];
+        box.innerHTML=rows.map(function(s){
+          var seg=SEG[s.segment]||SEG.other;
+          return '<article class="store" data-cat="'+seg[0]+'" data-name="'+MJ.esc(norm(s.name+' '+seg[1]+' '+(s.address||'')))+'">'
+            +'<div class="store-cover '+seg[2]+'"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">'+seg[3]+'</span></div>'
+            +'<div class="store-body"><h3>'+MJ.esc(s.name)+'</h3><p class="store-meta">'+seg[1]+' · '+MJ.esc(s.city||'Entre Rios de Minas')+(s.is_open?' · aberta':' · fechada agora')+'</p>'
+            +'<p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p>'
+            +'<p><a href="pedir.html?tipo=entrega&origem='+encodeURIComponent(s.address||s.name)+'">Pedir entrega desta loja →</a></p></div></article>';
+        }).join('');
+        filtrar();
+      }).catch(function(){ filtrar(); });
+  }
+  document.getElementById('buscaForm').addEventListener('submit',function(e){
     e.preventDefault(); filtrar();
-    document.getElementById('lojas').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('lojas').scrollIntoView({behavior:'smooth'});
   });
-  busca.addEventListener('input', filtrar);
-  document.getElementById('cats').addEventListener('click', function (e) {
-    var btn = e.target.closest('.cat'); if (!btn) return;
-    catAtual = btn.getAttribute('data-cat');
-    Array.prototype.forEach.call(this.children, function (b) {
-      var on = b === btn;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', on);
+  busca.addEventListener('input',filtrar);
+  document.getElementById('cats').addEventListener('click',function(e){
+    var btn=e.target.closest('.cat'); if(!btn)return;
+    catAtual=btn.getAttribute('data-cat');
+    Array.prototype.forEach.call(this.children,function(b){
+      var on=b===btn; b.classList.toggle('is-on',on); b.setAttribute('aria-pressed',on);
     });
     filtrar();
   });
-  var kmEl = document.getElementById('rideKm');
-  var priceEl = document.getElementById('ridePrice');
-  var infoEl = document.getElementById('rideInfo');
-  function cotar() {
-    var km = parseFloat(String(kmEl.value).trim().replace(',', '.'));
-    if (!(km > 0 && km < 500)) { priceEl.textContent = '—'; infoEl.textContent = 'Informe a distância'; return; }
-    var total = km <= 2.5 ? 10 : 10 + (km - 2.5) * 2;
-    priceEl.textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    infoEl.textContent = km <= 2.5 ? 'Até 2,5 km · Pix ou cartão' : 'R$ 10,00 + R$ 2,00/km acima de 2,5 km · Pix ou cartão';
+  var kmEl=document.getElementById('rideKm'),priceEl=document.getElementById('ridePrice'),infoEl=document.getElementById('rideInfo');
+  function cotar(){
+    var km=parseFloat(String(kmEl.value).trim().replace(',','.'));
+    if(!(km>0&&km<500)){priceEl.textContent='—';infoEl.textContent='Informe a distância';return;}
+    var pr=MJ.priceFor(km);
+    priceEl.textContent=MJ.brl(pr.total);
+    infoEl.textContent=km<=2.5?'Até 2,5 km · Pix ou cartão':'R$ 10,00 + R$ 2,00/km acima de 2,5 km · Pix ou cartão';
   }
-  kmEl.addEventListener('input', cotar);
-  document.getElementById('rideForm').addEventListener('submit', function (e) {
-    e.preventDefault(); cotar();
-    if (window.MJ && MJ.toast) MJ.toast('Piloto em Entre Rios: faça seu cadastro para chamar o mototáxi.');
-    setTimeout(function () { window.location.href = 'login.html'; }, 900);
+  kmEl.addEventListener('input',cotar);
+  document.getElementById('rideForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var q=new URLSearchParams({tipo:'mototaxi',
+      origem:document.getElementById('rideFrom').value.trim(),
+      destino:document.getElementById('rideTo').value.trim(),
+      km:kmEl.value.trim()});
+    window.location.href='pedir.html?'+q.toString();
   });
 })();
 </script>
 
 <script>
-/* v8: carrossel de 6 banners (editável em admin/banners.html via
-   localStorage "mj_banners_v8") + abas "como funciona" */
-(function () {
+/* v9: carrossel de 6 banners lidos de public.home_banners
+   (editáveis em admin/banners.html) + abas "como funciona" */
+(async function () {
   'use strict';
   var esc = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var track = document.getElementById('bannerTrack');
   var dotsBox = document.getElementById('bannerDots');
   var status = document.getElementById('bannerStatus');
   var carousel = document.getElementById('bannerCarousel');
-  var banners = window.MJBanners ? MJBanners.activeSorted() : [];
+  var banners = window.MJBanners ? MJBanners.activeSorted(await MJBanners.loadRemote()) : [];
   if (track && banners.length) {
     track.innerHTML = banners.map(function (b, i) {
       var dark = b.theme === 'azul';

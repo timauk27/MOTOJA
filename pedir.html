@@ -19,7 +19,7 @@
 <h1>Pedir sem conta</h1>
 <p class="mute">Com pressa? Você <strong>não precisa criar conta</strong> para chamar um mototáxi ou pedir uma entrega. Só nome, telefone/WhatsApp e endereço na confirmação. Conta vira opcional depois, para salvar endereço. Preço da tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong>, Pix ou cartão, sem dinheiro.</p>
 <div id="mapaPedir" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas"></div>
-<p class="map-note">Mapa dentro do MotoJá (origem, destino e motorista de demonstração até o GPS/Supabase ligar) — sem sair para outro aplicativo.</p>
+<p class="map-note">Mapa dentro do MotoJá, sem sair para outro aplicativo. A posição do motorista aparece quando ele estiver a caminho com GPS registrado.</p>
 <form class="card" id="fGuest">
 <label for="gTipo">O que você quer?</label>
 <select id="gTipo"><option value="mototaxi">Chamar mototáxi (eu vou)</option><option value="entrega">Entrega (loja → cliente)</option></select>
@@ -32,7 +32,7 @@
 <p style="margin-top:14px"><button class="btn" style="width:100%">Confirmar pedido sem conta</button></p>
 <p class="small" style="text-align:center">ou</p>
 <p><a class="btn btn-wa" id="gWa" href="#" target="_blank" rel="noopener" style="width:100%">Pedir pelo WhatsApp</a></p>
-<p class="note">Botão do Zap com mensagem pronta. Número oficial ainda é placeholder — trocar antes de divulgar. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial), pelo bot no Zap ou no painel — nunca no preço de tabela.</p>
+<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select><label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea><p class="note">O pedido é gravado no banco e o preço final é calculado no servidor. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial) — nunca no preço de tabela. O número oficial do Zap ainda será divulgado.</p>
 </form>
 <div id="guestDone"></div>
 <p class="small">Já tem conta? <a href="login.html">Entre com Google, Facebook, WhatsApp/telefone ou e-mail</a>. Precisa de ajuda? <a href="ajuda.html">Atendimento e bot no celular</a>.</p>
@@ -45,26 +45,59 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js"></script><script src="app.js"></script>
+<script src="mapa.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
 <script>
+
 if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Destino'});
 (function(){
   function vals(){ return {tipo:document.getElementById('gTipo').value, nome:document.getElementById('gNome').value.trim(),
     tel:document.getElementById('gTel').value.trim(), origem:document.getElementById('gOrigem').value.trim(),
-    destino:document.getElementById('gDestino').value.trim(), km:MJ.num(document.getElementById('gKm').value)}; }
+    destino:document.getElementById('gDestino').value.trim(), km:MJ.num(document.getElementById('gKm').value),
+    pagamento:document.getElementById('gPag').value, obs:document.getElementById('gObs').value.trim()}; }
   function refresh(){
     var v=vals(), pr=MJ.priceFor(v.km);
     document.getElementById('gQ').textContent = pr ? MJ.brl(pr.total) : '—';
-    document.getElementById('gInfo').textContent = pr ? (v.km+' km · tabela R$ 10,00 até 2,5 km + R$ 2,00/km'+(pr.counterAllowed?' · fora da tabela: negociação pelo bot/painel':'')) : 'Informe a distância';
+    document.getElementById('gInfo').textContent = pr ? (v.km+' km · estimativa pela tabela; o servidor confirma o valor'+(pr.counterAllowed?' · fora da tabela: negociação necessária':'')) : 'Informe a distância';
     document.getElementById('gWa').href = v.tipo==='mototaxi' ? MJ.waMototaxi(v.nome,v.origem,v.destino) : MJ.waEntrega(v.origem,v.origem,v.destino,'');
   }
   ['gTipo','gNome','gOrigem','gDestino','gKm'].forEach(function(id){ document.getElementById(id).addEventListener('input',refresh); });
+  var qp=new URLSearchParams(location.search);
+  if(qp.get('tipo'))document.getElementById('gTipo').value=qp.get('tipo')==='entrega'?'entrega':'mototaxi';
+  if(qp.get('origem'))document.getElementById('gOrigem').value=qp.get('origem');
+  if(qp.get('destino'))document.getElementById('gDestino').value=qp.get('destino');
+  if(qp.get('km'))document.getElementById('gKm').value=qp.get('km');
   refresh();
+  /* Acompanhamento de pedido anterior: só o token fica neste navegador. */
+  var savedToken=null; try{ savedToken=localStorage.getItem('mj_guest_token'); }catch(e){}
+  function showTracking(token){
+    MJ.guestTracking(token).then(function(r){
+      var box=document.getElementById('guestDone');
+      if(r.error||!r.data||!r.data.length){ box.innerHTML='<div class="card"><p>Não encontramos acompanhamento para este aparelho. Faça um novo pedido acima.</p></div>'; return; }
+      var t=r.data[0];
+      box.innerHTML='<div class="card"><h3>Acompanhamento do pedido</h3><p>'+MJ.statusBadge(t.status)+'</p>'
+        +'<p>Valor confirmado no servidor: <strong>'+MJ.brl(t.price_total)+'</strong>'
+        +(t.counter_offer_required?' · fora da tabela: negociação necessária':'')+'</p>'
+        +(t.driver_name?'<p>Motorista: <strong>'+MJ.esc(t.driver_name)+'</strong>'+(t.vehicle_model?' · '+MJ.esc(t.vehicle_model):'')+(t.vehicle_color?' '+MJ.esc(t.vehicle_color):'')+(t.plate?' · placa '+MJ.esc(t.plate):'')+'</p>':'<p class="small mute">Aguardando um motorista aprovado aceitar.</p>')
+        +'<p><button class="btn btn-dark" type="button" id="refreshTrack">Atualizar acompanhamento</button></p></div>';
+      document.getElementById('refreshTrack').addEventListener('click',function(){ showTracking(token); });
+    });
+  }
+  if(savedToken) showTracking(savedToken);
   document.getElementById('fGuest').addEventListener('submit',function(e){
     e.preventDefault(); var v=vals(); if(!(v.km>0)){ MJ.toast('Informe a distância em km'); return; }
-    var rec=MJ.guestOrder({store:v.tipo==='mototaxi'?'Mototáxi (passageiro)':'Entrega (cliente)', origem:v.origem, destino:v.destino, km:v.km, tel:v.tel, obs:'Pedido guest de '+v.nome+' ('+v.tipo+'), sem conta.'});
-    document.getElementById('guestDone').innerHTML='<div class="card"><h3>Pedido '+MJ.esc(rec.id)+' criado</h3><p>Valor pela tabela: <strong>'+MJ.brl(rec.total)+'</strong> · Pix ou cartão. Acompanhe por este link: <a href="entrega.html?id='+MJ.esc(rec.id)+'">entrega.html?id='+MJ.esc(rec.id)+'</a> (em modo teste, o acompanhamento completo pede login da empresa; o passageiro recebe confirmação no Zap).</p><p><a class="btn btn-wa" target="_blank" rel="noopener" href="'+MJ.waLink('Olá! Meu pedido no MotoJá é '+rec.id+'. Quero acompanhar / falar com o suporte.')+'">Falar com suporte no Zap</a></p></div>';
-    MJ.toast('Pedido '+rec.id+' criado sem conta!');
+    var btn=e.target.querySelector('button[type=submit],button.btn'); if(btn) btn.disabled=true;
+    var call = v.tipo==='mototaxi' ? MJ.createGuestRide(v) : MJ.createGuestOrder(v);
+    call.then(function(r){
+      if(btn) btn.disabled=false;
+      if(r.error||!r.data||!r.data.length){ MJ.toast('Não foi possível criar o pedido: '+MJ.errMsg(r.error)); return; }
+      var rec=r.data[0];
+      try{ localStorage.setItem('mj_guest_token', rec.tracking_token); }catch(err){}
+      MJ.toast('Pedido criado! Valor confirmado: '+MJ.brl(rec.price_total));
+      showTracking(rec.tracking_token);
+      document.getElementById('guestDone').scrollIntoView({behavior:'smooth'});
+    });
   });
 })();
+
 </script></body></html>

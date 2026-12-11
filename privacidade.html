@@ -49,7 +49,7 @@
     <p>Compartilhamos só o necessário: a loja/cliente vê o motorista designado; o motorista vê endereço e telefone necessários ao serviço; o provedor de pagamento processa Pix/cartão. A infraestrutura usa <strong>Supabase (banco de dados e autenticação) e Vercel (hospedagem), com servidores que podem ficar fora do Brasil</strong> — essa transferência internacional segue as hipóteses da LGPD e os contratos desses provedores.</p>
 
     <h2>6. Segurança</h2>
-    <p>A proteção real é no servidor: autenticação (Supabase Auth), regras de acesso por linha no banco (RLS) e documentos do motorista em <strong>bucket privado</strong>, acessível só na aprovação. Esconder o link do admin não é proteção. Em modo de teste, nenhum dado real de CPF/CNH deve ser inserido.</p>
+    <p>A proteção real é no servidor: autenticação (Supabase Auth), regras de acesso por linha no banco (RLS) e documentos do motorista em <strong>bucket privado</strong>, acessível só na aprovação. Esconder o link do admin não é proteção; quem protege é o banco.</p>
 
     <h2>7. Por quanto tempo guardamos (retenção)</h2>
     <p>Dados de cadastro e pedidos: durante a relação com a plataforma e por até <strong>5 anos</strong> após o último pedido, para obrigações fiscais, legais e defesa de direitos. Documentos de motorista reprovado ou inativo: eliminação em até <strong>12 meses</strong> após a reprovação/inatividade, salvo obrigação legal. Registros de GPS detalhado: até <strong>90 dias</strong>, depois só o resumo da entrega/corrida. Depois dos prazos, os dados são excluídos ou anonimizados.</p>
@@ -73,6 +73,7 @@
   <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 </body>
 </html>

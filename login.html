@@ -35,7 +35,8 @@
         <button class="btn-auth" type="button" id="btnFacebook"><span class="dot" style="background:#1877F2">f</span> Continuar com o Facebook</button>
         <button class="btn-auth" type="button" id="btnPhone"><span class="dot" style="background:#128C4B">W</span> Entrar com WhatsApp/telefone</button>
       </div>
-      <p class="note">Login rápido em configuração: Google, Facebook e código por WhatsApp/telefone ligam pelo Supabase Auth (veja <a href="ajuda.html">como funciona</a>). Em modo de teste, esses botões avisam que ainda não estão ligados — ninguém finge que logou. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois.</p>
+      <p class="note">Login rápido pelo Supabase Auth. Se um provedor ainda não estiver configurado, a tela mostra o erro real — ninguém finge que logou. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois.</p>
+      <form id="fOtp" hidden><label for="otpTel">WhatsApp/telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
       <div class="auth-sep">ou com e-mail</div>
     <form id="fLogin">
       <label for="email">E-mail</label>
@@ -46,7 +47,6 @@
       <p class="small" style="text-align:center"><a href="recuperar-senha.html">Esqueci minha senha</a></p>
     </form>
     </div>
-    <p class="note">Demonstração (modo de teste): empresa — <strong>loja@demo.com / demo123</strong> &middot; admin — <strong>admin@demo.com / admin123</strong>. Os dados ficam salvos só neste navegador até o Supabase Auth ser ligado.</p>
     <p class="small"><a href="index.html">&larr; Voltar para a página inicial</a></p>
   </div>
 </main>
@@ -60,28 +60,37 @@
   <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
+
 document.getElementById('btnGoogle').addEventListener('click',function(){ MJ.signInWithOAuth('google'); });
 document.getElementById('btnFacebook').addEventListener('click',function(){ MJ.signInWithOAuth('facebook'); });
 document.getElementById('btnPhone').addEventListener('click',function(){
-  var tel = prompt('Seu WhatsApp/telefone com DDD (ex.: 31990000000):');
-  if (tel) MJ.signInWithOtp('+55' + tel.replace(/\D/g,''));
+  document.getElementById('fOtp').hidden=false;
+  document.getElementById('otpTel').focus();
 });
-(function () {
-  var f = document.getElementById('fLogin');
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var email = document.getElementById('email').value.trim().toLowerCase();
-    var senha = document.getElementById('senha').value;
-    var accs = MJ.ls.get('accounts', []);
-    var acc = accs.find(function (a) { return a.email.toLowerCase() === email && a.pass === senha; });
-    if (!acc) { MJ.toast('E-mail ou senha inválidos. Confira e tente de novo.'); return; }
-    MJ.ls.set('session', { email: acc.email, role: acc.role, nome: acc.nome });
-    MJ.toast('Bem-vindo, ' + acc.nome + '!');
-    location.href = acc.role === 'admin' ? 'admin/motoristas.html' : 'dashboard.html';
+function otpPhone(){ var d=document.getElementById('otpTel').value.replace(/\D/g,''); return d.indexOf('55')===0?'+'+d:'+55'+d; }
+document.getElementById('btnSendOtp').addEventListener('click',function(){ MJ.signInWithOtp(otpPhone()); });
+document.getElementById('fOtp').addEventListener('submit',function(e){
+  e.preventDefault();
+  MJ.verifyOtp(otpPhone(), document.getElementById('otpCode').value.trim()).then(function(r){
+    if(r.error){ MJ.toast('Código não aceito: '+MJ.errMsg(r.error)); return; }
+    return MJ.currentProfile(true).then(function(s){ location.href=MJ.afterLoginUrl(s); });
   });
-})();
+});
+document.getElementById('fLogin').addEventListener('submit',function(e){
+  e.preventDefault();
+  var email=document.getElementById('email').value.trim().toLowerCase();
+  var senha=document.getElementById('senha').value;
+  MJ.signInPassword(email,senha).then(function(r){
+    if(r.error){ MJ.toast('Não foi possível entrar: '+MJ.errMsg(r.error)); return; }
+    return MJ.currentProfile(true).then(function(s){ MJ.toast('Bem-vindo'+(s&&s.nome?', '+s.nome:'')+'!'); location.href=MJ.afterLoginUrl(s); });
+  });
+});
+/* Retorno de Google/Facebook ou sessão já aberta: segue para o painel. */
+MJ.currentProfile().then(function(s){ if(s&&s.user) location.href=MJ.afterLoginUrl(s); });
+
 </script>
 </body>
 </html>

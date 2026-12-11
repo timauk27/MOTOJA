@@ -37,7 +37,7 @@
     <div class="card" id="okBox" hidden>
       <h3>Pedido registrado</h3>
       <p>Se o e-mail <strong id="okEmail"></strong> estiver cadastrado, o link de recuperação será enviado para ele.</p>
-      <p class="note">Modo de teste: o Supabase Auth ainda não está ligado, então nenhum e-mail é enviado de verdade por enquanto. Quando a autenticação for ativada, o link chega no e-mail cadastrado e vale por tempo limitado — assim você não precisa pedir ajuda manual para recuperar a senha.</p>
+      <p class="note">O link chega no e-mail cadastrado e vale por tempo limitado.</p>
       <p><a class="btn btn-dark" href="login.html">Voltar para o login</a></p>
     </div>
     <p class="small"><a href="login.html">&larr; Voltar para o login</a></p>
@@ -53,17 +53,37 @@
   <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
+
 (function () {
+  /* Link de recuperação do e-mail: sessão de recuperação permite trocar a senha. */
+  var params=new URLSearchParams(location.search);
+  if(params.get('type')==='recovery'||location.hash.indexOf('type=recovery')!==-1){
+    document.querySelector('h1').textContent='Criar senha nova';
+    document.getElementById('fRec').innerHTML='<label for="nova">Senha nova</label><input id="nova" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"><p style="margin-top:14px"><button class="btn" style="width:100%">Salvar senha nova</button></p>';
+    document.getElementById('fRec').addEventListener('submit',function(e){
+      e.preventDefault();
+      MJ.sb().auth.updateUser({password:document.getElementById('nova').value}).then(function(r){
+        if(r.error){ MJ.toast('Não foi possível trocar a senha: '+MJ.errMsg(r.error)); return; }
+        MJ.toast('Senha alterada! Entre com a senha nova.'); location.href='login.html';
+      });
+    });
+    return;
+  }
   document.getElementById('fRec').addEventListener('submit', function (e) {
     e.preventDefault();
     var email = document.getElementById('email').value.trim();
-    document.getElementById('okEmail').textContent = email;
-    document.getElementById('okBox').hidden = false;
-    MJ.toast('Pedido de recuperação registrado.');
+    MJ.sb().auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?type=recovery'}).then(function(r){
+      if(r.error){ MJ.toast('Não foi possível enviar: '+MJ.errMsg(r.error)); return; }
+      document.getElementById('okEmail').textContent = email;
+      document.getElementById('okBox').hidden = false;
+      MJ.toast('Se o e-mail estiver cadastrado, o link foi enviado.');
+    });
   });
 })();
+
 </script>
 </body>
 </html>
