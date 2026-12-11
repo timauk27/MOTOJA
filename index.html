@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MotoJá — Mototáxi e entregas em Entre Rios de Minas</title>
-<meta name="description" content="MotoJá: mototáxi e entregas em Entre Rios de Minas - MG. Chame uma moto ou envie uma encomenda. R$ 10,00 até 2,5 km. Pagamento só Pix ou cartão.">
+<meta name="description" content="MotoJá: mototáxi e entregas em Entre Rios de Minas - MG. Sua loja entrega mais rápido, por R$ 10,00 até 2,5 km. Pagamento só Pix ou cartão.">
 <link rel="icon" href="assets/motoja-app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,244 +15,85 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="#inicio" aria-label="MotoJá — início">
-      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FF4F0A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
       <span class="brand-city">Entre Rios de Minas</span>
     </a>
     <nav class="nav" aria-label="Navegação principal">
       <a href="#como-funciona">Como funciona</a>
       <a href="#precos">Preços</a>
-      <a href="#lojas">Lojas</a>
+      <a href="cadastro.html">Para empresas</a>
+      <a href="cadastro-motorista.html">Para motoristas</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="#pedir">Pedir agora</a>
+    <a class="btn btn-sm" href="login.html">Entrar</a>
   </div>
 </header>
 
 <main>
-  <!-- ============ INÍCIO / HERO ============ -->
-  <section id="inicio" class="hero">
+  <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">Piloto em Entre Rios de Minas - MG</p>
+        <p class="eyebrow">Mototáxi + entregas &middot; Entre Rios de Minas - MG</p>
         <h1>Chega <span class="hl">já.</span></h1>
-        <p class="lead">Moto rápida pra levar você ou a sua encomenda. Peça em segundos.</p>
+        <p class="lead">Sua loja entrega mais rápido na cidade — comida, mercado, farmácia e outros — e o cliente também chama uma moto quando precisa. Preço fixo, acompanhamento do pedido e pagamento só com Pix ou cartão.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#pedir">Pedir agora</a>
+          <a class="btn" href="cadastro.html">Cadastrar Empresa</a>
+          <a class="btn btn-dark" href="cadastro-motorista.html">Baixar App do Entregador</a>
         </div>
-        <p class="link-quiet"><a href="#pedir">Entrega ou corrida — você escolhe na próxima tela.</a></p>
-        <p class="price-chip">R$ 10,00 até 2,5 km &middot; Acima disso, a confirmar &middot; Pix ou cartão</p>
-        <div class="banner" id="testBanner" role="status">Piloto em Entre Rios de Minas — pedidos de teste por enquanto.</div>
-        <p class="link-quiet"><a href="#motorista">Sou motorista? Cadastre-se aqui.</a></p>
+        <p class="price-chip">A partir de <strong>R$ 10,00</strong> até 2,5 km &middot; Pix ou cartão, sem dinheiro</p>
+        <p style="margin-top:14px"><span class="pill">Piloto em Entre Rios de Minas</span></p>
       </div>
       <div class="hero-card">
         <img src="assets/motoja-logo-principal.svg" alt="Logo MotoJá" class="hero-logo">
-        <div class="hero-quote">
-          <div><span class="q-label">Entrega ou corrida até 2,5 km</span><strong class="q-price">R$ 10,00</strong></div>
-          <p class="small mute">Acima de 2,5 km: a confirmar.</p>
-          <p class="small mute">Pix ou cartão. Sem dinheiro.</p>
-        </div>
+        <p style="font-size:18px;font-weight:700;color:var(--navy);margin:0">Entrega ou corrida até 2,5 km</p>
+        <p style="font-family:Sora,sans-serif;font-size:38px;font-weight:800;color:var(--navy);margin:4px 0">R$ 10,00</p>
+        <p class="small mute">Acima de 2,5 km: valor a confirmar antes de você fechar o pedido. O MotoJá nunca inventa esse valor.</p>
+        <p class="small mute">Pagamento: Pix ou cartão. Sem dinheiro.</p>
       </div>
     </div>
   </section>
 
-  <!-- ============ COMO FUNCIONA ============ -->
   <section id="como-funciona" class="section">
     <div class="wrap">
-      <h2>Como funciona</h2>
-      <p class="mute">Simples, sem cadastro complicado no piloto.</p>
+      <h2>Como funciona para a sua empresa</h2>
+      <p class="mute">Simples, sem complicação — do cadastro à entrega na porta do cliente.</p>
       <div class="grid3">
-        <article class="card"><span class="step-n">1</span><h3>Você pede</h3><p>Informe onde buscar e onde entregar — ou onde você está e para onde vai. O valor aparece na hora.</p></article>
-        <article class="card"><span class="step-n">2</span><h3>Um motorista aceita</h3><p>Motoristas online em Entre Rios de Minas veem o pedido e o primeiro que aceitar vai até o local.</p></article>
-        <article class="card"><span class="step-n">3</span><h3>Você acompanha</h3><p>Acompanhe o status — aceito, a caminho, entregue — e pague com Pix ou cartão. Sem dinheiro.</p></article>
-      </div>
-      <h3 class="sub-h">Para motoristas</h3>
-      <div class="grid3">
-        <article class="card"><span class="step-n">1</span><h3>Cadastre-se</h3><p>Envie só CNH, CPF, placa e foto. O admin aprova o cadastro.</p></article>
-        <article class="card"><span class="step-n">2</span><h3>Fique online</h3><p>Ligue o botão e receba pedidos abertos perto de você, quando quiser.</p></article>
-        <article class="card"><span class="step-n">3</span><h3>Ganhe por corrida</h3><p>R$ 7,80 por corrida ou entrega até 2,5 km, com o valor somado aos seus ganhos do dia.</p></article>
+        <article class="card"><span class="step-n">1</span><h3>Cadastre sua empresa</h3><p>Informe CNPJ, endereço e contato. A gente ativa sua loja e você já pode criar entregas no painel.</p></article>
+        <article class="card"><span class="step-n">2</span><h3>Crie a entrega</h3><p>No painel, informe onde buscar e onde entregar. O valor aparece na hora: R$ 10,00 até 2,5 km.</p></article>
+        <article class="card"><span class="step-n">3</span><h3>Acompanhe e receba</h3><p>Um motorista aceita, você acompanha no mapa e paga com Pix. Entrega feita, cliente avisado.</p></article>
       </div>
     </div>
   </section>
 
-  <!-- ============ PREÇOS ============ -->
-  <section id="precos" class="section section-alt">
+  <section class="section section-alt">
+    <div class="wrap">
+      <h2>Por que as lojas de Entre Rios escolhem o MotoJá</h2>
+      <div class="grid3">
+        <article class="card"><h3>Entrega rápida de verdade</h3><p>Motoristas da própria cidade, online quando você precisa. Sem depender de aplicativo de fora.</p></article>
+        <article class="card"><h3>Preço fixo e claro</h3><p>R$ 10,00 até 2,5 km, para entrega ou corrida. Sem taxa escondida e sem surpresa no fim do mês.</p></article>
+        <article class="card"><h3>Você acompanha tudo</h3><p>Status do pedido, motorista e pagamento no painel da empresa — e o histórico completo para fechar o caixa.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="precos" class="section">
     <div class="wrap">
       <h2>Preços claros, sem surpresa</h2>
       <div class="grid3">
-        <article class="card price-card">
-          <h3>Até 2,5 km</h3>
-          <p class="big-price">R$ 10,00</p>
-          <p class="mute">Corrida de mototáxi ou entrega, no mesmo valor.</p>
-        </article>
-        <article class="card price-card">
-          <h3>Acima de 2,5 km</h3>
-          <p class="big-price">A confirmar</p>
-          <p class="mute">O valor por km extra ainda está em aberto. Quando a distância passa de 2,5 km, o pedido fica como <strong>valor a confirmar</strong> — o app nunca inventa esse valor.</p>
-        </article>
-        <article class="card price-card">
-          <h3>Pagamento</h3>
-          <p class="big-price">Pix ou cartão</p>
-          <p class="mute">Sem dinheiro.</p>
-        </article>
+        <article class="card"><h3>Até 2,5 km</h3><p class="big-price">R$ 10,00</p><p class="mute">Corrida de mototáxi ou entrega, no mesmo valor.</p></article>
+        <article class="card"><h3>Acima de 2,5 km</h3><p class="big-price">A confirmar</p><p class="mute">O valor por km extra ainda está em aberto. Quando a distância passa de 2,5 km, o pedido fica como <strong>valor a confirmar</strong>.</p></article>
+        <article class="card"><h3>Pagamento</h3><p class="big-price">Pix ou cartão</p><p class="mute">Sem dinheiro. O valor final sempre aparece antes de você confirmar o pedido.</p></article>
       </div>
-      <p class="note">O valor final sempre aparece antes de você confirmar o pedido.</p>
+      <div class="cta-row"><a class="btn" href="cadastro.html">Cadastrar Empresa</a></div>
     </div>
   </section>
 
-  <!-- ============ APP: PEDIR / CLIENTE ============ -->
-  <section id="pedir" class="section">
-    <div class="wrap app-wrap">
-      <h2>Pedir agora</h2>
-      <p class="mute">Entrega ou corrida — escolha e preencha. O pedido aparece para os motoristas online.</p>
-      <div class="seg" role="group" aria-label="Tipo de pedido">
-        <button id="tE" aria-pressed="true">Entrega</button>
-        <button id="tC" aria-pressed="false">Corrida</button>
-      </div>
-
-      <form class="card" id="fE">
-        <h3>Enviar uma entrega</h3>
-        <p class="mute small">Informe de onde sai e para onde vai. O valor é calculado pela distância.</p>
-        <label for="eEmp">Nome da empresa / loja</label><input id="eEmp" required placeholder="Ex.: Padaria Pão Quente" autocomplete="organization">
-        <label for="eCol">Endereço da empresa (coleta)</label><input id="eCol" required placeholder="Rua, número, bairro — Entre Rios de Minas">
-        <label for="eDes">Endereço de entrega</label><input id="eDes" required placeholder="Rua, número, bairro">
-        <div class="row2">
-          <div><label for="eKm">Distância (km)</label><input id="eKm" required inputmode="decimal" placeholder="Ex.: 2,0"></div>
-          <div><label for="eTel">Telefone</label><input id="eTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
-        </div>
-        <a class="maplink" id="eMap" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver a distância no Google Maps</a>
-        <label for="eObs">Observação (opcional)</label><textarea id="eObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
-        <label for="ePag">Pagamento</label>
-        <select id="ePag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
-        <div class="quote"><div>Valor da entrega<small id="eInfo">Informe a distância</small></div><b id="eQ">—</b></div>
-        <button class="btn btn-primary">Publicar entrega</button>
-      </form>
-
-      <form class="card" id="fC" hidden>
-        <h3>Chamar uma moto</h3>
-        <p class="mute small">Diga onde você está e para onde vai. O valor é calculado pela distância.</p>
-        <label for="cNome">Seu nome</label><input id="cNome" required autocomplete="given-name" placeholder="Ex.: Carla">
-        <label for="cOri">Onde você está</label><input id="cOri" required placeholder="Rua, número ou ponto de referência">
-        <label for="cDes">Para onde vai</label><input id="cDes" required placeholder="Destino">
-        <div class="row2">
-          <div><label for="cKm">Distância (km)</label><input id="cKm" required inputmode="decimal" placeholder="Ex.: 2,0"></div>
-          <div><label for="cTel">Telefone</label><input id="cTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
-        </div>
-        <a class="maplink" id="cMap" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver a distância no Google Maps</a>
-        <label for="cPag">Pagamento</label>
-        <select id="cPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
-        <div class="quote"><div>Valor da corrida<small id="cInfo">Informe a distância</small></div><b id="cQ">—</b></div>
-        <button class="btn btn-primary">Chamar moto</button>
-      </form>
-
-      <h3>Seus pedidos</h3>
-      <div id="myList"></div>
-    </div>
-  </section>
-
-  <!-- ============ MOTORISTA ============ -->
-  <section id="motorista" class="section section-alt">
-    <div class="wrap app-wrap">
-      <h2>Área do motorista</h2>
-      <p class="mute">Ganhe por corrida e entrega em Entre Rios de Minas. Cadastro simples, só com os documentos necessários.</p>
-
-      <form class="card" id="fPerfil">
-        <h3>Seu cadastro</h3>
-        <p class="mute small">Documentos exigidos: <strong>CNH, CPF, placa e foto</strong> — só esses. O admin aprova antes de você receber pedidos.</p>
-        <label for="mNome">Seu nome</label><input id="mNome" required autocomplete="given-name" placeholder="Ex.: João Silva">
-        <label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00">
-        <label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH">
-        <label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase">
-        <label for="mFoto">Foto (nome do arquivo enviado)</label><input id="mFoto" placeholder="Ex.: foto-joao.jpg">
-        <p class="note">Seu cadastro fica aguardando aprovação do admin.</p>
-        <button class="btn btn-primary">Enviar cadastro</button>
-      </form>
-
-      <div id="drv" hidden>
-        <div class="card online">
-          <div><b id="mHello">Olá</b><div class="mute small" id="mSub"></div></div>
-          <button class="tog" id="tog" aria-pressed="true" aria-label="Ficar online"></button>
-        </div>
-        <div id="active"></div>
-        <div id="openWrap">
-          <h3>Pedidos abertos</h3>
-          <div class="chips" id="filt"><button data-f="todos" aria-pressed="true">Todos</button><button data-f="entrega" aria-pressed="false">Entregas</button><button data-f="corrida" aria-pressed="false">Corridas</button></div>
-          <div id="openList"></div>
-        </div>
-        <button class="btn btn-line" id="editPerfil" style="margin-top:22px">Editar cadastro</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ ADMIN ============ -->
-  <section id="admin" class="section">
-    <div class="wrap app-wrap">
-      <h2>Painel admin</h2>
-      <p class="mute">Configurar preços, aprovar motoristas, acompanhar pedidos e habilitar lojas.</p>
-
-      <details class="card" open>
-        <summary>Preços — configurar</summary>
-        <p class="small mute" style="margin-top:8px">Regra atual: até 2,5 km = R$ 10,00 (R$ 7,80 motorista + R$ 2,20 empresa). O valor por km extra está em aberto: preencha para ativar o cálculo acima de 2,5 km, ou deixe vazio para manter “a confirmar”.</p>
-        <form id="fTar"><div class="tar">
-          <div><label for="t_base">Preço base (R$)</label><input id="t_base" inputmode="decimal"></div>
-          <div><label for="t_km">Km da base</label><input id="t_km" inputmode="decimal"></div>
-          <div><label for="t_drv">Motorista (R$)</label><input id="t_drv" inputmode="decimal"></div>
-          <div><label for="t_emp">Empresa (R$)</label><input id="t_emp" inputmode="decimal"></div>
-          <div><label for="t_extra">Por km extra (R$) — vazio = a confirmar</label><input id="t_extra" inputmode="decimal" placeholder="Em aberto"></div>
-        </div><button class="btn btn-primary">Salvar preços</button></form>
-      </details>
-
-      <h3>Motoristas para aprovar</h3>
-      <div id="drvList"></div>
-
-      <h3>Pedidos e corridas</h3>
-      <div id="adminList"></div>
-
-      <h3>Lojas — habilitar cardápio</h3>
-      <p class="mute small">As lojas cadastradas aparecem aqui. O cardápio só fica visível no app quando o admin habilita.</p>
-      <div id="storeList"></div>
-    </div>
-  </section>
-
-  <!-- ============ LOJAS ============ -->
-  <section id="lojas" class="section section-alt">
+  <section class="section section-alt">
     <div class="wrap">
-      <h2>Para lojas de Entre Rios de Minas</h2>
-      <p class="mute">Comida, mercado, farmácia e outros. Cadastre o interesse da sua loja — o cardápio completo entra depois, quando o admin habilitar.</p>
-      <div class="grid3">
-        <article class="card"><h3>Comida</h3><p>Restaurantes, lanchonetes, padarias e marmitas.</p></article>
-        <article class="card"><h3>Mercado</h3><p>Mercados, mercearias e hortifruti.</p></article>
-        <article class="card"><h3>Farmácia e outros</h3><p>Farmácias, pet shops, papelarias e mais.</p></article>
-      </div>
-      <form class="card app-wrap" id="fLoja">
-        <h3>Quero vender no MotoJá</h3>
-        <label for="lNome">Nome da loja</label><input id="lNome" required placeholder="Ex.: Mercado Central">
-        <label for="lSeg">Segmento</label>
-        <select id="lSeg"><option value="food">Comida</option><option value="market">Mercado</option><option value="pharmacy">Farmácia</option><option value="other">Outro</option></select>
-        <label for="lTel">Telefone / WhatsApp</label><input id="lTel" inputmode="tel" placeholder="(31) 90000-0000">
-        <label for="lEnd">Endereço</label><input id="lEnd" placeholder="Rua, número, bairro">
-        <button class="btn btn-primary">Enviar interesse</button>
-        <p class="note">Seu cadastro fica registrado e o MotoJá entra em contato para ativar sua loja.</p>
-      </form>
-    </div>
-  </section>
-
-  <!-- ============ SUPORTE ============ -->
-  <section id="suporte" class="section">
-    <div class="wrap app-wrap">
-      <h2>Suporte</h2>
-      <p class="mute">Atendimento automático no app no piloto. Descreva o problema que a gente registra o chamado.</p>
-      <form class="card" id="fSup">
-        <label for="sAssunto">Assunto</label><input id="sAssunto" required placeholder="Ex.: meu pedido não chegou">
-        <label for="sMsg">Mensagem</label><textarea id="sMsg" required placeholder="Descreva o que aconteceu"></textarea>
-        <button class="btn btn-primary">Abrir chamado</button>
-      </form>
-      <div id="supList"></div>
-      <h3>Perguntas frequentes</h3>
-      <details class="card"><summary>Quanto custa uma corrida ou entrega?</summary><p class="small" style="margin-top:8px">Até 2,5 km, R$ 10,00. Acima de 2,5 km, o valor por km extra ainda está em aberto e será confirmado pelo admin.</p></details>
-      <details class="card"><summary>Como pago?</summary><p class="small" style="margin-top:8px">Só Pix ou cartão. Não aceitamos dinheiro.</p></details>
-      <details class="card"><summary>Quais documentos o motorista precisa?</summary><p class="small" style="margin-top:8px">Só CNH, CPF, placa e foto. Sem CRLV e sem antecedentes.</p></details>
-      <details class="card"><summary>O MotoJá já atende minha cidade?</summary><p class="small" style="margin-top:8px">A cidade inicial é Entre Rios de Minas - MG. A expansão para outras cidades vem depois do piloto.</p></details>
+      <h2>É motorista? Ganhe por corrida em Entre Rios</h2>
+      <p class="mute">Cadastro simples, só com CNH, CPF, placa e foto. Você fica online quando quiser e recebe os pedidos abertos perto de você.</p>
+      <div class="cta-row"><a class="btn btn-dark" href="cadastro-motorista.html">Baixar App do Entregador</a></div>
     </div>
   </section>
 </main>
@@ -265,19 +106,16 @@
       <p class="small mute">Chega já.</p>
     </div>
     <div>
-      <h4>Navegação</h4>
-      <p><a href="#como-funciona">Como funciona</a><br><a href="#precos">Preços</a><br><a href="#pedir">Pedir agora</a><br><a href="#motorista">Sou motorista</a></p>
+      <h4>Empresa</h4>
+      <p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a><br><a href="cadastro-motorista.html">Sou motorista</a></p>
     </div>
     <div>
-      <h4>Para lojas</h4>
-      <p><a href="#lojas">Cadastrar minha loja</a><br><a href="#admin">Painel admin</a></p>
-      <h4>Suporte</h4>
-      <p><a href="#suporte">Abrir um chamado</a></p>
+      <h4>Legal</h4>
+      <p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p>
     </div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Pagamento: Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
 </footer>
-
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body>

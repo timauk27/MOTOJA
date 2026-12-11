@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App do Entregador — MotoJá</title>
+<meta name="description" content="Cadastre-se como motorista entregador do MotoJá em Entre Rios de Minas - MG. Só CNH, CPF, placa e foto.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+      <span class="brand-city">Entre Rios de Minas</span>
+    </a>
+    <nav class="nav"><a href="index.html#como-funciona">Como funciona</a><a href="index.html#precos">Preços</a><a href="cadastro.html">Para empresas</a></nav>
+    <a class="btn btn-sm" href="login.html">Entrar</a>
+  </div>
+</header>
+
+<main class="section">
+  <div class="wrap app-wrap">
+    <h1>App do Entregador</h1>
+    <p class="mute">Ganhe por corrida e entrega em Entre Rios de Minas. No piloto, o app do entregador funciona aqui mesmo, na versão web — cadastre-se abaixo e, depois da aprovação, você recebe os pedidos no painel do motorista.</p>
+    <div class="card">
+      <h3>Como funciona</h3>
+      <p><strong>1.</strong> Você se cadastra com CNH, CPF, placa e foto. <strong>2.</strong> O admin aprova o cadastro. <strong>3.</strong> Você fica online quando quiser e aceita as entregas e corridas perto de você.</p>
+      <p class="small mute">O ganho por entrega ou corrida até 2,5 km aparece no painel do motorista depois da aprovação.</p>
+    </div>
+    <form class="card" id="fMot">
+      <h3>Seu cadastro</h3>
+      <label for="mNome">Seu nome</label><input id="mNome" required autocomplete="given-name" placeholder="Ex.: João Silva">
+      <div class="row2">
+        <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00"></div>
+        <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
+      </div>
+      <label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH">
+      <label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase">
+      <label for="mFoto">Foto (nome do arquivo enviado)</label><input id="mFoto" placeholder="Ex.: foto-joao.jpg — o envio do arquivo vai para o armazenamento quando o Supabase for conectado">
+      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
+      <p style="margin-top:14px"><button class="btn" style="width:100%">Enviar cadastro</button></p>
+    </form>
+    <p class="small">Já se cadastrou? <a href="login.html">Entrar no painel</a></p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><img src="assets/motoja-logo-escuro.svg" alt="MotoJá" class="foot-logo"><p class="small">Mototáxi e entregas em Entre Rios de Minas - MG.</p></div>
+    <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
+    <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
+  </div>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; CNPJ em andamento</p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+(function () {
+  document.getElementById('fMot').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var drivers = MJ.getDrivers();
+    drivers.push({
+      id: 'd' + Date.now(), nome: document.getElementById('mNome').value.trim(),
+      cpf: document.getElementById('mCpf').value.trim(), cnh: document.getElementById('mCnh').value.trim(),
+      placa: document.getElementById('mPlaca').value.trim().toUpperCase(),
+      foto: document.getElementById('mFoto').value.trim(), status: 'pending', online: false, entregas: 0, avaliacao: null
+    });
+    MJ.saveDrivers(drivers);
+    MJ.toast('Cadastro enviado! Aguardando aprovação do admin.');
+    location.href = 'login.html';
+  });
+})();
+</script>
+</body>
+</html>
