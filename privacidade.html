@@ -28,36 +28,39 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Privacidade e LGPD</h1>
-    <p class="mute">Última atualização: 10 de dezembro de 2026. Esta política explica como o MotoJá trata os seus dados pessoais, conforme a Lei Geral de Proteção de Dados — LGPD (Lei nº 13.709/2018). MotoJá — CNPJ em andamento.</p>
+    <p class="mute">Última atualização: 11 de dezembro de 2026. Como o MotoJá trata dados pessoais, conforme a LGPD (Lei nº 13.709/2018).</p>
 
-    <h2>1. Quais dados coletamos</h2>
-    <p><strong>Da empresa:</strong> CNPJ, razão social, nome fantasia, telefone, e-mail, endereço completo e localização (latitude e longitude).</p>
-    <p><strong>Do motorista entregador:</strong> nome, CPF, número da CNH, placa da moto e foto.</p>
-    <p><strong>Do cliente e do destinatário da entrega:</strong> nome, telefone e endereço de entrega.</p>
-    <p><strong>Durante as entregas:</strong> localização por GPS do motorista em tempo real, status da entrega e dados de pagamento (Pix ou cartão — não armazenamos dados completos de cartão).</p>
+    <h2>1. Controlador dos dados</h2>
+    <p><strong>Controlador:</strong> [PREENCHER: nome completo ou razão social do responsável pelo MotoJá] — <strong>E-mail do controlador/encarregado:</strong> [PREENCHER: e-mail de privacidade]. CNPJ da plataforma em andamento. Enquanto esses campos não forem preenchidos, nenhum dado real deve ser coletado em produção.</p>
 
-    <h2>2. Para que usamos os dados</h2>
-    <p>Para criar e acompanhar entregas e corridas, calcular distância e frete, aprovar o cadastro do motorista, processar o pagamento, prestar suporte e cumprir obrigações legais e fiscais. Não usamos os seus dados para finalidade diferente da informada aqui.</p>
+    <h2>2. Quais dados coletamos (o mínimo necessário)</h2>
+    <p><strong>Da loja:</strong> CNPJ ou CPF do responsável, nome da loja, telefone/WhatsApp, e-mail e endereço com pino no mapa.</p>
+    <p><strong>Do motorista:</strong> nome, CPF, data de nascimento, CNH (número, categoria, data da categoria A e EAR), placa, foto, comprovante do curso especializado e informações da moto/equipamentos exigidos por lei.</p>
+    <p><strong>Do cliente/destinatário:</strong> nome, telefone e endereço de entrega ou de embarque/destino do mototáxi.</p>
+    <p><strong>Durante o serviço:</strong> localização GPS do motorista em entregas/corridas ativas, status do pedido e dados de pagamento Pix/cartão (não armazenamos o número completo do cartão).</p>
 
-    <h2>3. GPS em tempo real</h2>
-    <p>A localização do motorista é coletada apenas durante as entregas ativas, para mostrar o acompanhamento no mapa, comprovar a entrega e garantir a segurança de todos. A localização não é usada fora do contexto da entrega e não é vendida a terceiros.</p>
+    <h2>3. Base legal e finalidade</h2>
+    <p>Tratamos dados para <strong>executar o contrato</strong> de entrega/mototáxi (art. 7º, V, LGPD), cumprir <strong>obrigações legais e regulatórias</strong> do transporte remunerado (art. 7º, II), exercer direitos em processo (art. 7º, VI) e, quando aplicável, com o seu <strong>consentimento</strong> (art. 7º, I), que pode ser revogado. Não usamos os dados para finalidade diferente da informada aqui e não vendemos dados pessoais.</p>
 
-    <h2>4. Com quem compartilhamos</h2>
-    <p>Compartilhamos apenas o necessário para o serviço funcionar: a empresa vê o motorista designado para a entrega; o motorista vê o endereço e o telefone necessários para a entrega; e o provedor de pagamento recebe os dados para processar o Pix ou o cartão. Não vendemos dados pessoais.</p>
+    <h2>4. GPS em tempo real</h2>
+    <p>A localização do motorista é coletada apenas durante entregas e corridas ativas, para acompanhamento, segurança e comprovação. Não é usada fora desse contexto.</p>
 
-    <h2>5. Segurança e retenção</h2>
-    <p>Os dados são protegidos com acesso restrito por login e senha, e os documentos do motorista só são vistos pelo admin do MotoJá para aprovação. Guardamos os dados somente pelo tempo necessário ao serviço e às obrigações legais; depois disso, eles são excluídos ou anonimizados.</p>
+    <h2>5. Com quem compartilhamos e onde ficam os servidores</h2>
+    <p>Compartilhamos só o necessário: a loja/cliente vê o motorista designado; o motorista vê endereço e telefone necessários ao serviço; o provedor de pagamento processa Pix/cartão. A infraestrutura usa <strong>Supabase (banco de dados e autenticação) e Vercel (hospedagem), com servidores que podem ficar fora do Brasil</strong> — essa transferência internacional segue as hipóteses da LGPD e os contratos desses provedores.</p>
 
-    <h2>6. Seus direitos (LGPD)</h2>
-    <p>Você pode pedir a confirmação, o acesso, a correção, a anonimização, o bloqueio ou a eliminação dos seus dados pessoais, além de revogar o consentimento quando ele for a base do tratamento. Para exercer esses direitos, fale com o suporte pelo painel ou pelo e-mail informado no cadastro.</p>
+    <h2>6. Segurança</h2>
+    <p>A proteção real é no servidor: autenticação (Supabase Auth), regras de acesso por linha no banco (RLS) e documentos do motorista em <strong>bucket privado</strong>, acessível só na aprovação. Esconder o link do admin não é proteção. Em modo de teste, nenhum dado real de CPF/CNH deve ser inserido.</p>
 
-    <h2>7. Cookies e dados de navegação</h2>
-    <p>Usamos apenas os dados necessários ao funcionamento do site e do painel, como a sessão de login. Não usamos cookies de publicidade de terceiros.</p>
+    <h2>7. Por quanto tempo guardamos (retenção)</h2>
+    <p>Dados de cadastro e pedidos: durante a relação com a plataforma e por até <strong>5 anos</strong> após o último pedido, para obrigações fiscais, legais e defesa de direitos. Documentos de motorista reprovado ou inativo: eliminação em até <strong>12 meses</strong> após a reprovação/inatividade, salvo obrigação legal. Registros de GPS detalhado: até <strong>90 dias</strong>, depois só o resumo da entrega/corrida. Depois dos prazos, os dados são excluídos ou anonimizados.</p>
 
-    <h2>8. Alterações</h2>
-    <p>Esta política pode ser atualizada; a versão vigente é sempre a publicada nesta página. Mudanças importantes serão informadas no painel.</p>
+    <h2>8. Seus direitos (LGPD)</h2>
+    <p>Você pode pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio, eliminação, portabilidade e revogação do consentimento, pelo e-mail do controlador indicado no item 1. Responderemos nos prazos da LGPD.</p>
 
-    <p><a href="termos.html">Ver Termos de Uso</a> &nbsp;·&nbsp; <a class="btn btn-dark" href="cadastro.html">Cadastrar Empresa</a></p>
+    <h2>9. Cookies e alterações</h2>
+    <p>Usamos apenas dados necessários ao funcionamento do site e da sessão de login, sem cookies de publicidade de terceiros. Esta política pode ser atualizada; vale a versão publicada nesta página.</p>
+
+    <p><a href="termos.html">Ver Termos de Uso</a> &nbsp;·&nbsp; <a class="btn btn-dark" href="cadastro.html">Cadastrar minha loja</a></p>
   </div>
 </main>
 
@@ -67,7 +70,7 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>

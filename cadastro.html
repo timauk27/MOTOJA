@@ -28,30 +28,30 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Cadastrar Empresa</h1>
-    <p class="mute">Cadastre sua loja e comece a entregar em Entre Rios de Minas. O endereço completo é essencial para calcular a distância e o frete de cada entrega.</p>
+    <p class="mute">Cadastre sua loja — com CNPJ ou, no piloto, com CPF se você ainda é informal. Seu cliente continua pedindo pelo seu WhatsApp; você usa o MotoJá para chamar a moto da entrega.</p>
     <form class="card" id="fCad">
-      <h3>Dados da empresa</h3>
-      <label for="cnpj">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00">
-      <label for="razao">Razão social</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA">
-      <label for="nome">Nome fantasia</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
+      <h3>Dados da loja</h3>
+      <label for="docTipo">Documento</label>
+      <select id="docTipo"><option value="cnpj">CNPJ</option><option value="cpf">CPF (loja informal, no piloto)</option></select>
+      <label for="cnpj" id="docLabel">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00">
+      <p class="note">Preenchimento automático pelo CNPJ: em breve. Por enquanto, confira os dados manualmente — não consultamos a Receita nesta tela.</p>
+      <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável">
+      <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
       <div class="row2">
-        <div><label for="tel">Telefone / WhatsApp</label><input id="tel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
+        <div><label for="tel">Telefone / WhatsApp da loja</label><input id="tel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
         <div><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="loja@empresa.com.br"></div>
       </div>
       <label for="senha">Senha de acesso ao painel</label><input id="senha" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
       <h3 style="margin-top:20px">Endereço da loja</h3>
-      <label for="end">Endereço completo</label><input id="end" required placeholder="Rua, número, bairro — Entre Rios de Minas - MG">
       <div class="row2">
         <div><label for="cep">CEP</label><input id="cep" inputmode="numeric" placeholder="00000-000"></div>
         <div><label for="cidade">Cidade / UF</label><input id="cidade" value="Entre Rios de Minas - MG" required></div>
       </div>
-      <h3 style="margin-top:20px">Localização (geocodificação)</h3>
-      <p class="small mute">A latitude e a longitude do endereço são usadas para calcular a distância e o frete. Você pode preencher manualmente ou buscar no mapa.</p>
-      <div class="row2">
-        <div><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="Ex.: -20.6700"></div>
-        <div><label for="lng">Longitude</label><input id="lng" inputmode="decimal" placeholder="Ex.: -44.0600"></div>
-      </div>
-      <p><a class="maplink" href="https://www.google.com/maps" target="_blank" rel="noopener">Buscar as coordenadas no Google Maps</a> &nbsp;·&nbsp; <button type="button" class="btn btn-line btn-sm" id="geoBtn">Usar coordenadas do centro da cidade</button></p>
+      <label for="end">Rua, número e bairro</label><input id="end" required placeholder="Rua, número, bairro — Entre Rios de Minas - MG">
+      <h3 style="margin-top:20px">Pino da loja no mapa</h3>
+      <p class="small mute">Você não precisa digitar latitude e longitude. Confira o endereço no mapa e ajuste o pino na confirmação do cadastro — as coordenadas são preenchidas automaticamente a partir do endereço.</p>
+      <div class="map-ph"><strong>📍 Pino da loja (demonstração)</strong><span class="small">No piloto, o pino arrastável entra com o mapa real. Por enquanto, abra o endereço no Google Maps para conferir se está certo.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
+      <input type="hidden" id="lat" value=""><input type="hidden" id="lng" value="">
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
       <p style="margin-top:14px"><button class="btn" style="width:100%">Cadastrar minha empresa</button></p>
     </form>
@@ -65,23 +65,27 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 <script>
 (function () {
-  document.getElementById('geoBtn').addEventListener('click', function () {
-    document.getElementById('lat').value = '-20.6700';
-    document.getElementById('lng').value = '-44.0600';
-    MJ.toast('Coordenadas do centro de Entre Rios de Minas preenchidas. Ajuste se a loja ficar em outro bairro.');
+  var docTipo = document.getElementById('docTipo');
+  docTipo.addEventListener('change', function () {
+    var cpf = docTipo.value === 'cpf';
+    document.getElementById('docLabel').textContent = cpf ? 'CPF do responsável' : 'CNPJ';
+    document.getElementById('cnpj').placeholder = cpf ? '000.000.000-00' : '00.000.000/0001-00';
+  });
+  document.getElementById('end').addEventListener('input', function () {
+    document.getElementById('mapaLoja').href = 'https://www.google.com/maps/search/' + encodeURIComponent(this.value + ', Entre Rios de Minas - MG');
   });
   document.getElementById('fCad').addEventListener('submit', function (e) {
     e.preventDefault();
     var empresa = {
       nome: document.getElementById('nome').value.trim(),
       razao: document.getElementById('razao').value.trim(),
-      cnpj: document.getElementById('cnpj').value.trim(),
+      docTipo: docTipo.value, cnpj: document.getElementById('cnpj').value.trim(), cep: document.getElementById('cep').value.trim(),
       tel: document.getElementById('tel').value.trim(),
       email: document.getElementById('email').value.trim().toLowerCase(),
       endereco: document.getElementById('end').value.trim() + ' — ' + document.getElementById('cidade').value.trim(),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App do Entregador — MotoJá</title>
-<meta name="description" content="Cadastre-se como motorista entregador do MotoJá em Entre Rios de Minas - MG. Só CNH, CPF, placa e foto.">
+<meta name="description" content="Cadastre-se como motorista do MotoJá em Entre Rios de Minas - MG. Requisitos legais: 21 anos, CNH categoria A há 2 anos e curso especializado.">
 <link rel="icon" href="assets/motoja-app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,25 +27,50 @@
 
 <main class="section">
   <div class="wrap app-wrap">
-    <h1>App do Entregador</h1>
-    <p class="mute">Ganhe por corrida e entrega em Entre Rios de Minas. No piloto, o app do entregador funciona aqui mesmo, na versão web — cadastre-se abaixo e, depois da aprovação, você recebe os pedidos no painel do motorista.</p>
+    <h1>Cadastro do Motorista</h1>
+    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. O mototáxi está ativo no piloto; a autorização municipal está em verificação junto à Prefeitura.</p>
     <div class="card">
-      <h3>Como funciona</h3>
-      <p><strong>1.</strong> Você se cadastra com CNH, CPF, placa e foto. <strong>2.</strong> O admin aprova o cadastro. <strong>3.</strong> Você fica online quando quiser e aceita as entregas e corridas perto de você.</p>
-      <p class="small mute">O ganho por entrega ou corrida até 2,5 km aparece no painel do motorista depois da aprovação.</p>
+      <h3>Requisitos legais — confira antes de se cadastrar</h3>
+      <p>Desde que a MP 1.360/2026 perdeu a vigência em 15 de setembro de 2026, voltaram a valer as exigências federais para motofrete e mototáxi:</p>
+      <ul>
+        <li><strong>21 anos completos</strong>;</li>
+        <li><strong>CNH categoria A há pelo menos 2 anos</strong>, com observação EAR (exerce atividade remunerada);</li>
+        <li><strong>Curso especializado</strong> de motofretista/mototaxista aprovado;</li>
+        <li><strong>Colete com faixas refletivas</strong> e equipamentos exigidos;</li>
+        <li>Moto registrada na <strong>categoria aluguel</strong>, com <strong>inspeção semestral</strong> e autorização do Detran para o motofrete.</li>
+      </ul>
+      <p class="small mute"><strong>A aprovação só acontece após conferência pessoal e documental</strong> — nenhum cadastro é liberado automaticamente. Em modo de teste, não envie documentos reais por esta tela.</p>
     </div>
     <form class="card" id="fMot">
-      <h3>Seu cadastro</h3>
-      <label for="mNome">Seu nome</label><input id="mNome" required autocomplete="given-name" placeholder="Ex.: João Silva">
+      <h3>Seus dados</h3>
+      <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva">
       <div class="row2">
-        <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00"></div>
+        <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
         <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
       </div>
-      <label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH">
-      <label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase">
-      <label for="mFoto">Foto (nome do arquivo enviado)</label><input id="mFoto" placeholder="Ex.: foto-joao.jpg — o envio do arquivo vai para o armazenamento quando o Supabase for conectado">
-      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
-      <p style="margin-top:14px"><button class="btn" style="width:100%">Enviar cadastro</button></p>
+      <div class="row2">
+        <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00"></div>
+        <div><label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH"></div>
+      </div>
+      <div class="row2">
+        <div><label for="mCat">Categoria da CNH</label><select id="mCat" required><option value="">Selecione</option><option value="A">A</option><option value="AB">A e B</option><option value="ACC">ACC (ciclomotor)</option></select></div>
+        <div><label for="mCnhDesde">Categoria A desde</label><input id="mCnhDesde" type="date" required></div>
+      </div>
+      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mEar" required style="width:auto;margin-top:4px"> Minha CNH tem a observação <strong>EAR</strong> (exerce atividade remunerada).</label></p>
+      <h3 style="margin-top:20px">Curso, moto e equipamentos</h3>
+      <div class="row2">
+        <div><label for="mCurso">Curso especializado</label><select id="mCurso" required><option value="">Selecione</option><option value="motofrete">Motofrete concluído</option><option value="mototaxi">Mototáxi concluído</option><option value="ambos">Motofrete e mototáxi</option><option value="nao">Ainda não fiz</option></select></div>
+        <div><label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase"></div>
+      </div>
+      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mAluguel" style="width:auto;margin-top:4px"> A moto está registrada na categoria <strong>aluguel</strong> e com a inspeção semestral em dia.</label></p>
+      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
+      <h3 style="margin-top:20px">Documentos (upload)</h3>
+      <p class="note">Em modo de teste, os arquivos não são enviados de verdade e nenhum dado real deve ser inserido. Quando o Supabase for ligado, os documentos vão para um bucket privado, vistos só na aprovação.</p>
+      <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/*" required>
+      <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/*,application/pdf" required>
+      <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/*,application/pdf">
+      <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá. Entendo que a aprovação depende de conferência pessoal e documental.</label></p>
+      <p style="margin-top:14px"><button class="btn" style="width:100%">Enviar cadastro para conferência</button></p>
     </form>
     <p class="small">Já se cadastrou? <a href="login.html">Entrar no painel</a></p>
   </div>
@@ -57,7 +82,7 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
@@ -65,15 +90,26 @@
 (function () {
   document.getElementById('fMot').addEventListener('submit', function (e) {
     e.preventDefault();
+    var nasc = new Date(document.getElementById('mNasc').value);
+    var idade = Math.floor((Date.now() - nasc.getTime()) / (365.25 * 24 * 3600 * 1000));
+    if (!(idade >= 21)) { MJ.toast('É preciso ter 21 anos completos para motofrete e mototáxi.'); return; }
+    var desde = new Date(document.getElementById('mCnhDesde').value);
+    var anosA = (Date.now() - desde.getTime()) / (365.25 * 24 * 3600 * 1000);
+    if (!(anosA >= 2)) { MJ.toast('É preciso ter CNH categoria A há pelo menos 2 anos.'); return; }
+    if (document.getElementById('mCurso').value === 'nao') { MJ.toast('O curso especializado é obrigatório. Faça o curso e volte para se cadastrar.'); return; }
+    function nomeArquivo(id) { var f = document.getElementById(id).files[0]; return f ? f.name : ''; }
     var drivers = MJ.getDrivers();
     drivers.push({
       id: 'd' + Date.now(), nome: document.getElementById('mNome').value.trim(),
-      cpf: document.getElementById('mCpf').value.trim(), cnh: document.getElementById('mCnh').value.trim(),
+      cpf: '***.***.***-**', cnh: '***********',
       placa: document.getElementById('mPlaca').value.trim().toUpperCase(),
-      foto: document.getElementById('mFoto').value.trim(), status: 'pending', online: false, entregas: 0, avaliacao: null
+      foto: nomeArquivo('mFoto'), cnhArquivo: nomeArquivo('mCnhFile'), cursoArquivo: nomeArquivo('mCursoFile'),
+      categoria: document.getElementById('mCat').value, curso: document.getElementById('mCurso').value,
+      motoAluguel: document.getElementById('mAluguel').checked, colete: document.getElementById('mColete').checked,
+      status: 'pending', online: false, entregas: 0, avaliacao: null
     });
     MJ.saveDrivers(drivers);
-    MJ.toast('Cadastro enviado! Aguardando aprovação do admin.');
+    MJ.toast('Cadastro enviado para conferência pessoal e documental. Aguarde a aprovação.');
     location.href = 'login.html';
   });
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MotoJá — Entrega da loja até você e mototáxi em Entre Rios de Minas</title>
-<meta name="description" content="MotoJá é entrega em Entre Rios de Minas - MG: peça comida, mercado e farmácia das lojas da cidade e receba em casa, ou chame um mototáxi. R$ 10,00 até 2,5 km, Pix ou cartão.">
+<meta name="description" content="MotoJá é entrega em Entre Rios de Minas - MG: o cliente pede pelo WhatsApp da loja, a loja chama a moto e a entrega chega na sua porta — ou chame um mototáxi. R$ 10,00 até 2,5 km + R$ 2,00/km extra, Pix ou cartão.">
 <link rel="icon" href="assets/motoja-app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
       <a href="cadastro-motorista.html">Para motoristas</a>
     </nav>
     <div class="top-actions">
-      <a class="btn-ghost" href="login.html">Entrar</a>
+      <a class="btn-ghost" href="pedir.html">Pedir sem conta</a> <a class="btn-ghost" href="login.html">Entrar</a>
       <a class="btn btn-sm" href="cadastro.html">Criar conta</a>
     </div>
   </div>
@@ -43,7 +43,7 @@
       <div class="hero4-copy">
         <p class="hero4-badge"><span class="dot"></span> Piloto em Entre Rios de Minas</p>
         <h1>Peça da loja.<br>A moto <span class="hl-mark">leva até você.</span></h1>
-        <p class="lead4">Comida, mercado, farmácia e muito mais das lojas da sua cidade, entregues na sua porta. E quando você precisar ir, chama um mototáxi.</p>
+        <p class="lead4">Comida, mercado, farmácia e muito mais: <strong>você pede pelo WhatsApp da loja, a loja chama a moto</strong> e a entrega chega na sua porta. E quando você precisar ir, chama um mototáxi.</p>
         <form class="searchbar" id="buscaForm" role="search">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="search-pin"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
           <label class="sr-only" for="busca">Seu endereço ou nome da loja</label>
@@ -51,8 +51,10 @@
           <button class="btn" type="submit">Buscar lojas</button>
         </form>
         <p class="search-hint">Ex.: “Padaria”, “Mercado Central”, “farmácia” — ou informe seu bairro para ver quem entrega aí.</p>
+        <!-- TROCAR 5500000000000 pelo número oficial do WhatsApp do MotoJá antes de divulgar -->
+        <p class="wa-row"><a class="btn btn-line btn-sm" href="https://wa.me/5500000000000?text=Ol%C3%A1!%20Quero%20uma%20entrega%20no%20MotoJ%C3%A1.%0ALoja%2Forigem%3A%0AEndere%C3%A7o%20de%20retirada%3A%0ACliente%2Fdestino%3A%0AProduto%3A" target="_blank" rel="noopener">Pedir entrega pelo WhatsApp</a> <a class="btn btn-line btn-sm" href="https://wa.me/5500000000000?text=Ol%C3%A1!%20Quero%20chamar%20um%20motot%C3%A1xi%20no%20MotoJ%C3%A1.%0ANome%3A%0ADe%20(endere%C3%A7o)%3A%0APara%20(endere%C3%A7o)%3A" target="_blank" rel="noopener">Pedir mototáxi pelo WhatsApp</a></p>
         <ul class="hero4-proof">
-          <li><strong>R$ 10,00</strong><span>entrega até 2,5 km</span></li>
+          <li><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></li>
           <li><strong>Pix ou cartão</strong><span>sem dinheiro</span></li>
           <li><strong>Da sua cidade</strong><span>lojas e motos daqui</span></li>
         </ul>
@@ -102,7 +104,7 @@
           </g>
         </svg>
         <div class="float-card float-1"><span class="float-ico">✓</span><div><strong>Pedido saiu da loja</strong><span>Acompanhe a moto no mapa</span></div></div>
-        <div class="float-card float-2"><strong>R$ 10,00</strong><span>até 2,5 km · Pix ou cartão</span></div>
+        <div class="float-card float-2"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></div>
       </div>
     </div>
   </section>
@@ -137,46 +139,50 @@
     <div class="wrap">
       <div class="sec-head sec-head-row">
         <div><h2>Lojas em Entre Rios de Minas</h2><p>É assim que as lojas da cidade aparecem para quem pede. <strong>Exemplos de vitrine</strong> — estamos cadastrando os lojistas do piloto.</p></div>
-        <span class="fee-pill">Entrega <strong>R$ 10,00</strong> até 2,5 km</span>
+        <span class="fee-pill">Entrega <strong>R$ 10,00</strong> até 2,5 km · +R$ 2,00/km</span>
       </div>
       <div class="stores" id="stores">
         <article class="store" data-cat="comida" data-name="padaria pao quente comida cafe bolo centro">
           <div class="store-cover cover-food"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥐</span></div>
-          <div class="store-body"><h3>Padaria Pão Quente <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,9</span> · Comida · Centro</p><p class="store-delivery"><span>⏱ 20–35 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Padaria Pão Quente <span class="ex-tag">exemplo</span></h3><p class="store-meta">Comida · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
         <article class="store" data-cat="mercado" data-name="mercado central mercado compras centro">
           <div class="store-cover cover-market"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🛒</span></div>
-          <div class="store-body"><h3>Mercado Central <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,8</span> · Mercado · Centro</p><p class="store-delivery"><span>⏱ 30–45 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Mercado Central <span class="ex-tag">exemplo</span></h3><p class="store-meta">Mercado · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
         <article class="store" data-cat="farmacia" data-name="farmacia vida farmacia remedio centro">
           <div class="store-cover cover-pharm"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">💊</span></div>
-          <div class="store-body"><h3>Farmácia Vida <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 5,0</span> · Farmácia · Centro</p><p class="store-delivery"><span>⏱ 15–30 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Farmácia Vida <span class="ex-tag">exemplo</span></h3><p class="store-meta">Farmácia · Centro · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
         <article class="store" data-cat="comida" data-name="lanchonete sabor da praca comida lanche pizza praca">
           <div class="store-cover cover-food2"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🍔</span></div>
-          <div class="store-body"><h3>Lanchonete Sabor da Praça <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,7</span> · Comida · Praça da Matriz</p><p class="store-delivery"><span>⏱ 25–40 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Lanchonete Sabor da Praça <span class="ex-tag">exemplo</span></h3><p class="store-meta">Comida · Praça da Matriz · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
         <article class="store" data-cat="bebidas" data-name="distribuidora gelada bebidas cerveja refrigerante sao jose">
           <div class="store-cover cover-drink"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥤</span></div>
-          <div class="store-body"><h3>Distribuidora Gelada <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,8</span> · Bebidas · São José</p><p class="store-delivery"><span>⏱ 20–35 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Distribuidora Gelada <span class="ex-tag">exemplo</span></h3><p class="store-meta">Bebidas · São José · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
         <article class="store" data-cat="pet" data-name="pet amigo pet racao bela vista">
           <div class="store-cover cover-pet"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🐾</span></div>
-          <div class="store-body"><h3>Pet Amigo <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,9</span> · Pet · Bela Vista</p><p class="store-delivery"><span>⏱ 30–45 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+          <div class="store-body"><h3>Pet Amigo <span class="ex-tag">exemplo</span></h3><p class="store-meta">Pet · Bela Vista · loja do piloto em cadastro</p><p class="store-delivery"><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></p></div>
         </article>
       </div>
       <p class="stores-empty" id="storesEmpty" hidden>Nenhuma loja de exemplo nessa busca ainda. <a href="cadastro.html">Tem uma loja? Cadastre a sua →</a></p>
-      <p class="note4">Acima de 2,5 km, o valor é confirmado antes de fechar o pedido — o MotoJá nunca inventa esse valor. Pagamento só Pix ou cartão.</p>
+      <p class="note4">Preço da tabela: R$ 10,00 até 2,5 km e mais R$ 2,00 por km extra (ex.: 4 km = R$ 13,00; 5 km = R$ 15,00). Pagamento só Pix ou cartão. As lojas acima são exemplos de vitrine, sem avaliação nem tempo inventados — as lojas reais do piloto estão em cadastro.</p>
     </div>
   </section>
 
-  <section class="section4">
+  <section id="como-funciona" class="section4">
     <div class="wrap">
-      <div class="sec-head"><h2>Como funciona a entrega</h2><p>Do pedido na loja até a sua porta, em 3 passos.</p></div>
+      <div class="sec-head"><h2>Como funciona a entrega</h2><p>No piloto não há cardápio nem carrinho no site: o cliente pede pelo WhatsApp da loja e a loja chama a moto pelo MotoJá.</p></div>
       <div class="steps4">
-        <article class="step4"><span class="step4-n">1</span><h3>Você pede na loja</h3><p>Escolha a loja, monte seu pedido e informe onde entregar. O valor da entrega aparece na hora.</p></article>
-        <article class="step4"><span class="step4-n">2</span><h3>A moto busca</h3><p>Um entregador da cidade aceita, retira na loja e sai para o seu endereço.</p></article>
-        <article class="step4"><span class="step4-n">3</span><h3>Chega na sua porta</h3><p>Você acompanha o andamento e paga com Pix ou cartão. Simples assim.</p></article>
+        <article class="step4"><span class="step4-n">1</span><h3>Você pede pelo WhatsApp da loja</h3><p>Você fala direto com a loja, como já faz hoje, e informa onde entregar.</p></article>
+        <article class="step4"><span class="step4-n">2</span><h3>A loja chama a moto</h3><p>A loja cria a entrega no painel do MotoJá e um entregador aprovado aceita e retira o pedido.</p></article>
+        <article class="step4"><span class="step4-n">3</span><h3>Chega na sua porta</h3><p>Você acompanha o andamento e paga a entrega com Pix ou cartão: R$ 10,00 até 2,5 km, mais R$ 2,00 por km extra.</p></article>
+      </div>
+      <div id="precos" class="card" style="margin-top:20px">
+        <h3>Preços claros, sem surpresa</h3>
+        <p><strong>Entrega e mototáxi:</strong> R$ 10,00 até 2,5 km · acima disso, mais <strong>R$ 2,00 por km extra</strong> — 4 km = R$ 13,00, 5 km = R$ 15,00, 10 km = R$ 25,00. Contraproposta só fora da tabela: acima de 10 km ou carga especial. Pagamento só Pix ou cartão, sem dinheiro. Horários conforme motoristas online no piloto.</p>
       </div>
     </div>
   </section>
@@ -188,7 +194,7 @@
         <h2>Tem uma loja? Entregue com o MotoJá.</h2>
         <p>Você vende, a gente entrega. Sem precisar contratar entregador próprio nem parar o balcão para sair com pedido.</p>
         <ul class="check-list">
-          <li>Entrega a partir de <strong>R$ 10,00 até 2,5 km</strong></li>
+          <li>Entrega <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong></li><li>Seu cliente continua pedindo pelo seu WhatsApp — você só chama a moto</li>
           <li>Painel para criar entregas e acompanhar no mapa</li>
           <li>Histórico e financeiro para fechar o caixa</li>
         </ul>
@@ -197,7 +203,7 @@
       <div class="band-mock" aria-hidden="true">
         <div class="mock-head"><span></span><span></span><span></span><strong>Painel da loja</strong></div>
         <div class="mock-row"><span class="mock-dot on"></span><div><strong>Nova entrega</strong><small>Padaria → Rua São José, 45</small></div><b>R$ 10,00</b></div>
-        <div class="mock-row"><span class="mock-dot"></span><div><strong>A caminho</strong><small>Entregador retirou na loja</small></div><b>12 min</b></div>
+        <div class="mock-row"><span class="mock-dot"></span><div><strong>A caminho</strong><small>Entregador retirou na loja</small></div><b>●</b></div>
         <div class="mock-row"><span class="mock-dot ok"></span><div><strong>Entregue</strong><small>Cliente confirmou o recebimento</small></div><b>✓</b></div>
       </div>
     </div>
@@ -211,8 +217,8 @@
           <h2>Precisa ir pra algum lugar? Chama a moto.</h2>
           <p>O segundo serviço do MotoJá, separado da entrega: você chama, o mototáxi busca você e leva até o destino, com preço claro antes de sair.</p>
           <ul class="check-list check-dark">
-            <li><strong>R$ 10,00 até 2,5 km</strong> — acima disso, valor a confirmar</li>
-            <li>Motoristas cadastrados com CNH, CPF, placa e foto</li>
+            <li><strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong></li>
+            <li>Motoristas aprovados após conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado)</li>
             <li>Pague com Pix ou cartão, sem dinheiro</li>
           </ul>
         </div>
@@ -226,11 +232,11 @@
           <input id="rideKm" inputmode="decimal" placeholder="Ex.: 2,0">
           <div class="quote"><div>Valor da corrida<small id="rideInfo">Informe a distância</small></div><b id="ridePrice">—</b></div>
           <button class="btn btn-dark btn-block" type="submit">Chamar mototáxi</button>
-          <p class="note">No piloto, a chamada é confirmada após o cadastro. <a href="login.html">Já tem conta? Entrar</a></p>
+          <p class="note">Com pressa? <a href="https://wa.me/5500000000000?text=Ol%C3%A1!%20Quero%20chamar%20um%20motot%C3%A1xi%20no%20MotoJ%C3%A1.%0ANome%3A%0ADe%20(endere%C3%A7o)%3A%0APara%20(endere%C3%A7o)%3A" target="_blank" rel="noopener">Pedir pelo WhatsApp</a> (número oficial a trocar antes da divulgação). Ou <a href="login.html">entre na sua conta</a>.</p>
         </form>
       </div>
       <div class="driver-strip">
-        <div><h3>Quer entregar e fazer corridas com o MotoJá?</h3><p>Cadastro simples, só com CNH, CPF, placa e foto. Você fica online quando quiser.</p></div>
+        <div><h3>Quer entregar e fazer corridas com o MotoJá?</h3><p>É preciso ter 21 anos, CNH categoria A há pelo menos 2 anos e curso especializado. A aprovação só acontece após conferência pessoal e documental.</p></div>
         <a class="btn btn-dark" href="cadastro-motorista.html">Cadastrar como motorista</a>
       </div>
     </div>
@@ -246,7 +252,7 @@
     </div>
     <div>
       <h4>Peça pelo MotoJá</h4>
-      <p><a href="#lojas">Lojas que entregam</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a></p>
+      <p><a href="#lojas">Lojas que entregam</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a><br><a href="pedir.html">Pedir sem conta</a><br><a href="ajuda.html">Ajuda / atendimento no Zap</a></p>
     </div>
     <div>
       <h4>Para o seu negócio</h4>
@@ -255,7 +261,7 @@
       <p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p>
     </div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Entrega e mototáxi R$ 10,00 até 2,5 km &middot; Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, com mototáxi ativo no piloto; a autorização municipal do mototáxi está em verificação junto à Prefeitura (sem lei municipal localizada até aqui) &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -301,8 +307,9 @@
   function cotar() {
     var km = parseFloat(String(kmEl.value).trim().replace(',', '.'));
     if (!(km > 0 && km < 500)) { priceEl.textContent = '—'; infoEl.textContent = 'Informe a distância'; return; }
-    if (km <= 2.5) { priceEl.textContent = 'R$ 10,00'; infoEl.textContent = 'Até 2,5 km · Pix ou cartão'; }
-    else { priceEl.textContent = 'A confirmar'; infoEl.textContent = 'Acima de 2,5 km, o valor é confirmado antes da corrida'; }
+    var total = km <= 2.5 ? 10 : 10 + (km - 2.5) * 2;
+    priceEl.textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    infoEl.textContent = km <= 2.5 ? 'Até 2,5 km · Pix ou cartão' : 'R$ 10,00 + R$ 2,00/km acima de 2,5 km · Pix ou cartão';
   }
   kmEl.addEventListener('input', cotar);
   document.getElementById('rideForm').addEventListener('submit', function (e) {

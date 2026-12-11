@@ -27,9 +27,17 @@
 
 <main class="section">
   <div class="wrap app-wrap">
-    <h1>Entrar no painel</h1>
-    <p class="mute">Acesso da empresa e do admin do MotoJá. Se você ainda não tem conta, <a href="cadastro.html">cadastre sua empresa</a>.</p>
-    <form class="card" id="fLogin">
+    <h1>Entrar</h1>
+    <p class="mute">Entre rápido, sem cadastro longo. Cliente com pressa nem precisa de conta: <a href="pedir.html">peça mototáxi ou entrega sem conta</a>.</p>
+    <div class="card">
+      <div class="auth-stack">
+        <button class="btn-auth" type="button" id="btnGoogle"><span class="dot" style="background:#2563EB">G</span> Continuar com Google</button>
+        <button class="btn-auth" type="button" id="btnFacebook"><span class="dot" style="background:#1877F2">f</span> Continuar com o Facebook</button>
+        <button class="btn-auth" type="button" id="btnPhone"><span class="dot" style="background:#128C4B">W</span> Entrar com WhatsApp/telefone</button>
+      </div>
+      <p class="note">Login rápido em configuração: Google, Facebook e código por WhatsApp/telefone ligam pelo Supabase Auth (veja <a href="ajuda.html">como funciona</a>). Em modo de teste, esses botões avisam que ainda não estão ligados — ninguém finge que logou. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois.</p>
+      <div class="auth-sep">ou com e-mail</div>
+    <form id="fLogin">
       <label for="email">E-mail</label>
       <input id="email" type="email" required autocomplete="email" placeholder="voce@empresa.com.br">
       <label for="senha">Senha</label>
@@ -37,6 +45,7 @@
       <p style="margin-top:14px"><button class="btn" style="width:100%">Entrar</button></p>
       <p class="small" style="text-align:center"><a href="recuperar-senha.html">Esqueci minha senha</a></p>
     </form>
+    </div>
     <p class="note">Demonstração (modo de teste): empresa — <strong>loja@demo.com / demo123</strong> &middot; admin — <strong>admin@demo.com / admin123</strong>. Os dados ficam salvos só neste navegador até o Supabase Auth ser ligado.</p>
     <p class="small"><a href="index.html">&larr; Voltar para a página inicial</a></p>
   </div>
@@ -48,11 +57,17 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 <script>
+document.getElementById('btnGoogle').addEventListener('click',function(){ MJ.signInWithOAuth('google'); });
+document.getElementById('btnFacebook').addEventListener('click',function(){ MJ.signInWithOAuth('facebook'); });
+document.getElementById('btnPhone').addEventListener('click',function(){
+  var tel = prompt('Seu WhatsApp/telefone com DDD (ex.: 31990000000):');
+  if (tel) MJ.signInWithOtp('+55' + tel.replace(/\D/g,''));
+});
 (function () {
   var f = document.getElementById('fLogin');
   f.addEventListener('submit', function (e) {
