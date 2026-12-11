@@ -1,17 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="MotoJá">
-  <rect width="1200" height="420" fill="#0F3D33"/>
+  <rect width="1200" height="420" fill="#0B2A4A"/>
+  <!-- Mark: M as a road (yellow on navy), white speed lines, yellow wheel -->
   <g>
-    <path d="M80 320 L170 110 L260 320 L300 320 L390 110 L480 320 L540 320 L450 80 L390 230 L330 80 L240 230 L180 80 L60 320 Z" fill="#FF4F0A"/>
-    <path d="M175 120 L235 300" stroke="#0F3D33" stroke-width="10" stroke-dasharray="22 16" fill="none"/>
-    <path d="M365 120 L425 300" stroke="#0F3D33" stroke-width="10" stroke-dasharray="22 16" fill="none"/>
+    <path d="M80 320 L170 110 L260 320 L300 320 L390 110 L480 320 L540 320 L450 80 L390 230 L330 80 L240 230 L180 80 L60 320 Z" fill="#FFC400"/>
+    <path d="M175 120 L235 300" stroke="#0B2A4A" stroke-width="10" stroke-dasharray="22 16" fill="none"/>
+    <path d="M365 120 L425 300" stroke="#0B2A4A" stroke-width="10" stroke-dasharray="22 16" fill="none"/>
     <g stroke="#FFFFFF" stroke-width="14" stroke-linecap="round">
       <line x1="20" y1="180" x2="150" y2="180"/><line x1="35" y1="215" x2="150" y2="215"/><line x1="50" y1="250" x2="150" y2="250"/><line x1="65" y1="285" x2="150" y2="285"/>
     </g>
-    <circle cx="330" cy="300" r="52" fill="#FF4F0A"/>
+    <circle cx="330" cy="300" r="52" fill="#FFC400"/>
     <circle cx="330" cy="300" r="38" fill="#FFFFFF"/>
-    <circle cx="330" cy="300" r="26" fill="none" stroke="#0F3D33" stroke-width="6"/>
-    <circle cx="330" cy="300" r="8" fill="#FF4F0A"/>
-    <g stroke="#0F3D33" stroke-width="5"><line x1="330" y1="262" x2="330" y2="338"/><line x1="292" y1="300" x2="368" y2="300"/><line x1="303" y1="273" x2="357" y2="327"/><line x1="357" y1="273" x2="303" y2="327"/></g>
+    <circle cx="330" cy="300" r="26" fill="none" stroke="#0B2A4A" stroke-width="6"/>
+    <circle cx="330" cy="300" r="8" fill="#FFC400"/>
+    <g stroke="#0B2A4A" stroke-width="5"><line x1="330" y1="262" x2="330" y2="338"/><line x1="292" y1="300" x2="368" y2="300"/><line x1="303" y1="273" x2="357" y2="327"/><line x1="357" y1="273" x2="303" y2="327"/></g>
   </g>
-  <text x="590" y="300" font-family="Sora, Archivo, Arial, sans-serif" font-size="150" font-weight="800" letter-spacing="-4"><tspan fill="#FFFFFF">Moto</tspan><tspan fill="#FF4F0A">Já</tspan></text>
+  <!-- Wordmark on navy: "Moto" white, "Já" yellow -->
+  <text x="590" y="300" font-family="Sora, Archivo, Arial, sans-serif" font-size="150" font-weight="800" letter-spacing="-4"><tspan fill="#FFFFFF">Moto</tspan><tspan fill="#FFC400">Já</tspan></text>
 </svg>
