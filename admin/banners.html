@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=14">
+<link rel="stylesheet" href="../styles.css?v=15">
 <script src="../config.js"></script>
-<script src="../banners.js?v=14"></script>
+<script src="../banners.js?v=15"></script>
 </head>
 <body>
 <div class="shell">
@@ -90,7 +90,7 @@
             return '<option value="' + t + '"' + (b.theme === t ? ' selected' : '') + '>' + t[0].toUpperCase() + t.slice(1) + '</option>';
           }).join('') + '</select></div>'
         + '<div>' + field(i, 'order', 'Ordem (1 aparece primeiro)', b.order, 'type="number" min="1" max="9" step="1"') + '</div></div>'
-        + '<div class="banner-img-field"><label for="b' + i + '-image">Imagem do banner (URL ou caminho, ex.: assets/banners/banner-1-empresa.svg)</label>'
+        + '<div class="banner-img-field"><label for="b' + i + '-image">Imagem do banner (URL ou caminho, ex.: assets/banners/banner-1-empresa-v15.svg)</label>'
         + '<input id="b' + i + '-image" data-i="' + i + '" data-field="image" value="' + MJ.esc(b.image || '') + '" placeholder="https://… ou assets/banners/…">'
         + (b.image ? '<img src="' + MJ.esc(imgSrc(b.image)) + '" alt="Imagem atual do banner ' + (i + 1) + '">' : '<p class="mute small">Sem imagem: vale a cor de fundo.</p>')
         + '<div class="banner-img-actions"><label class="btn btn-line btn-sm" for="b' + i + '-upload">Enviar imagem do aparelho</label>'
