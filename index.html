@@ -23,9 +23,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 <script src="config.js"></script>
-<script src="banners.js?v=11"></script>
+<script src="banners.js?v=12"></script>
 </head>
 <body class="home">
 
@@ -443,7 +443,7 @@
     track.innerHTML = banners.map(function (b, i) {
       var dark = b.theme === 'azul';
       var img = b.image ? ' has-image' : '';
-      var bg = b.image ? ' style="background-image:linear-gradient(90deg,rgba(11,42,74,.82),rgba(11,42,74,.35) 55%,rgba(11,42,74,.08)),url(' + esc(b.image) + ');background-size:cover;background-position:center right;background-repeat:no-repeat"' : '';
+      var bg = b.image ? ' style="background-image:linear-gradient(90deg,rgba(11,42,74,.55),rgba(11,42,74,.18) 52%,rgba(11,42,74,0) 68%),url(' + esc(b.image) + ');background-size:cover;background-position:center right;background-repeat:no-repeat"' : '';
       return '<article class="banner-slide theme-' + esc(b.theme) + img + (i === 0 ? ' is-on' : '') + '" role="group" aria-roledescription="banner" aria-label="' + (i + 1) + ' de ' + banners.length + ': ' + esc(b.audience) + '"' + (i === 0 ? '' : ' hidden') + bg + '>'
         + '<p class="banner-eyebrow">' + esc(b.eyebrow) + '</p>'
         + '<h2>' + esc(b.title) + '</h2><p>' + esc(b.subtitle) + '</p>'

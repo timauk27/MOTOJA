@@ -383,7 +383,8 @@ body.home{background:#fff}
 /* ===== v10: banners com imagem de impacto + seção social ===== */
 .banner-slide.has-image{background-size:cover!important;background-position:center right!important;background-repeat:no-repeat!important;background-color:#0B2A4A;color:#fff;position:relative}
 .banner-slide.has-image.theme-azul,.banner-slide.has-image.theme-amarelo,.banner-slide.has-image.theme-branco{color:#fff;border:0}
-.banner-slide.has-image p{color:#fff}
+.banner-slide.has-image h2{color:#fff;max-width:min(640px,54%)}
+.banner-slide.has-image p{color:#fff;max-width:min(600px,52%);font-weight:500}
 .banner-slide.has-image .banner-eyebrow{color:#FFC400}
 .banner-slide.has-image h2,.banner-slide.has-image p{text-shadow:0 2px 14px rgba(11,42,74,.55)}
 .banner-slide.has-image .btn{box-shadow:0 10px 26px rgba(11,42,74,.35)}
