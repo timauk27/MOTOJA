@@ -3,97 +3,236 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MotoJá — Mototáxi e entregas em Entre Rios de Minas</title>
-<meta name="description" content="MotoJá: mototáxi e entregas em Entre Rios de Minas - MG. Sua loja entrega mais rápido, por R$ 10,00 até 2,5 km. Pagamento só Pix ou cartão.">
+<title>MotoJá — Entrega da loja até você e mototáxi em Entre Rios de Minas</title>
+<meta name="description" content="MotoJá é entrega em Entre Rios de Minas - MG: peça comida, mercado e farmácia das lojas da cidade e receba em casa, ou chame um mototáxi. R$ 10,00 até 2,5 km, Pix ou cartão.">
 <link rel="icon" href="assets/motoja-app-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
-<body>
-<header class="top">
-  <div class="top-in">
+<body class="home">
+
+<header class="top home-top">
+  <div class="top-in home-top-in">
     <a class="brand" href="index.html" aria-label="MotoJá — início">
-      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#0B2A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="#FFC400" stroke="#0B2A4A" stroke-width="2.5"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
-      <span class="brand-city">Entre Rios de Minas</span>
     </a>
-    <nav class="nav" aria-label="Navegação principal">
-      <a href="#como-funciona">Como funciona</a>
-      <a href="#precos">Preços</a>
-      <a href="cadastro.html">Para empresas</a>
+    <span class="loc-pill" title="Cidade do piloto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
+      Entre Rios de Minas&nbsp;<strong>MG</strong>
+    </span>
+    <nav class="nav home-nav" aria-label="Navegação principal">
+      <a href="#lojas">Entregas</a>
+      <a href="#mototaxi">Mototáxi</a>
+      <a href="cadastro.html">Para lojistas</a>
       <a href="cadastro-motorista.html">Para motoristas</a>
     </nav>
-    <a class="btn btn-sm" href="login.html">Entrar</a>
+    <div class="top-actions">
+      <a class="btn-ghost" href="login.html">Entrar</a>
+      <a class="btn btn-sm" href="cadastro.html">Criar conta</a>
+    </div>
   </div>
 </header>
 
 <main>
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div>
-        <p class="eyebrow">Mototáxi + entregas &middot; Entre Rios de Minas - MG</p>
-        <h1>Chega <span class="hl">já.</span></h1>
-        <p class="lead">Sua loja entrega mais rápido na cidade — comida, mercado, farmácia e outros — e o cliente também chama uma moto quando precisa. Preço fixo, acompanhamento do pedido e pagamento só com Pix ou cartão.</p>
-        <div class="cta-row">
-          <a class="btn" href="cadastro.html">Cadastrar Empresa</a>
-          <a class="btn btn-dark" href="cadastro-motorista.html">Baixar App do Entregador</a>
+  <section class="hero4">
+    <div class="wrap hero4-grid">
+      <div class="hero4-copy">
+        <p class="hero4-badge"><span class="dot"></span> Piloto em Entre Rios de Minas</p>
+        <h1>Peça da loja.<br>A moto <span class="hl-mark">leva até você.</span></h1>
+        <p class="lead4">Comida, mercado, farmácia e muito mais das lojas da sua cidade, entregues na sua porta. E quando você precisar ir, chama um mototáxi.</p>
+        <form class="searchbar" id="buscaForm" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="search-pin"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
+          <label class="sr-only" for="busca">Seu endereço ou nome da loja</label>
+          <input id="busca" type="search" placeholder="Seu endereço ou o nome da loja…" autocomplete="off">
+          <button class="btn" type="submit">Buscar lojas</button>
+        </form>
+        <p class="search-hint">Ex.: “Padaria”, “Mercado Central”, “farmácia” — ou informe seu bairro para ver quem entrega aí.</p>
+        <ul class="hero4-proof">
+          <li><strong>R$ 10,00</strong><span>entrega até 2,5 km</span></li>
+          <li><strong>Pix ou cartão</strong><span>sem dinheiro</span></li>
+          <li><strong>Da sua cidade</strong><span>lojas e motos daqui</span></li>
+        </ul>
+      </div>
+      <div class="hero4-art" aria-hidden="true">
+        <svg viewBox="0 0 560 430" role="img" aria-label="Ilustração de entrega de moto da loja até a casa do cliente">
+          <rect x="8" y="8" width="544" height="414" rx="32" fill="#EAF1FA"/>
+          <circle cx="472" cy="74" r="34" fill="#FFC400"/>
+          <circle cx="472" cy="74" r="52" fill="#FFC400" opacity=".22"/>
+          <rect x="42" y="150" width="72" height="168" rx="8" fill="#C9D9EE"/>
+          <rect x="126" y="108" width="84" height="210" rx="8" fill="#0B2A4A"/>
+          <rect x="386" y="132" width="76" height="186" rx="8" fill="#C9D9EE"/>
+          <g fill="#FFC400"><rect x="142" y="130" width="16" height="16" rx="3"/><rect x="172" y="130" width="16" height="16" rx="3"/><rect x="142" y="162" width="16" height="16" rx="3"/><rect x="172" y="194" width="16" height="16" rx="3"/><rect x="142" y="226" width="16" height="16" rx="3"/></g>
+          <g fill="#fff" opacity=".85"><rect x="58" y="172" width="14" height="14" rx="3"/><rect x="84" y="204" width="14" height="14" rx="3"/><rect x="402" y="156" width="14" height="14" rx="3"/><rect x="428" y="188" width="14" height="14" rx="3"/></g>
+          <g>
+            <rect x="56" y="252" width="118" height="74" rx="10" fill="#fff"/>
+            <path d="M48 252h134l-12-30H60Z" fill="#FFC400"/>
+            <rect x="76" y="276" width="34" height="50" rx="4" fill="#0B2A4A"/>
+            <rect x="122" y="276" width="36" height="28" rx="4" fill="#DCE9F8"/>
+            <text x="115" y="244" text-anchor="middle" font-family="Sora,sans-serif" font-size="13" font-weight="800" fill="#0B2A4A">LOJA</text>
+          </g>
+          <g>
+            <path d="M414 326v-52l52-38 52 38v52Z" fill="#fff"/>
+            <path d="M404 278l62-46 62 46-12 12-50-37-50 37Z" fill="#0B2A4A"/>
+            <rect x="450" y="284" width="32" height="42" rx="5" fill="#FFC400"/>
+            <circle cx="474" cy="306" r="3" fill="#0B2A4A"/>
+          </g>
+          <path d="M174 300 C 250 238, 330 356, 414 300" fill="none" stroke="#1B4F9C" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+          <circle cx="174" cy="300" r="8" fill="#1B4F9C"/><circle cx="174" cy="300" r="3.5" fill="#fff"/>
+          <path d="M8 348h544v74H8Z" fill="#0B2A4A"/>
+          <g stroke="#FFC400" stroke-width="6" stroke-linecap="round"><path d="M36 386h52M126 386h52M216 386h52M306 386h52M396 386h52M486 386h40"/></g>
+          <g transform="translate(218 238)">
+            <rect x="-6" y="6" width="62" height="58" rx="12" fill="#FFC400"/>
+            <path d="M8 50 L20 22 L32 50 L36 50 L46 24" fill="none" stroke="#0B2A4A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="54" r="5" fill="#0B2A4A"/>
+            <circle cx="92" cy="16" r="17" fill="#F2C49B"/>
+            <path d="M74 14a18 18 0 0 1 36 0l2 8H72Z" fill="#0B2A4A"/>
+            <rect x="98" y="10" width="18" height="7" rx="3.5" fill="#FFC400"/>
+            <path d="M84 32c16 4 24 16 28 34l-26 8c-8-14-10-28-2-42Z" fill="#1B4F9C"/>
+            <path d="M98 48l34 18" stroke="#1B4F9C" stroke-width="13" stroke-linecap="round"/>
+            <path d="M84 72l-18 40M96 74l30 30" stroke="#0B2A4A" stroke-width="14" stroke-linecap="round" fill="none"/>
+            <path d="M48 96h62l22-26h26" fill="none" stroke="#0B2A4A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M132 70l18 34" stroke="#0B2A4A" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="42" cy="112" r="24" fill="none" stroke="#0B2A4A" stroke-width="10"/>
+            <circle cx="154" cy="112" r="24" fill="none" stroke="#0B2A4A" stroke-width="10"/>
+            <circle cx="42" cy="112" r="6" fill="#FFC400"/><circle cx="154" cy="112" r="6" fill="#FFC400"/>
+          </g>
+        </svg>
+        <div class="float-card float-1"><span class="float-ico">✓</span><div><strong>Pedido saiu da loja</strong><span>Acompanhe a moto no mapa</span></div></div>
+        <div class="float-card float-2"><strong>R$ 10,00</strong><span>até 2,5 km · Pix ou cartão</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap paths" aria-label="O que você precisa hoje">
+    <a class="path-card path-delivery" href="#lojas">
+      <span class="path-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span class="path-txt"><strong>Pedir entrega</strong><span>Da loja até você: comida, mercado, farmácia e mais, sem sair de casa.</span><em>Ver lojas que entregam →</em></span>
+    </a>
+    <a class="path-card path-ride" href="#mototaxi">
+      <span class="path-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="17" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 17 10 9h4l4.5 8M10 9 8.6 5.5H6M14 9l-1.6-3.5H10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="path-txt"><strong>Chamar mototáxi</strong><span>Você precisa ir: a moto busca você e leva até o seu destino.</span><em>Chamar uma moto →</em></span>
+    </a>
+  </section>
+
+  <section class="section4">
+    <div class="wrap">
+      <div class="sec-head"><h2>O que você quer pedir hoje?</h2><p>Toque numa categoria para filtrar as lojas.</p></div>
+      <div class="cats" id="cats" role="group" aria-label="Categorias de entrega">
+        <button class="cat is-on" data-cat="todas" aria-pressed="true"><span class="cat-ico c-all"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Tudo</button>
+        <button class="cat" data-cat="comida" aria-pressed="false"><span class="cat-ico c-food"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 16 0Z"/><path d="M3 14h18M5 18h14" stroke-linecap="round"/></svg></span>Comida</button>
+        <button class="cat" data-cat="mercado" aria-pressed="false"><span class="cat-ico c-market"><svg viewBox="0 0 24 24"><path d="M4 5h2l2.2 11h9.6L20 8H7"/><circle cx="10" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg></span>Mercado</button>
+        <button class="cat" data-cat="farmacia" aria-pressed="false"><span class="cat-ico c-pharm"><svg viewBox="0 0 24 24"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6Z"/></svg></span>Farmácia</button>
+        <button class="cat" data-cat="bebidas" aria-pressed="false"><span class="cat-ico c-drink"><svg viewBox="0 0 24 24"><path d="M10 3h4M11 3v5l-2 3v9a1.5 1.5 0 0 0 1.5 1.5h3A1.5 1.5 0 0 0 15 20v-9l-2-3V3"/><path d="M9 15h6"/></svg></span>Bebidas</button>
+        <button class="cat" data-cat="pet" aria-pressed="false"><span class="cat-ico c-pet"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2"/><circle cx="12" cy="5.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M12 11c3.4 0 6 2.4 6 5 0 1.8-1.5 3-3.4 3-1 0-1.7-.4-2.6-.4s-1.6.4-2.6.4C7.5 19 6 17.8 6 16c0-2.6 2.6-5 6-5Z"/></svg></span>Pet</button>
+        <button class="cat" data-cat="outros" aria-pressed="false"><span class="cat-ico c-other"><svg viewBox="0 0 24 24"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5Z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/></svg></span>Outros</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lojas" class="section4 lojas-sec">
+    <div class="wrap">
+      <div class="sec-head sec-head-row">
+        <div><h2>Lojas em Entre Rios de Minas</h2><p>É assim que as lojas da cidade aparecem para quem pede. <strong>Exemplos de vitrine</strong> — estamos cadastrando os lojistas do piloto.</p></div>
+        <span class="fee-pill">Entrega <strong>R$ 10,00</strong> até 2,5 km</span>
+      </div>
+      <div class="stores" id="stores">
+        <article class="store" data-cat="comida" data-name="padaria pao quente comida cafe bolo centro">
+          <div class="store-cover cover-food"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥐</span></div>
+          <div class="store-body"><h3>Padaria Pão Quente <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,9</span> · Comida · Centro</p><p class="store-delivery"><span>⏱ 20–35 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+        <article class="store" data-cat="mercado" data-name="mercado central mercado compras centro">
+          <div class="store-cover cover-market"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🛒</span></div>
+          <div class="store-body"><h3>Mercado Central <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,8</span> · Mercado · Centro</p><p class="store-delivery"><span>⏱ 30–45 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+        <article class="store" data-cat="farmacia" data-name="farmacia vida farmacia remedio centro">
+          <div class="store-cover cover-pharm"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">💊</span></div>
+          <div class="store-body"><h3>Farmácia Vida <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 5,0</span> · Farmácia · Centro</p><p class="store-delivery"><span>⏱ 15–30 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+        <article class="store" data-cat="comida" data-name="lanchonete sabor da praca comida lanche pizza praca">
+          <div class="store-cover cover-food2"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🍔</span></div>
+          <div class="store-body"><h3>Lanchonete Sabor da Praça <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,7</span> · Comida · Praça da Matriz</p><p class="store-delivery"><span>⏱ 25–40 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+        <article class="store" data-cat="bebidas" data-name="distribuidora gelada bebidas cerveja refrigerante sao jose">
+          <div class="store-cover cover-drink"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🥤</span></div>
+          <div class="store-body"><h3>Distribuidora Gelada <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,8</span> · Bebidas · São José</p><p class="store-delivery"><span>⏱ 20–35 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+        <article class="store" data-cat="pet" data-name="pet amigo pet racao bela vista">
+          <div class="store-cover cover-pet"><span class="store-badge">Entrega MotoJá</span><span class="store-emoji-ico" aria-hidden="true">🐾</span></div>
+          <div class="store-body"><h3>Pet Amigo <span class="ex-tag">exemplo</span></h3><p class="store-meta"><span class="star">★ 4,9</span> · Pet · Bela Vista</p><p class="store-delivery"><span>⏱ 30–45 min</span><strong>R$ 10,00</strong><span>até 2,5 km</span></p></div>
+        </article>
+      </div>
+      <p class="stores-empty" id="storesEmpty" hidden>Nenhuma loja de exemplo nessa busca ainda. <a href="cadastro.html">Tem uma loja? Cadastre a sua →</a></p>
+      <p class="note4">Acima de 2,5 km, o valor é confirmado antes de fechar o pedido — o MotoJá nunca inventa esse valor. Pagamento só Pix ou cartão.</p>
+    </div>
+  </section>
+
+  <section class="section4">
+    <div class="wrap">
+      <div class="sec-head"><h2>Como funciona a entrega</h2><p>Do pedido na loja até a sua porta, em 3 passos.</p></div>
+      <div class="steps4">
+        <article class="step4"><span class="step4-n">1</span><h3>Você pede na loja</h3><p>Escolha a loja, monte seu pedido e informe onde entregar. O valor da entrega aparece na hora.</p></article>
+        <article class="step4"><span class="step4-n">2</span><h3>A moto busca</h3><p>Um entregador da cidade aceita, retira na loja e sai para o seu endereço.</p></article>
+        <article class="step4"><span class="step4-n">3</span><h3>Chega na sua porta</h3><p>Você acompanha o andamento e paga com Pix ou cartão. Simples assim.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="band band-lojista">
+      <div class="band-copy">
+        <p class="band-eyebrow">Para lojistas</p>
+        <h2>Tem uma loja? Entregue com o MotoJá.</h2>
+        <p>Você vende, a gente entrega. Sem precisar contratar entregador próprio nem parar o balcão para sair com pedido.</p>
+        <ul class="check-list">
+          <li>Entrega a partir de <strong>R$ 10,00 até 2,5 km</strong></li>
+          <li>Painel para criar entregas e acompanhar no mapa</li>
+          <li>Histórico e financeiro para fechar o caixa</li>
+        </ul>
+        <a class="btn" href="cadastro.html">Cadastrar minha loja</a>
+      </div>
+      <div class="band-mock" aria-hidden="true">
+        <div class="mock-head"><span></span><span></span><span></span><strong>Painel da loja</strong></div>
+        <div class="mock-row"><span class="mock-dot on"></span><div><strong>Nova entrega</strong><small>Padaria → Rua São José, 45</small></div><b>R$ 10,00</b></div>
+        <div class="mock-row"><span class="mock-dot"></span><div><strong>A caminho</strong><small>Entregador retirou na loja</small></div><b>12 min</b></div>
+        <div class="mock-row"><span class="mock-dot ok"></span><div><strong>Entregue</strong><small>Cliente confirmou o recebimento</small></div><b>✓</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="mototaxi" class="section4">
+    <div class="wrap">
+      <div class="band band-ride">
+        <div class="band-copy">
+          <p class="band-eyebrow band-eyebrow-dark">Mototáxi</p>
+          <h2>Precisa ir pra algum lugar? Chama a moto.</h2>
+          <p>O segundo serviço do MotoJá, separado da entrega: você chama, o mototáxi busca você e leva até o destino, com preço claro antes de sair.</p>
+          <ul class="check-list check-dark">
+            <li><strong>R$ 10,00 até 2,5 km</strong> — acima disso, valor a confirmar</li>
+            <li>Motoristas cadastrados com CNH, CPF, placa e foto</li>
+            <li>Pague com Pix ou cartão, sem dinheiro</li>
+          </ul>
         </div>
-        <p class="price-chip">A partir de <strong>R$ 10,00</strong> até 2,5 km &middot; Pix ou cartão, sem dinheiro</p>
-        <p style="margin-top:14px"><span class="pill">Piloto em Entre Rios de Minas</span></p>
+        <form class="ride-quote" id="rideForm">
+          <h3>Quanto fica a corrida?</h3>
+          <label for="rideFrom">Onde você está</label>
+          <input id="rideFrom" placeholder="Rua, número ou ponto de referência" autocomplete="off">
+          <label for="rideTo">Para onde vai</label>
+          <input id="rideTo" placeholder="Destino" autocomplete="off">
+          <label for="rideKm">Distância aproximada (km)</label>
+          <input id="rideKm" inputmode="decimal" placeholder="Ex.: 2,0">
+          <div class="quote"><div>Valor da corrida<small id="rideInfo">Informe a distância</small></div><b id="ridePrice">—</b></div>
+          <button class="btn btn-dark btn-block" type="submit">Chamar mototáxi</button>
+          <p class="note">No piloto, a chamada é confirmada após o cadastro. <a href="login.html">Já tem conta? Entrar</a></p>
+        </form>
       </div>
-      <div class="hero-card">
-        <img src="assets/motoja-logo-principal.svg" alt="Logo MotoJá" class="hero-logo">
-        <p style="font-size:18px;font-weight:700;color:var(--navy);margin:0">Entrega ou corrida até 2,5 km</p>
-        <p style="font-family:Sora,sans-serif;font-size:38px;font-weight:800;color:var(--navy);margin:4px 0">R$ 10,00</p>
-        <p class="small mute">Acima de 2,5 km: valor a confirmar antes de você fechar o pedido. O MotoJá nunca inventa esse valor.</p>
-        <p class="small mute">Pagamento: Pix ou cartão. Sem dinheiro.</p>
+      <div class="driver-strip">
+        <div><h3>Quer entregar e fazer corridas com o MotoJá?</h3><p>Cadastro simples, só com CNH, CPF, placa e foto. Você fica online quando quiser.</p></div>
+        <a class="btn btn-dark" href="cadastro-motorista.html">Cadastrar como motorista</a>
       </div>
-    </div>
-  </section>
-
-  <section id="como-funciona" class="section">
-    <div class="wrap">
-      <h2>Como funciona para a sua empresa</h2>
-      <p class="mute">Simples, sem complicação — do cadastro à entrega na porta do cliente.</p>
-      <div class="grid3">
-        <article class="card"><span class="step-n">1</span><h3>Cadastre sua empresa</h3><p>Informe CNPJ, endereço e contato. A gente ativa sua loja e você já pode criar entregas no painel.</p></article>
-        <article class="card"><span class="step-n">2</span><h3>Crie a entrega</h3><p>No painel, informe onde buscar e onde entregar. O valor aparece na hora: R$ 10,00 até 2,5 km.</p></article>
-        <article class="card"><span class="step-n">3</span><h3>Acompanhe e receba</h3><p>Um motorista aceita, você acompanha no mapa e paga com Pix. Entrega feita, cliente avisado.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section-alt">
-    <div class="wrap">
-      <h2>Por que as lojas de Entre Rios escolhem o MotoJá</h2>
-      <div class="grid3">
-        <article class="card"><h3>Entrega rápida de verdade</h3><p>Motoristas da própria cidade, online quando você precisa. Sem depender de aplicativo de fora.</p></article>
-        <article class="card"><h3>Preço fixo e claro</h3><p>R$ 10,00 até 2,5 km, para entrega ou corrida. Sem taxa escondida e sem surpresa no fim do mês.</p></article>
-        <article class="card"><h3>Você acompanha tudo</h3><p>Status do pedido, motorista e pagamento no painel da empresa — e o histórico completo para fechar o caixa.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section id="precos" class="section">
-    <div class="wrap">
-      <h2>Preços claros, sem surpresa</h2>
-      <div class="grid3">
-        <article class="card"><h3>Até 2,5 km</h3><p class="big-price">R$ 10,00</p><p class="mute">Corrida de mototáxi ou entrega, no mesmo valor.</p></article>
-        <article class="card"><h3>Acima de 2,5 km</h3><p class="big-price">A confirmar</p><p class="mute">O valor por km extra ainda está em aberto. Quando a distância passa de 2,5 km, o pedido fica como <strong>valor a confirmar</strong>.</p></article>
-        <article class="card"><h3>Pagamento</h3><p class="big-price">Pix ou cartão</p><p class="mute">Sem dinheiro. O valor final sempre aparece antes de você confirmar o pedido.</p></article>
-      </div>
-      <div class="cta-row"><a class="btn" href="cadastro.html">Cadastrar Empresa</a></div>
-    </div>
-  </section>
-
-  <section class="section section-alt">
-    <div class="wrap">
-      <h2>É motorista? Ganhe por corrida em Entre Rios</h2>
-      <p class="mute">Cadastro simples, só com CNH, CPF, placa e foto. Você fica online quando quiser e recebe os pedidos abertos perto de você.</p>
-      <div class="cta-row"><a class="btn btn-dark" href="cadastro-motorista.html">Baixar App do Entregador</a></div>
     </div>
   </section>
 </main>
@@ -102,21 +241,76 @@
   <div class="wrap foot-grid">
     <div>
       <img src="assets/motoja-logo-escuro.svg" alt="MotoJá" class="foot-logo">
-      <p class="small">Mototáxi e entregas em Entre Rios de Minas - MG.</p>
+      <p class="small">Entrega da loja até você — e mototáxi quando você precisa ir. Entre Rios de Minas - MG.</p>
       <p class="small mute">Chega já.</p>
     </div>
     <div>
-      <h4>Empresa</h4>
-      <p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a><br><a href="cadastro-motorista.html">Sou motorista</a></p>
+      <h4>Peça pelo MotoJá</h4>
+      <p><a href="#lojas">Lojas que entregam</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a></p>
     </div>
     <div>
+      <h4>Para o seu negócio</h4>
+      <p><a href="cadastro.html">Cadastrar minha loja</a><br><a href="cadastro-motorista.html">Sou motorista</a></p>
       <h4>Legal</h4>
       <p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p>
     </div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Pagamento: Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Entrega e mototáxi R$ 10,00 até 2,5 km &middot; Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
 </footer>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+  var busca = document.getElementById('busca');
+  var stores = Array.prototype.slice.call(document.querySelectorAll('.store'));
+  var empty = document.getElementById('storesEmpty');
+  var catAtual = 'todas';
+  function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function filtrar() {
+    var q = norm(busca.value.trim());
+    var visiveis = 0;
+    stores.forEach(function (card) {
+      var okCat = catAtual === 'todas' || card.getAttribute('data-cat') === catAtual;
+      var okBusca = !q || norm(card.getAttribute('data-name')).indexOf(q) !== -1;
+      var show = okCat && okBusca;
+      card.hidden = !show;
+      if (show) visiveis++;
+    });
+    empty.hidden = visiveis !== 0;
+  }
+  document.getElementById('buscaForm').addEventListener('submit', function (e) {
+    e.preventDefault(); filtrar();
+    document.getElementById('lojas').scrollIntoView({ behavior: 'smooth' });
+  });
+  busca.addEventListener('input', filtrar);
+  document.getElementById('cats').addEventListener('click', function (e) {
+    var btn = e.target.closest('.cat'); if (!btn) return;
+    catAtual = btn.getAttribute('data-cat');
+    Array.prototype.forEach.call(this.children, function (b) {
+      var on = b === btn;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    filtrar();
+  });
+  var kmEl = document.getElementById('rideKm');
+  var priceEl = document.getElementById('ridePrice');
+  var infoEl = document.getElementById('rideInfo');
+  function cotar() {
+    var km = parseFloat(String(kmEl.value).trim().replace(',', '.'));
+    if (!(km > 0 && km < 500)) { priceEl.textContent = '—'; infoEl.textContent = 'Informe a distância'; return; }
+    if (km <= 2.5) { priceEl.textContent = 'R$ 10,00'; infoEl.textContent = 'Até 2,5 km · Pix ou cartão'; }
+    else { priceEl.textContent = 'A confirmar'; infoEl.textContent = 'Acima de 2,5 km, o valor é confirmado antes da corrida'; }
+  }
+  kmEl.addEventListener('input', cotar);
+  document.getElementById('rideForm').addEventListener('submit', function (e) {
+    e.preventDefault(); cotar();
+    if (window.MJ && MJ.toast) MJ.toast('Piloto em Entre Rios: faça seu cadastro para chamar o mototáxi.');
+    setTimeout(function () { window.location.href = 'login.html'; }, 900);
+  });
+})();
+</script>
 </body>
 </html>
