@@ -239,7 +239,7 @@
   /* ---------- Início ---------- */
   var supConfigured = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   var banner = $('#testBanner');
-  if (supConfigured) { banner.textContent = 'Supabase configurado em config.js — a integração com as tabelas do schema.sql está documentada no README.md.'; }
+  if (supConfigured) { banner.textContent = 'Conectado — seus pedidos já vão para o MotoJá.'; }
   fillTar(); setTab('entrega'); render();
   setInterval(function () { if (document.visibilityState === 'visible') render(); }, 60000);
 })();

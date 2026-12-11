@@ -46,7 +46,11 @@ img{max-width:100%;height:auto}
 .btn-line{background:transparent;color:var(--green);border:1.5px solid var(--line)}
 .btn-sm{min-height:42px;padding:8px 16px;font-size:15px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
+/* Link discreto abaixo do CTA principal — não compete com ele */
+.link-quiet{margin:6px 0;font-size:14px}
+.link-quiet a{color:rgba(255,255,255,.85);text-decoration:underline;text-underline-offset:3px}
+.link-quiet a:hover{color:#fff}
 
 /* Hero */
 .hero{background:var(--green);color:#fff;padding:64px 0 72px}
@@ -55,9 +59,10 @@ img{max-width:100%;height:auto}
 .hero .lead{color:rgba(255,255,255,.88);font-size:18px;max-width:560px}
 .eyebrow{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:#fff;opacity:.85}
 .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:start}
-.price-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 14px;display:inline-block}
+.price-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 14px;display:inline-block;margin-top:10px}
 .price-chip strong{color:#fff}
-.banner{margin-top:16px;font-size:14px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff}
+/* Selo do piloto — texto simples, sem linguagem técnica */
+.banner{display:inline-block;margin-top:14px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff}
 .hero-card{background:var(--surface);color:var(--ink);border-radius:20px;padding:22px}
 .hero-logo{display:block;width:100%;max-width:340px;margin:0 auto 12px}
 .hero-quote{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}

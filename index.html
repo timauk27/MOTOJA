@@ -24,10 +24,8 @@
       <a href="#como-funciona">Como funciona</a>
       <a href="#precos">Preços</a>
       <a href="#lojas">Lojas</a>
-      <a href="#motorista">Motorista</a>
-      <a href="#suporte">Suporte</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="#pedir">Chamar agora</a>
+    <a class="btn btn-primary btn-sm" href="#pedir">Pedir agora</a>
   </div>
 </header>
 
@@ -36,28 +34,24 @@
   <section id="inicio" class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow">Mototáxi + entregas &middot; Entre Rios de Minas - MG</p>
+        <p class="eyebrow">Piloto em Entre Rios de Minas - MG</p>
         <h1>Chega <span class="hl">já.</span></h1>
-        <p class="lead">Moto rápida pra levar você ou a sua encomenda — comida, mercado, farmácia e outros. Peça em segundos, acompanhe no app e pague só com Pix ou cartão.</p>
+        <p class="lead">Moto rápida pra levar você ou a sua encomenda. Peça em segundos.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#pedir">Quero chamar</a>
-          <a class="btn btn-dark" href="#motorista">Sou motorista</a>
+          <a class="btn btn-primary" href="#pedir">Pedir agora</a>
         </div>
-        <p class="price-chip">A partir de <strong>R$ 10,00</strong> até 2,5 km &middot; Pix ou cartão, sem dinheiro</p>
-        <div class="banner" id="testBanner" role="status">Modo de teste: os pedidos ficam salvos só neste navegador. Conecte o Supabase em <code>config.js</code> para ir ao ar de verdade.</div>
+        <p class="link-quiet"><a href="#pedir">Entrega ou corrida — você escolhe na próxima tela.</a></p>
+        <p class="price-chip">R$ 10,00 até 2,5 km &middot; Acima disso, a confirmar &middot; Pix ou cartão</p>
+        <div class="banner" id="testBanner" role="status">Piloto em Entre Rios de Minas — pedidos de teste por enquanto.</div>
+        <p class="link-quiet"><a href="#motorista">Sou motorista? Cadastre-se aqui.</a></p>
       </div>
       <div class="hero-card">
         <img src="assets/motoja-logo-principal.svg" alt="Logo MotoJá" class="hero-logo">
         <div class="hero-quote">
           <div><span class="q-label">Entrega ou corrida até 2,5 km</span><strong class="q-price">R$ 10,00</strong></div>
-          <p class="small mute">R$ 7,80 para o motorista &middot; R$ 2,20 para a empresa</p>
-          <p class="small mute">Acima de 2,5 km: valor por km a confirmar pelo admin.</p>
+          <p class="small mute">Acima de 2,5 km: a confirmar.</p>
+          <p class="small mute">Pix ou cartão. Sem dinheiro.</p>
         </div>
-        <ul class="hero-list">
-          <li>Entrega de lojas, mercado e farmácia</li>
-          <li>Corrida de mototáxi, 24h conforme motoristas online</li>
-          <li>Motoristas com CNH, CPF, placa e foto verificados</li>
-        </ul>
       </div>
     </div>
   </section>
@@ -90,24 +84,19 @@
           <h3>Até 2,5 km</h3>
           <p class="big-price">R$ 10,00</p>
           <p class="mute">Corrida de mototáxi ou entrega, no mesmo valor.</p>
-          <ul class="split">
-            <li><span>Motorista</span><strong>R$ 7,80</strong></li>
-            <li><span>Empresa</span><strong>R$ 2,20</strong></li>
-          </ul>
         </article>
         <article class="card price-card">
           <h3>Acima de 2,5 km</h3>
           <p class="big-price">A confirmar</p>
-          <p class="mute">O valor por km extra ainda está em aberto e é definido pelo admin no painel. O app nunca inventa esse valor: quando a distância passa de 2,5 km, o pedido fica como <strong>valor a confirmar</strong>.</p>
+          <p class="mute">O valor por km extra ainda está em aberto. Quando a distância passa de 2,5 km, o pedido fica como <strong>valor a confirmar</strong> — o app nunca inventa esse valor.</p>
         </article>
         <article class="card price-card">
           <h3>Pagamento</h3>
           <p class="big-price">Pix ou cartão</p>
-          <p class="mute">Sem dinheiro. No piloto, o pagamento é por Pix; o split automático (Asaas) entra depois que o CNPJ sair.</p>
-          <p class="small mute">CNPJ em andamento. Operação 24h, conforme motoristas disponíveis.</p>
+          <p class="mute">Sem dinheiro.</p>
         </article>
       </div>
-      <p class="note">Os preços são configuráveis pelo admin no painel abaixo, na mesma regra da tabela <code>pricing_config</code> do Supabase.</p>
+      <p class="note">O valor final sempre aparece antes de você confirmar o pedido.</p>
     </div>
   </section>
 
@@ -174,8 +163,8 @@
         <label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00">
         <label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH">
         <label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase">
-        <label for="mFoto">Foto (nome do arquivo enviado)</label><input id="mFoto" placeholder="Ex.: foto-joao.jpg — o envio do arquivo vai para o Supabase Storage quando conectado">
-        <p class="note">No modo de teste, os dados ficam salvos só neste navegador e o cadastro aparece como <strong>aguardando aprovação</strong> no painel admin.</p>
+        <label for="mFoto">Foto (nome do arquivo enviado)</label><input id="mFoto" placeholder="Ex.: foto-joao.jpg">
+        <p class="note">Seu cadastro fica aguardando aprovação do admin.</p>
         <button class="btn btn-primary">Enviar cadastro</button>
       </form>
 
@@ -199,7 +188,7 @@
   <section id="admin" class="section">
     <div class="wrap app-wrap">
       <h2>Painel admin</h2>
-      <p class="mute">Configurar preços, aprovar motoristas, acompanhar pedidos e habilitar lojas. No piloto, o admin é o dono do app; o login real com Supabase Auth entra quando o banco for conectado.</p>
+      <p class="mute">Configurar preços, aprovar motoristas, acompanhar pedidos e habilitar lojas.</p>
 
       <details class="card" open>
         <summary>Preços — configurar</summary>
@@ -220,7 +209,7 @@
       <div id="adminList"></div>
 
       <h3>Lojas — habilitar cardápio</h3>
-      <p class="mute small">As lojas cadastradas aparecem aqui. O cardápio só fica visível no app quando o admin habilita (<code>menu_enabled</code> no Supabase).</p>
+      <p class="mute small">As lojas cadastradas aparecem aqui. O cardápio só fica visível no app quando o admin habilita.</p>
       <div id="storeList"></div>
     </div>
   </section>
@@ -286,7 +275,7 @@
       <p><a href="#suporte">Abrir um chamado</a></p>
     </div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Pagamento: Pix ou cartão, sem dinheiro &middot; CNPJ em andamento &middot; Versão de teste — os pedidos ficam salvos só neste navegador até o Supabase ser conectado.</p>
+  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG &middot; Pix ou cartão, sem dinheiro &middot; CNPJ em andamento</p>
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
