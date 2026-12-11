@@ -412,3 +412,18 @@ body.home{background:#fff}
 .banner-slide .btn:focus-visible{outline:none}
 .banner-slide:focus-within{outline:3px solid #FFC400;outline-offset:-3px}
 .carousel-btn,.carousel-dots{z-index:2}
+
+/* v11: dispatch — painel do motorista e chamada recebida */
+.online-toggle{width:100%;padding:18px;font-size:1.15rem;border-radius:16px}
+.online-toggle.is-online{background:#16A34A;color:#fff}
+.online-toggle.is-offline{background:#0B2A4A;color:#fff}
+.offer-card{border:3px solid #FFC400;background:#0B2A4A;color:#fff;border-radius:20px;padding:22px;margin:18px 0;box-shadow:0 12px 32px rgba(11,42,74,.35)}
+.offer-card h2{color:#FFC400;margin-top:0}
+.offer-count{font-size:2.6rem;font-weight:800;line-height:1;color:#FFC400}
+.offer-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.offer-actions .btn{padding:16px;font-size:1.05rem}
+.dispatch-state{display:flex;gap:10px;align-items:center;font-weight:600}
+.dispatch-dot{width:12px;height:12px;border-radius:50%;background:#FFC400;flex:none;animation:mjpulse 1.2s infinite}
+.dispatch-dot.assigned{background:#16A34A;animation:none}
+@keyframes mjpulse{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dispatch-dot{animation:none}}

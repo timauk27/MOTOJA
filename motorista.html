@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do motorista — MotoJá</title>
+<meta name="description" content="Fique online e receba chamadas de entrega e mototáxi do MotoJá.">
+<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css?v=16">
+<script src="config.js?v=16"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="motorista.html" class="on">Painel do motorista</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="historico.html">Histórico e financeiro</a>
+      <a href="pedir.html">Pedir sem conta (passageiro)</a>
+      <a href="ajuda.html">Ajuda</a>
+      <a href="index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Painel do motorista</h1>
+    <p class="mute">Fique online para o sistema te chamar automaticamente quando entrar entrega ou mototáxi. Você tem <strong>30 segundos</strong> para aceitar cada chamada; se recusar ou não responder, o sistema chama o próximo motorista.</p>
+
+    <div id="driverState" class="card"><p>Carregando seu cadastro…</p></div>
+
+    <div id="offerBox" aria-live="assertive"></div>
+
+    <h2>Trabalho atual</h2>
+    <div id="activeJob"><div class="card"><p class="small mute">Nenhum trabalho ativo agora.</p></div></div>
+
+    <h2>Mapa — dentro do MotoJá</h2>
+    <div id="mapaMotorista" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas"></div>
+    <p class="map-note">Mantenha esta tela aberta enquanto estiver online. Se fechar o app ou perder o sinal por mais de 90 segundos, o sistema te marca offline e para de te chamar — é a proteção para o cliente não ficar esperando.</p>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="mapa.js?v=16"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=16"></script>
+<script>
+(async function () {
+  var s = await MJ.guard();
+  if (!s) return;
+  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
+  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+  if (window.MJMap) MJMap.init('mapaMotorista', { origem: 'Você', destino: 'Destino' });
+
+  var stateBox = document.getElementById('driverState');
+  var offerBox = document.getElementById('offerBox');
+  var jobBox = document.getElementById('activeJob');
+  var driver = null;
+  var online = false;
+  var pos = null;            // {lat, lng} ou null (sem GPS: continua chamável)
+  var geoWatch = null;
+  var heartbeatTimer = null;
+  var pollTimer = null;
+  var currentOffer = null;
+  var countdownTimer = null;
+  var audioCtx = null;
+  var lastBeepOffer = null;
+
+  function beep() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      [0, 0.35, 0.7].forEach(function (delay) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.frequency.value = 880; o.type = 'sine';
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+        g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + delay + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + 0.3);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(audioCtx.currentTime + delay);
+        o.stop(audioCtx.currentTime + delay + 0.32);
+      });
+    } catch (e) { /* sem som: a tela e a vibração continuam */ }
+    try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+  }
+
+  function renderState() {
+    if (!driver) {
+      stateBox.innerHTML = '<p><strong>Você ainda não tem cadastro de motorista nesta conta.</strong></p>'
+        + '<p class="small mute">O motorista precisa de conta, documentos conferidos e aprovação do admin antes de receber chamadas.</p>'
+        + '<p><a class="btn" href="cadastro-motorista.html">Fazer cadastro de motorista</a></p>';
+      return;
+    }
+    if (driver.status !== 'approved') {
+      var label = driver.status === 'pending' ? 'Aguardando aprovação do admin'
+        : driver.status === 'suspended' ? 'Cadastro bloqueado' : 'Cadastro não aprovado';
+      stateBox.innerHTML = '<p>' + MJ.statusBadge(driver.status) + ' <strong>' + label + '</strong></p>'
+        + '<p class="small mute">Só motorista aprovado pode ficar online e receber chamadas. '
+        + 'Placa ' + MJ.esc(driver.plate || '—') + (driver.vehicle_model ? ' · ' + MJ.esc(driver.vehicle_model) : '') + '.</p>'
+        + '<button class="btn online-toggle is-offline" type="button" disabled>Estou offline</button>';
+      return;
+    }
+    stateBox.innerHTML = '<p>' + MJ.statusBadge('approved') + ' <strong>'
+      + (online ? 'Você está ONLINE e pode ser chamado' : 'Você está offline') + '</strong></p>'
+      + '<p class="small mute">Placa ' + MJ.esc(driver.plate || '—')
+      + (driver.vehicle_model ? ' · ' + MJ.esc(driver.vehicle_model) : '')
+      + (online ? (pos ? ' · localização ativa' : ' · sem GPS: você ainda é chamado, mas sem prioridade de proximidade') : '')
+      + '</p>'
+      + '<button class="btn online-toggle ' + (online ? 'is-online' : 'is-offline') + '" type="button" id="toggleOnline">'
+      + (online ? 'Estou online — tocar para sair' : 'Ficar online e receber chamadas') + '</button>';
+    document.getElementById('toggleOnline').addEventListener('click', function () {
+      setOnline(!online);
+    });
+  }
+
+  function startGeo() {
+    if (!navigator.geolocation || geoWatch !== null) return;
+    geoWatch = navigator.geolocation.watchPosition(function (p) {
+      pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      if (online) MJ.driverHeartbeat(pos.lat, pos.lng);
+    }, function () {
+      pos = null; /* permissão negada/sem GPS: online continua valendo */
+      if (online) renderState();
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }
+  function stopGeo() {
+    if (geoWatch !== null && navigator.geolocation) navigator.geolocation.clearWatch(geoWatch);
+    geoWatch = null;
+  }
+
+  async function setOnline(want) {
+    if (want) { startGeo(); beepUnlock(); }
+    var r = await MJ.driverSetOnline(want, pos && pos.lat, pos && pos.lng);
+    if (r.error) {
+      MJ.toast('Não foi possível mudar seu status: ' + MJ.errMsg(r.error));
+      return;
+    }
+    online = !!(r.data && r.data[0] && r.data[0].is_online);
+    renderState();
+    if (online) {
+      MJ.toast('Você está online. O sistema vai te chamar aqui.');
+      startLoops();
+      pollOffer();
+    } else {
+      stopLoops();
+      clearOffer();
+      MJ.toast('Você saiu. Nenhuma chamada nova será enviada.');
+    }
+    renderJob();
+  }
+  function beepUnlock() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function startLoops() {
+    stopLoops();
+    heartbeatTimer = setInterval(function () {
+      MJ.driverHeartbeat(pos && pos.lat, pos && pos.lng).then(function (r) {
+        if (r.data && r.data[0] && !r.data[0].is_online && online) {
+          online = false; renderState();
+          MJ.toast('Você foi marcado offline (sem sinal ou bloqueio). Toque para voltar.');
+        }
+      });
+    }, 20000);
+    pollTimer = setInterval(pollOffer, 3000);
+  }
+  function stopLoops() {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (pollTimer) clearInterval(pollTimer);
+    heartbeatTimer = pollTimer = null;
+  }
+
+  function clearOffer() {
+    currentOffer = null;
+    lastBeepOffer = null;
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = null;
+    offerBox.innerHTML = '';
+  }
+
+  async function pollOffer() {
+    if (!online) return;
+    var r = await MJ.driverMyOffer();
+    if (r.error) return; /* rede oscilou: tenta no próximo ciclo */
+    var offer = r.data && r.data[0];
+    if (!offer) {
+      if (currentOffer) { clearOffer(); renderJob(); }
+      return;
+    }
+    if (currentOffer && currentOffer.offer_id === offer.offer_id) return;
+    currentOffer = offer;
+    renderOffer(offer);
+    if (lastBeepOffer !== offer.offer_id) { lastBeepOffer = offer.offer_id; beep(); }
+  }
+
+  function renderOffer(o) {
+    var kindLabel = o.kind === 'ride' ? 'Chamada de mototáxi' : 'Chamada de entrega';
+    offerBox.innerHTML = '<div class="offer-card" role="alert">'
+      + '<h2>' + kindLabel + '</h2>'
+      + '<div class="offer-count" id="offerCount">30</div>'
+      + '<p class="small">segundos para aceitar — depois o sistema chama o próximo</p>'
+      + '<p><strong>De:</strong> ' + MJ.esc(o.pickup_address) + '<br>'
+      + '<strong>Para:</strong> ' + MJ.esc(o.dropoff_address) + '<br>'
+      + (o.customer_name ? '<strong>Cliente:</strong> ' + MJ.esc(o.customer_name) + '<br>' : '')
+      + '<strong>Distância:</strong> ' + MJ.esc(String(o.distance_km == null ? '—' : o.distance_km).replace('.', ',')) + ' km'
+      + ' · <strong>Você recebe:</strong> ' + MJ.brl(o.driver_amount)
+      + ' · ' + (o.payment_method === 'pix' ? 'Pix' : 'Cartão') + '</p>'
+      + (o.counter_offer_required ? '<p class="note">Fora da tabela (acima de 10 km): negociação necessária.</p>' : '')
+      + (o.notes ? '<p class="small">Obs.: ' + MJ.esc(o.notes) + '</p>' : '')
+      + '<div class="offer-actions">'
+      + '<button class="btn" type="button" id="acceptOffer">Aceitar</button>'
+      + '<button class="btn btn-line" type="button" id="declineOffer">Recusar</button>'
+      + '</div></div>';
+    offerBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    function tick() {
+      var left = Math.max(0, Math.ceil((Date.parse(o.expires_at) - Date.now()) / 1000));
+      var el = document.getElementById('offerCount');
+      if (el) el.textContent = left;
+      if (left <= 0) { clearOffer(); MJ.expireOffers().then(pollOffer); }
+    }
+    tick();
+    if (countdownTimer) clearInterval(countdownTimer);
+    countdownTimer = setInterval(tick, 500);
+
+    document.getElementById('acceptOffer').addEventListener('click', async function () {
+      this.disabled = true;
+      var r = await MJ.driverAcceptOffer(o.offer_id);
+      if (r.error) {
+        MJ.toast('Não foi possível aceitar: ' + MJ.errMsg(r.error));
+        clearOffer(); pollOffer(); renderJob();
+        return;
+      }
+      clearOffer();
+      MJ.toast('Chamada aceita! O cliente já vê que você está a caminho.');
+      renderJob();
+    });
+    document.getElementById('declineOffer').addEventListener('click', async function () {
+      this.disabled = true;
+      var r = await MJ.driverDeclineOffer(o.offer_id);
+      clearOffer();
+      if (r.error) MJ.toast('Não foi possível recusar: ' + MJ.errMsg(r.error));
+      else MJ.toast('Recusado. O sistema já chamou o próximo motorista.');
+      pollOffer();
+    });
+  }
+
+  async function renderJob() {
+    var results = await Promise.all([
+      MJ.sb().from('orders')
+        .select('id,status,pickup_address,dropoff_address,price_total,driver_amount,created_at,guest_name,notes')
+        .eq('driver_id', s.user.id)
+        .in('status', ['accepted', 'preparing', 'picked_up', 'on_way'])
+        .order('created_at', { ascending: false }).limit(1),
+      MJ.sb().from('rides')
+        .select('id,status,origin_address,destination_address,price_total,driver_amount,created_at,guest_name,notes')
+        .eq('driver_id', s.user.id)
+        .in('status', ['accepted', 'on_way', 'in_progress'])
+        .order('created_at', { ascending: false }).limit(1)
+    ]);
+    var order = results[0].data && results[0].data[0];
+    var ride = results[1].data && results[1].data[0];
+    if (!order && !ride) {
+      jobBox.innerHTML = '<div class="card"><p class="small mute">Nenhum trabalho ativo agora.'
+        + (online ? ' Fique com esta tela aberta: a chamada aparece aqui com som e vibração.' : '') + '</p></div>';
+      return;
+    }
+    if (order) {
+      jobBox.innerHTML = '<div class="card"><p>' + MJ.statusBadge(order.status)
+        + ' <strong>Entrega ' + MJ.esc(MJ.shortId(order.id)) + '</strong></p>'
+        + '<p><strong>Coleta:</strong> ' + MJ.esc(order.pickup_address) + '<br>'
+        + '<strong>Entrega:</strong> ' + MJ.esc(order.dropoff_address) + '<br>'
+        + '<strong>Você recebe:</strong> ' + MJ.brl(order.driver_amount) + '</p>'
+        + '<div class="map-actions">'
+        + '<button class="btn btn-sm" type="button" data-job="order" data-next="picked_up">Peguei</button>'
+        + '<button class="btn btn-dark btn-sm" type="button" data-job="order" data-next="delivered">Entreguei</button>'
+        + '<a class="btn btn-line btn-sm" href="entrega.html?id=' + MJ.esc(order.id) + '">Detalhes e mapa</a>'
+        + '</div></div>';
+    } else {
+      var nextBtn = ride.status === 'accepted'
+        ? '<button class="btn btn-sm" type="button" data-job="ride" data-next="on_way">Estou a caminho</button>'
+        : ride.status === 'on_way'
+          ? '<button class="btn btn-sm" type="button" data-job="ride" data-next="in_progress">Passageiro a bordo</button>'
+          : '<button class="btn btn-dark btn-sm" type="button" data-job="ride" data-next="completed">Finalizar corrida</button>';
+      jobBox.innerHTML = '<div class="card"><p>' + MJ.statusBadge(ride.status)
+        + ' <strong>Mototáxi ' + MJ.esc(MJ.shortId(ride.id)) + '</strong></p>'
+        + '<p><strong>Origem:</strong> ' + MJ.esc(ride.origin_address) + '<br>'
+        + '<strong>Destino:</strong> ' + MJ.esc(ride.destination_address) + '<br>'
+        + (ride.guest_name ? '<strong>Passageiro:</strong> ' + MJ.esc(ride.guest_name) + '<br>' : '')
+        + '<strong>Você recebe:</strong> ' + MJ.brl(ride.driver_amount) + '</p>'
+        + '<div class="map-actions">' + nextBtn + '</div></div>';
+    }
+    Array.prototype.forEach.call(jobBox.querySelectorAll('[data-job]'), function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        var table = b.dataset.job === 'order' ? 'orders' : 'rides';
+        var jobId = b.dataset.job === 'order' ? order.id : ride.id;
+        var patch = { status: b.dataset.next };
+        if (b.dataset.next === 'delivered') patch.delivered_at = new Date().toISOString();
+        if (b.dataset.next === 'completed') patch.completed_at = new Date().toISOString();
+        if (b.dataset.next === 'in_progress') patch.started_at = new Date().toISOString();
+        var r = await MJ.sb().from(table).update(patch).eq('id', jobId);
+        if (r.error) { MJ.toast('Não foi possível atualizar: ' + MJ.errMsg(r.error)); b.disabled = false; return; }
+        MJ.toast('Atualizado no banco.');
+        renderJob();
+        if (online) { MJ.expireOffers(); pollOffer(); }
+      });
+    });
+  }
+
+  /* Estado inicial: cadastro, online salvo e trabalho ativo. */
+  var dr = await MJ.sb().from('drivers')
+    .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at')
+    .eq('id', s.user.id).maybeSingle();
+  driver = dr.data || null;
+  online = !!(driver && driver.status === 'approved' && MJ.driverIsFresh(driver));
+  renderState();
+  renderJob();
+  if (online) { startGeo(); startLoops(); pollOffer(); }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && online) {
+      MJ.driverHeartbeat(pos && pos.lat, pos && pos.lng);
+      pollOffer(); renderJob();
+    }
+  });
+  window.addEventListener('beforeunload', function () { stopGeo(); });
+})();
+</script>
+</body>
+</html>

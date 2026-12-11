@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=15">
-<script src="config.js"></script>
+<link rel="stylesheet" href="styles.css?v=16">
+<script src="config.js?v=16"></script>
 </head>
 <body>
 <div class="shell">
@@ -22,6 +22,7 @@
     </a>
     <nav>
       <a href="dashboard.html" class="on">Dashboard</a>
+      <a href="motorista.html">Painel do motorista</a>
       <a href="historico.html">Histórico e financeiro</a>
       <a href="perfil.html">Perfil da empresa</a>
       <a href="pedir.html">Pedir sem conta (passageiro)</a>
@@ -72,9 +73,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js"></script>
+<script src="mapa.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+<script src="app.js?v=16"></script>
 <script>
 
 (async function () {
@@ -139,6 +140,8 @@
     location.href='entrega.html?id='+r.data.id;
   });
   render();
+  /* Polling mantém o dispatch andando e o contador de online honesto. */
+  setInterval(function(){ MJ.expireOffers().then(render); },15000);
 })();
 
 </script>

@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=15">
-<script src="config.js"></script>
+<link rel="stylesheet" href="styles.css?v=16">
+<script src="config.js?v=16"></script>
 </head>
 <body>
 <div class="shell">
@@ -22,6 +22,7 @@
     </a>
     <nav>
       <a href="dashboard.html" class="on">Dashboard</a>
+      <a href="motorista.html">Painel do motorista</a>
       <a href="historico.html">Histórico e financeiro</a>
       <a href="perfil.html">Perfil da empresa</a>
       <a href="pedir.html">Pedir sem conta (passageiro)</a>
@@ -39,9 +40,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js"></script>
+<script src="mapa.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+<script src="app.js?v=16"></script>
 <script>
 
 (async function () {
@@ -109,6 +110,17 @@
     b=document.getElementById('cancelBtn'); if(b)b.addEventListener('click',function(){setStatus('cancelled',{cancelled_at:new Date().toISOString()});});
   }
   render();
+  /* Polling: expira chamada vencida/chama próximo e atualiza a tela
+     quando o motorista aceita (sem redesenhar o mapa à toa). */
+  setInterval(async function(){
+    if(['delivered','cancelled'].indexOf(d.status)>=0) return;
+    await MJ.expireOffers();
+    var fresh=await load();
+    if(fresh&&(fresh.status!==d.status||fresh.driver_id!==d.driver_id)){
+      d=fresh; render();
+      if(d.driver_id) MJ.toast('Motorista aceitou e está a caminho!');
+    }
+  },5000);
 })();
 
 </script>

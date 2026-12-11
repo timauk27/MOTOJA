@@ -117,7 +117,9 @@
   function afterLoginUrl(s) {
     var next = new URLSearchParams(location.search).get('next');
     if (next && /^[a-z0-9._-]+\.html(\?.*)?$/i.test(next)) return next;
-    return s && s.role === 'admin' ? 'admin/motoristas.html' : 'dashboard.html';
+    if (s && s.role === 'admin') return 'admin/motoristas.html';
+    if (s && s.role === 'driver') return 'motorista.html';
+    return 'dashboard.html';
   }
 
   /* ---------- Login real (Supabase Auth) ---------- */
@@ -186,11 +188,54 @@
     return sb().rpc('get_guest_tracking', { p_token: token });
   }
 
+  /* ---------- Dispatch: chamada automática de motorista (v11) ----------
+     O banco chama um motorista aprovado+online+livre por vez, 30s para
+     aceitar; recusa/expiração chama o próximo. expireOffers() mantém a
+     fila andando a partir de qualquer tela aberta (polling). */
+  function expireOffers() {
+    var c = sb(); if (!c) return Promise.resolve({ data: null, error: null });
+    return c.rpc('expire_offers').catch(function () { return { data: null, error: null }; });
+  }
+  function driverSetOnline(online, lat, lng) {
+    return sb().rpc('driver_set_online', {
+      p_online: !!online,
+      p_lat: lat == null ? null : lat,
+      p_lng: lng == null ? null : lng
+    });
+  }
+  function driverHeartbeat(lat, lng) {
+    return sb().rpc('driver_heartbeat', {
+      p_lat: lat == null ? null : lat,
+      p_lng: lng == null ? null : lng
+    });
+  }
+  function driverMyOffer() { return sb().rpc('driver_my_offer'); }
+  function driverAcceptOffer(offerId) {
+    return sb().rpc('driver_accept_offer', { p_offer_id: offerId });
+  }
+  function driverDeclineOffer(offerId) {
+    return sb().rpc('driver_decline_offer', { p_offer_id: offerId });
+  }
+  function dispatchNext(orderId, rideId) {
+    return sb().rpc('dispatch_next', {
+      p_order_id: orderId || null, p_ride_id: rideId || null
+    });
+  }
+  /* Motorista chamável de verdade: online E heartbeat fresco (< 90s). */
+  function driverIsFresh(d) {
+    return !!(d && d.is_online && d.last_seen_at &&
+      (Date.now() - Date.parse(d.last_seen_at)) < 90000);
+  }
+
   window.MJ = { $, $$, esc, brl, num, toast, errMsg, priceFor, statusBadge, payBadge, when, shortId,
     CFG: CFG, sb: sb, supabaseReady: supabaseReady, currentUser: currentUser,
     currentProfile: currentProfile, guard: guard, logout: logout, afterLoginUrl: afterLoginUrl,
     signInWithOAuth: signInWithOAuth, signInWithOtp: signInWithOtp, verifyOtp: verifyOtp,
     signInPassword: signInPassword, signUp: signUp,
     waLink: waLink, waMototaxi: waMototaxi, waEntrega: waEntrega,
-    createGuestOrder: createGuestOrder, createGuestRide: createGuestRide, guestTracking: guestTracking };
+    createGuestOrder: createGuestOrder, createGuestRide: createGuestRide, guestTracking: guestTracking,
+    expireOffers: expireOffers, driverSetOnline: driverSetOnline,
+    driverHeartbeat: driverHeartbeat, driverMyOffer: driverMyOffer,
+    driverAcceptOffer: driverAcceptOffer, driverDeclineOffer: driverDeclineOffer,
+    dispatchNext: dispatchNext, driverIsFresh: driverIsFresh };
 })();

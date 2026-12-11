@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=15">
-<script src="../config.js"></script>
+<link rel="stylesheet" href="../styles.css?v=16">
+<script src="../config.js?v=16"></script>
 </head>
 <body>
 <div class="shell">
@@ -45,7 +45,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../app.js"></script>
+<script src="../app.js?v=16"></script>
 <script>
 
 (async function () {
@@ -56,7 +56,7 @@
   var drivers=[];
   async function load(){
     var r=await MJ.sb().from('drivers')
-      .select('id,cpf,cnh_number,plate,vehicle_model,status,is_online,total_deliveries,total_rides,rating,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category')
+      .select('id,cpf,cnh_number,plate,vehicle_model,status,is_online,last_seen_at,current_lat,current_lng,total_deliveries,total_rides,rating,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category')
       .order('created_at',{ascending:false});
     if(r.error){MJ.toast('Não foi possível ler motoristas: '+MJ.errMsg(r.error));drivers=[];}
     else drivers=r.data||[];
@@ -72,7 +72,7 @@
   function render(){
     document.getElementById('nAprovados').textContent=drivers.filter(function(d){return d.status==='approved';}).length;
     document.getElementById('nPendentes').textContent=drivers.filter(function(d){return d.status==='pending';}).length;
-    document.getElementById('nOnline').textContent=drivers.filter(function(d){return d.status==='approved'&&d.is_online;}).length;
+    document.getElementById('nOnline').textContent=drivers.filter(function(d){return d.status==='approved'&&MJ.driverIsFresh(d);}).length;
     document.getElementById('nBloqueados').textContent=drivers.filter(function(d){return d.status==='suspended';}).length;
     document.getElementById('list').innerHTML=drivers.length?'<table><tr><th>Motorista</th><th>Documentos</th><th>Requisitos</th><th>Status</th><th>Entregas</th><th>Ações</th></tr>'+
       drivers.map(function(d){
@@ -84,7 +84,7 @@
           d.specialized_course_completed?'curso ok':'sem curso',
           d.reflective_vest?'colete ok':'sem colete',
           d.vehicle_rental_category?'moto aluguel':'moto não aluguel'].filter(Boolean).join(' · ');
-        return '<tr><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(d.is_online?'Online':'Offline')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
+        return '<tr><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(MJ.driverIsFresh(d)?'Online agora (chamável)':d.is_online?'Online sem sinal — fora da fila':'Offline')+(d.last_seen_at?'<br>Último sinal: '+MJ.when(d.last_seen_at):'')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
           +'<td class="small">CPF '+mask(d.cpf,2)+'<br>CNH '+mask(d.cnh_number,2)+'<br><span class="mute">Arquivos no bucket privado</span></td>'
           +'<td class="small">'+MJ.esc(req)+'</td><td>'+MJ.statusBadge(d.status)+'</td>'
           +'<td>'+(d.total_deliveries||0)+'</td><td>'+acts+'</td></tr>';
@@ -100,6 +100,8 @@
     MJ.toast('Motorista atualizado no banco.'); load();
   });
   load();
+  /* Online honesto: expira sumidos e atualiza a lista a cada 15s. */
+  setInterval(function(){ MJ.expireOffers().then(load); },15000);
 })();
 
 </script>
