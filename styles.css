@@ -404,3 +404,10 @@ body.home{background:#fff}
 .foot-social a:hover{background:rgba(255,255,255,.22)}
 .foot-social svg{width:22px;height:22px}
 @media (max-width:640px){.social-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.banner-slide.has-image{background-position:center}}
+
+/* v13: banner inteiro clicável (stretched link do CTA) */
+.banner-slide{position:relative;cursor:pointer}
+.banner-slide .btn::after{content:"";position:absolute;inset:0;z-index:1}
+.banner-slide .btn:focus-visible{outline:none}
+.banner-slide:focus-within{outline:3px solid #FFC400;outline-offset:-3px}
+.carousel-btn,.carousel-dots{z-index:2}
