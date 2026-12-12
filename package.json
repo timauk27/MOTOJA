@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.1"},"description":"MotoJá — site + funções serverless (Vercel). pg é usado só pela API de criação de pedido para falar direto com o banco.","name":"motoja","private":true}

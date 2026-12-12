@@ -7,15 +7,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=18"><script src="config.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=19"><script src="config.js?v=19"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
-<script src="pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="api/icon?tam=180">
+<script src="pwa.js?v=19" defer></script>
 </head><body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html" aria-label="MotoJá — início"><svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg><span class="brand-word">Moto<span class="brand-ja">Já</span></span><span class="brand-city">Entre Rios de Minas</span></a>
@@ -35,10 +35,12 @@
 <label for="gTel">Telefone / WhatsApp</label><input id="gTel" required inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000">
 <label for="gOrigem">De onde? (origem / loja)</label><input id="gOrigem" required placeholder="Rua, número, bairro">
 <label for="gDestino">Para onde? (destino)</label><input id="gDestino" required placeholder="Rua, número, bairro">
-<label for="gKm">Distância aproximada (km)</label><input id="gKm" required inputmode="decimal" placeholder="Ex.: 2,0">
-<div class="quote"><div>Valor pela tabela<small id="gInfo">R$ 10,00 até 2,5 km + R$ 2,00/km extra</small></div><b id="gQ">—</b></div>
-<p style="margin-top:14px"><button class="btn" style="width:100%">Confirmar pedido sem conta</button></p>
-<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select><label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea><p class="note">O pedido é gravado no banco e o preço final é calculado no servidor. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial) — nunca no preço de tabela.</p>
+<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
+<label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea>
+<div class="quote"><div>Valor pela tabela<small id="gInfo">A distância é calculada pelo servidor a partir dos endereços — você não digita km.</small></div><b id="gQ">—</b></div>
+<p style="margin-top:14px"><button class="btn btn-line" type="button" id="gCotar" style="width:100%">Calcular distância e valor</button></p>
+<p style="margin-top:10px"><button class="btn" style="width:100%">Confirmar pedido sem conta</button></p>
+<p class="note">O pedido é gravado no banco e a distância/preço são calculados no servidor a partir dos endereços. Negociação/contraproposta só fora da tabela (acima de 10 km ou carga especial) — nunca no preço de tabela, e nenhum motorista é chamado antes dessa negociação.</p>
 </form>
 <div id="guestDone"></div>
 <p class="small">Já tem conta? <a href="login.html">Entre com Google, Facebook, telefone ou e-mail</a>. Precisa de ajuda? <a href="ajuda.html">Ajuda</a>.</p>
@@ -51,27 +53,38 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=18"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=18"></script>
+<script src="mapa.js?v=19"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=19"></script>
 <script>
 
 if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Destino'});
 (function(){
   function vals(){ return {tipo:document.getElementById('gTipo').value, nome:document.getElementById('gNome').value.trim(),
     tel:document.getElementById('gTel').value.trim(), origem:document.getElementById('gOrigem').value.trim(),
-    destino:document.getElementById('gDestino').value.trim(), km:MJ.num(document.getElementById('gKm').value),
+    destino:document.getElementById('gDestino').value.trim(),
     pagamento:document.getElementById('gPag').value, obs:document.getElementById('gObs').value.trim()}; }
   function refresh(){
-    var v=vals(), pr=MJ.priceFor(v.km);
-    document.getElementById('gQ').textContent = pr ? MJ.brl(pr.total) : '—';
-    document.getElementById('gInfo').textContent = pr ? (v.km+' km · estimativa pela tabela; o servidor confirma o valor'+(pr.counterAllowed?' · fora da tabela: negociação necessária':'')) : 'Informe a distância';
+    document.getElementById('gQ').textContent = '—';
+    document.getElementById('gInfo').textContent = 'Toque em "Calcular distância e valor" — o servidor localiza os endereços.';
   }
-  ['gTipo','gNome','gOrigem','gDestino','gKm'].forEach(function(id){ document.getElementById(id).addEventListener('input',refresh); });
+  ['gOrigem','gDestino'].forEach(function(id){ document.getElementById(id).addEventListener('input',refresh); });
+  document.getElementById('gCotar').addEventListener('click',function(){
+    var v=vals(), btn=this;
+    if(v.origem.length<5||v.destino.length<5){ MJ.toast('Informe origem e destino completos (rua, número, bairro).'); return; }
+    btn.disabled=true; document.getElementById('gInfo').textContent='Localizando endereços e calculando a rota…';
+    MJ.quoteRoute(v.origem,v.destino).then(function(r){
+      btn.disabled=false;
+      if(r.error){ document.getElementById('gQ').textContent='—';
+        document.getElementById('gInfo').textContent=MJ.errMsg(r.error); return; }
+      document.getElementById('gQ').textContent=MJ.brl(r.data.price_total);
+      document.getElementById('gInfo').textContent=String(r.data.distance_km).replace('.',',')+' km de rota calculada no servidor'
+        +(r.data.counter_offer_required?' · fora da tabela: negociação necessária antes de chamar motorista':' · valor confirmado na criação do pedido');
+    });
+  });
   var qp=new URLSearchParams(location.search);
   if(qp.get('tipo'))document.getElementById('gTipo').value=qp.get('tipo')==='entrega'?'entrega':'mototaxi';
   if(qp.get('origem'))document.getElementById('gOrigem').value=qp.get('origem');
   if(qp.get('destino'))document.getElementById('gDestino').value=qp.get('destino');
-  if(qp.get('km'))document.getElementById('gKm').value=qp.get('km');
   refresh();
   /* Acompanhamento de pedido anterior: só o token fica neste navegador. */
   var savedToken=null; try{ savedToken=localStorage.getItem('mj_guest_token'); }catch(e){}
@@ -85,6 +98,7 @@ if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Desti
     if(t.driver_name) return 'Motorista a caminho: <strong>'+MJ.esc(t.driver_name)+'</strong>'
       +(t.vehicle_model?' · '+MJ.esc(t.vehicle_model):'')+(t.vehicle_color?' '+MJ.esc(t.vehicle_color):'')
       +(t.plate?' · placa '+MJ.esc(t.plate):'');
+    if(t.dispatch_state==='negotiation') return 'Fora da tabela (acima de 10 km): estamos combinando o valor antes de chamar um motorista. Nenhum motorista foi chamado ainda.';
     if(t.dispatch_state==='calling') return 'Chamando um motorista online agora… ele tem 30 segundos para aceitar; se não aceitar, chamamos o próximo automaticamente.';
     return 'Procurando motorista online e disponível… assim que um ficar online, o sistema chama na hora. Mantenha esta tela aberta.';
   }
@@ -98,16 +112,28 @@ if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Desti
         +'<p class="dispatch-state"><span class="dispatch-dot'+(t.driver_name?' assigned':'')+'"></span><span>'+dispatchText(t)+'</span></p>'
         +'<p>Valor confirmado no servidor: <strong>'+MJ.brl(t.price_total)+'</strong>'
         +(t.counter_offer_required?' · fora da tabela: negociação necessária':'')+'</p>'
+        +(t.distance_km?'<p class="small mute">Distância calculada pelo servidor: '+MJ.esc(String(t.distance_km).replace('.',','))+' km</p>':'')
         +(done?'':'<p class="small mute">Atualiza sozinho a cada 5 segundos.</p>')
-        +'<p><button class="btn btn-dark" type="button" id="refreshTrack">Atualizar agora</button></p></div>';
+        +'<p><button class="btn btn-dark" type="button" id="refreshTrack">Atualizar agora</button>'
+        +(done?'':' <button class="btn btn-line" type="button" id="cancelTrack">Cancelar pedido</button>')
+        +'</p></div>';
       document.getElementById('refreshTrack').addEventListener('click',function(){ showTracking(token); });
+      var cb=document.getElementById('cancelTrack');
+      if(cb)cb.addEventListener('click',function(){
+        if(!confirm('Cancelar este pedido?'))return;
+        cb.disabled=true;
+        MJ.cancelGuestJob(token).then(function(r){
+          if(r.error){ MJ.toast('Não foi possível cancelar: '+MJ.errMsg(r.error)); cb.disabled=false; return; }
+          MJ.toast('Pedido cancelado.'); showTracking(token);
+        });
+      });
       if(trackTimer) clearInterval(trackTimer);
       trackTimer=done?null:setInterval(function(){ showTracking(token); },5000);
     });
   }
   if(savedToken) showTracking(savedToken);
   document.getElementById('fGuest').addEventListener('submit',function(e){
-    e.preventDefault(); var v=vals(); if(!(v.km>0)){ MJ.toast('Informe a distância em km'); return; }
+    e.preventDefault(); var v=vals(); if(v.origem.length<5||v.destino.length<5){ MJ.toast('Informe origem e destino completos (rua, número, bairro).'); return; }
     var btn=e.target.querySelector('button[type=submit],button.btn'); if(btn) btn.disabled=true;
     var call = v.tipo==='mototaxi' ? MJ.createGuestRide(v) : MJ.createGuestOrder(v);
     call.then(function(r){

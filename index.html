@@ -23,17 +23,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=18">
-<script src="config.js?v=18"></script>
-<script src="banners.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=19">
+<script src="config.js?v=19"></script>
+<script src="banners.js?v=19"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
-<script src="pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="api/icon?tam=180">
+<script src="pwa.js?v=19" defer></script>
 </head>
 <body class="home">
 
@@ -307,9 +307,8 @@
           <input id="rideFrom" placeholder="Rua, número ou ponto de referência" autocomplete="off">
           <label for="rideTo">Para onde vai</label>
           <input id="rideTo" placeholder="Destino" autocomplete="off">
-          <label for="rideKm">Distância aproximada (km)</label>
-          <input id="rideKm" inputmode="decimal" placeholder="Ex.: 2,0">
-          <div class="quote"><div>Valor da corrida<small id="rideInfo">Informe a distância</small></div><b id="ridePrice">—</b></div>
+          <div class="quote"><div>Valor da corrida<small id="rideInfo">A distância é calculada pelo servidor a partir dos endereços.</small></div><b id="ridePrice">—</b></div>
+          <button class="btn btn-line btn-block" type="button" id="rideCotar">Calcular distância e valor</button>
           <button class="btn btn-dark btn-block" type="submit">Chamar mototáxi</button>
           <p class="note">Com pressa? <a href="pedir.html">Peça sem conta</a> ou <a href="login.html">entre na sua conta</a>.</p>
         </form>
@@ -379,7 +378,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script>
 (function () {
   'use strict';
@@ -430,21 +429,24 @@
     });
     filtrar();
   });
-  var kmEl=document.getElementById('rideKm'),priceEl=document.getElementById('ridePrice'),infoEl=document.getElementById('rideInfo');
-  function cotar(){
-    var km=parseFloat(String(kmEl.value).trim().replace(',','.'));
-    if(!(km>0&&km<500)){priceEl.textContent='—';infoEl.textContent='Informe a distância';return;}
-    var pr=MJ.priceFor(km);
-    priceEl.textContent=MJ.brl(pr.total);
-    infoEl.textContent=km<=2.5?'Até 2,5 km':'R$ 10,00 + R$ 2,00/km acima de 2,5 km';
-  }
-  kmEl.addEventListener('input',cotar);
+  var priceEl=document.getElementById('ridePrice'),infoEl=document.getElementById('rideInfo');
+  document.getElementById('rideCotar').addEventListener('click',function(){
+    var origem=document.getElementById('rideFrom').value.trim();
+    var destino=document.getElementById('rideTo').value.trim();
+    if(origem.length<5||destino.length<5){priceEl.textContent='—';infoEl.textContent='Informe origem e destino completos (rua, número, bairro).';return;}
+    infoEl.textContent='Localizando endereços e calculando a rota…';
+    MJ.quoteRoute(origem,destino).then(function(r){
+      if(r.error){priceEl.textContent='—';infoEl.textContent=MJ.errMsg(r.error);return;}
+      priceEl.textContent=MJ.brl(r.data.price_total);
+      infoEl.textContent=String(r.data.distance_km).replace('.',',')+' km de rota calculada no servidor'
+        +(r.data.counter_offer_required?' · fora da tabela: negociação necessária':'');
+    });
+  });
   document.getElementById('rideForm').addEventListener('submit',function(e){
     e.preventDefault();
     var q=new URLSearchParams({tipo:'mototaxi',
       origem:document.getElementById('rideFrom').value.trim(),
-      destino:document.getElementById('rideTo').value.trim(),
-      km:kmEl.value.trim()});
+      destino:document.getElementById('rideTo').value.trim()});
     window.location.href='pedir.html?'+q.toString();
   });
 })();

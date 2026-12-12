@@ -9,16 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=18">
-<script src="../config.js?v=18"></script>
+<link rel="stylesheet" href="../styles.css?v=19">
+<script src="../config.js?v=19"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.svg">
-<script src="../pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="../api/icon?tam=180">
+<script src="../pwa.js?v=19" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -40,7 +40,7 @@
   </aside>
   <main class="main">
     <h1>Gestão de Motoristas</h1>
-    <p class="mute">Nenhum cadastro é liberado automaticamente: confira idade (21+), CNH categoria A há 2 anos com EAR, curso especializado, colete refletivo, moto categoria aluguel/inspeção e documentos antes de aprovar — conferência pessoal e documental. Aqui você aprova, ativa ou bloqueia entregadores.</p>
+    <p class="mute">Nenhum cadastro é liberado automaticamente: confira idade (21+), CNH categoria A há 2 anos com EAR, curso especializado, colete refletivo, moto categoria aluguel/inspeção e documentos antes de aprovar — conferência pessoal e documental. Abra cada arquivo (foto, CNH, certificado), aprove documento por documento e só então aprove o motorista — o servidor recusa aprovação sem o checklist completo.</p>
     
     <div class="stat-grid">
       <div class="stat"><b id="nAprovados">—</b><span>Aprovados</span></div>
@@ -53,7 +53,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../app.js?v=18"></script>
+<script src="../app.js?v=19"></script>
 <script>
 
 (async function () {
@@ -61,7 +61,8 @@
   if (!s) return;
   document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-  var drivers=[];
+  var drivers=[], docsByDriver={};
+  var DOC_LABEL={photo:'Foto',cnh:'CNH',cpf:'CPF',plate:'Placa',course_certificate:'Certificado do curso',vehicle_document:'Documento da moto',inspection:'Inspeção/Detran'};
   async function load(){
     var r=await MJ.sb().from('drivers')
       .select('id,cpf,cnh_number,plate,vehicle_model,status,is_online,last_seen_at,current_lat,current_lng,total_deliveries,total_rides,rating,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category')
@@ -69,12 +70,33 @@
     if(r.error){MJ.toast('Não foi possível ler motoristas: '+MJ.errMsg(r.error));drivers=[];}
     else drivers=r.data||[];
     var ids=drivers.map(function(d){return d.id;});
+    docsByDriver={};
+    if(ids.length){
+      var dd=await MJ.sb().from('driver_documents')
+        .select('id,driver_id,doc_type,file_path,status,reviewed_at')
+        .in('driver_id',ids).order('created_at',{ascending:true});
+      (dd.data||[]).forEach(function(x){
+        (docsByDriver[x.driver_id]=docsByDriver[x.driver_id]||[]).push(x);
+      });
+    }
     if(ids.length){
       var pr=await MJ.sb().from('profiles').select('id,full_name,phone').in('id',ids);
       var byId={}; (pr.data||[]).forEach(function(x){byId[x.id]=x;});
       drivers.forEach(function(d){d._nome=byId[d.id]?byId[d.id].full_name:'Motorista';d._tel=byId[d.id]?byId[d.id].phone:'';});
     }
     render();
+  }
+  function docsHtml(d){
+    var docs=docsByDriver[d.id]||[];
+    if(!docs.length)return '<span class="mute">Nenhum arquivo enviado</span>';
+    return docs.map(function(x){
+      var st=x.status==='approved'?'aprovado':x.status==='rejected'?'rejeitado':'aguardando conferência';
+      return '<div style="margin-top:6px"><strong>'+MJ.esc(DOC_LABEL[x.doc_type]||x.doc_type)+'</strong> · '+st+'<br>'
+        +'<button class="btn btn-line btn-sm" data-doc-ver="'+MJ.esc(x.id)+'" data-path="'+MJ.esc(x.file_path)+'">Ver arquivo</button> '
+        +(x.status!=='approved'?'<button class="btn btn-sm" data-doc-ok="'+MJ.esc(x.id)+'">Aprovar doc</button> ':'')
+        +(x.status!=='rejected'?'<button class="btn btn-line btn-sm" data-doc-no="'+MJ.esc(x.id)+'">Rejeitar</button>':'')
+        +'</div>';
+    }).join('');
   }
   function mask(v,keep){ v=String(v||''); return v.length>keep?'***'+v.slice(-keep):'***'; }
   function render(){
@@ -93,17 +115,31 @@
           d.reflective_vest?'colete ok':'sem colete',
           d.vehicle_rental_category?'moto aluguel':'moto não aluguel'].filter(Boolean).join(' · ');
         return '<tr><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(MJ.driverIsFresh(d)?'Online agora (chamável)':d.is_online?'Online sem sinal — fora da fila':'Offline')+(d.last_seen_at?'<br>Último sinal: '+MJ.when(d.last_seen_at):'')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
-          +'<td class="small">CPF '+mask(d.cpf,2)+'<br>CNH '+mask(d.cnh_number,2)+'<br><span class="mute">Arquivos no bucket privado</span></td>'
+          +'<td class="small">CPF '+mask(d.cpf,2)+'<br>CNH '+mask(d.cnh_number,2)+'<br>'+docsHtml(d)+'</td>'
           +'<td class="small">'+MJ.esc(req)+'</td><td>'+MJ.statusBadge(d.status)+'</td>'
           +'<td>'+(d.total_deliveries||0)+'</td><td>'+acts+'</td></tr>';
       }).join('')+'</table>'
       :'<div class="card"><p><strong>Nenhum motorista cadastrado ainda.</strong></p><p class="small mute">Cadastros reais aparecem aqui para conferência.</p></div>';
   }
   document.addEventListener('click',async function(e){
+    var ver=e.target.closest('[data-doc-ver]');
+    if(ver){
+      var sr=await MJ.sb().storage.from('driver-documents')
+        .createSignedUrl(ver.dataset.path,300);
+      if(sr.error||!sr.data){MJ.toast('Não foi possível abrir o arquivo: '+MJ.errMsg(sr.error));return;}
+      window.open(sr.data.signedUrl,'_blank','noopener'); return;
+    }
+    var ok=e.target.closest('[data-doc-ok]'), no=e.target.closest('[data-doc-no]');
+    if(ok||no){
+      var rd=await MJ.adminReviewDocument((ok||no).dataset.docOk||(ok||no).dataset.docNo,
+        ok?'approved':'rejected');
+      if(rd.error){MJ.toast('Não foi possível revisar: '+MJ.errMsg(rd.error));return;}
+      MJ.toast(ok?'Documento aprovado.':'Documento rejeitado.'); load(); return;
+    }
     var b=e.target.closest('[data-act]'); if(!b)return;
-    var patch=b.dataset.act==='bloquear'?{status:'suspended',is_online:false}
-      :{status:'approved',legal_requirements_checked_at:new Date().toISOString(),legal_requirements_checked_by:s.user.id};
-    var r=await MJ.sb().from('drivers').update(patch).eq('id',b.dataset.id);
+    var novo=b.dataset.act==='bloquear'?'suspended':'approved';
+    if(novo==='approved'&&!confirm('Aprovar só depois de abrir e conferir foto, CNH e certificado do curso. O servidor confere o checklist e recusa se faltar algo. Continuar?'))return;
+    var r=await MJ.adminSetDriverStatus(b.dataset.id,novo);
     if(r.error){MJ.toast('Não foi possível atualizar: '+MJ.errMsg(r.error));return;}
     MJ.toast('Motorista atualizado no banco.'); load();
   });

@@ -168,22 +168,93 @@
     return waLink('Olá! Quero uma entrega no MotoJá.\nLoja/origem: ' + (loja || '') + '\nEndereço de retirada: ' + (retirada || '') + '\nCliente/destino: ' + (destino || '') + '\nProduto: ' + (produto || ''));
   }
 
-  /* ---------- Pedido guest pelas RPCs (preço calculado no servidor) ---------- */
+  /* ---------- Pedido pelo servidor (km/preço nunca vêm do cliente) ----------
+     A API geocodifica origem/destino, calcula a rota e grava no banco.
+     Resposta no formato {data:[registro], error} para as telas. */
+  function apiPost(path, body, comAuth) {
+    var headers = { 'Content-Type': 'application/json' };
+    var prep = Promise.resolve();
+    if (comAuth && sb()) {
+      prep = sb().auth.getSession().then(function (r) {
+        var t = r.data && r.data.session && r.data.session.access_token;
+        if (t) headers.Authorization = 'Bearer ' + t;
+      }).catch(function () {});
+    }
+    return prep.then(function () {
+      return fetch(basePath() + path, {
+        method: 'POST', headers: headers, body: JSON.stringify(body || {})
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (dados) {
+        if (!r.ok || !dados || dados.ok !== true) {
+          return { data: null, error: { message: (dados && dados.error) ||
+            'Não foi possível falar com o servidor do MotoJá.' } };
+        }
+        return { data: [dados], error: null };
+      });
+    }).catch(function () {
+      return { data: null, error: { message: 'Sem conexão com o servidor do MotoJá. Confira a internet.' } };
+    });
+  }
+  function quoteRoute(origem, destino) {
+    return apiPost('api/rota', { origem: origem, destino: destino }).then(function (r) {
+      return r.error ? r : { data: r.data[0], error: null };
+    });
+  }
   function createGuestOrder(o) {
-    return sb().rpc('create_guest_order', {
-      p_guest_name: o.nome, p_guest_phone: o.tel,
-      p_pickup_address: o.origem, p_dropoff_address: o.destino,
-      p_distance_km: o.km, p_payment_method: o.pagamento || 'pix',
-      p_store_id: o.storeId || null, p_notes: o.obs || null
+    return apiPost('api/criar-pedido', {
+      tipo: 'entrega', nome: o.nome, tel: o.tel,
+      origem: o.origem, destino: o.destino,
+      pagamento: o.pagamento || 'pix', obs: o.obs || null
     });
   }
   function createGuestRide(o) {
-    return sb().rpc('create_guest_ride', {
-      p_guest_name: o.nome, p_guest_phone: o.tel,
-      p_origin_address: o.origem, p_destination_address: o.destino,
-      p_distance_km: o.km, p_payment_method: o.pagamento || 'pix',
-      p_notes: o.obs || null
+    return apiPost('api/criar-pedido', {
+      tipo: 'mototaxi', nome: o.nome, tel: o.tel,
+      origem: o.origem, destino: o.destino,
+      pagamento: o.pagamento || 'pix', obs: o.obs || null
     });
+  }
+  function createStoreOrder(o) {
+    return apiPost('api/criar-pedido', {
+      tipo: 'entrega-loja', origem: o.origem, destino: o.destino,
+      pagamento: o.pagamento || 'pix', obs: o.obs || null
+    }, true);
+  }
+  /* ---------- Transições só por RPC (máquina de estados no banco) ---------- */
+  function driverAdvanceOrder(id, next) {
+    return sb().rpc('driver_advance_order', { p_order_id: id, p_next_status: next });
+  }
+  function driverAdvanceRide(id, next) {
+    return sb().rpc('driver_advance_ride', { p_ride_id: id, p_next_status: next });
+  }
+  function cancelOrder(id) { return sb().rpc('cancel_order', { p_order_id: id }); }
+  function cancelRide(id) { return sb().rpc('cancel_ride', { p_ride_id: id }); }
+  function cancelGuestJob(token) { return sb().rpc('cancel_guest_job', { p_token: token }); }
+  function registerDriver(d) {
+    return sb().rpc('register_driver', {
+      p_full_name: d.nome, p_phone: d.tel, p_cpf: d.cpf,
+      p_cnh_number: d.cnh, p_plate: d.placa,
+      p_vehicle_model: d.modelo || null, p_vehicle_color: d.cor || null,
+      p_vehicle_year: d.ano || null, p_birth_date: d.nascimento,
+      p_cnh_category: d.categoria, p_cnh_category_a_since: d.cnhDesde,
+      p_cnh_ear: !!d.ear, p_specialized_course: !!d.curso,
+      p_reflective_vest: !!d.colete, p_vehicle_rental_category: !!d.aluguel
+    });
+  }
+  function registerDriverDocument(docType, filePath) {
+    return sb().rpc('register_driver_document',
+      { p_doc_type: docType, p_file_path: filePath });
+  }
+  function adminSetDriverStatus(id, status) {
+    return sb().rpc('admin_set_driver_status', { p_driver_id: id, p_status: status });
+  }
+  function adminReviewDocument(id, status) {
+    return sb().rpc('admin_review_driver_document',
+      { p_document_id: id, p_status: status, p_notes: null });
+  }
+  function adminReleaseCounterOffer(kind, id) {
+    return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
   function guestTracking(token) {
     return sb().rpc('get_guest_tracking', { p_token: token });
@@ -234,7 +305,15 @@
     signInWithOAuth: signInWithOAuth, signInWithOtp: signInWithOtp, verifyOtp: verifyOtp,
     signInPassword: signInPassword, signUp: signUp,
     waLink: waLink, waMototaxi: waMototaxi, waEntrega: waEntrega,
-    createGuestOrder: createGuestOrder, createGuestRide: createGuestRide, guestTracking: guestTracking,
+    createGuestOrder: createGuestOrder, createGuestRide: createGuestRide,
+    createStoreOrder: createStoreOrder, quoteRoute: quoteRoute,
+    guestTracking: guestTracking,
+    driverAdvanceOrder: driverAdvanceOrder, driverAdvanceRide: driverAdvanceRide,
+    cancelOrder: cancelOrder, cancelRide: cancelRide, cancelGuestJob: cancelGuestJob,
+    registerDriver: registerDriver, registerDriverDocument: registerDriverDocument,
+    adminSetDriverStatus: adminSetDriverStatus,
+    adminReviewDocument: adminReviewDocument,
+    adminReleaseCounterOffer: adminReleaseCounterOffer,
     expireOffers: expireOffers, driverSetOnline: driverSetOnline,
     driverHeartbeat: driverHeartbeat, driverMyOffer: driverMyOffer,
     driverAcceptOffer: driverAcceptOffer, driverDeclineOffer: driverDeclineOffer,

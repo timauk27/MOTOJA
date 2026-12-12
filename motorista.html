@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=18">
-<script src="config.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=19">
+<script src="config.js?v=19"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
-<script src="pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="api/icon?tam=180">
+<script src="pwa.js?v=19" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -57,9 +57,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=18"></script>
+<script src="mapa.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script>
 (async function () {
   var s = await MJ.guard();
@@ -291,8 +291,12 @@
         + '<strong>Entrega:</strong> ' + MJ.esc(order.dropoff_address) + '<br>'
         + '<strong>Você recebe:</strong> ' + MJ.brl(order.driver_amount) + '</p>'
         + '<div class="map-actions">'
-        + '<button class="btn btn-sm" type="button" data-job="order" data-next="picked_up">Peguei</button>'
-        + '<button class="btn btn-dark btn-sm" type="button" data-job="order" data-next="delivered">Entreguei</button>'
+        + ((order.status==='accepted'||order.status==='preparing')
+            ? '<button class="btn btn-sm" type="button" data-job="order" data-next="picked_up">Peguei</button>' : '')
+        + (order.status==='picked_up'
+            ? '<button class="btn btn-sm" type="button" data-job="order" data-next="on_way">Sair para entrega</button>' : '')
+        + ((order.status==='picked_up'||order.status==='on_way')
+            ? '<button class="btn btn-dark btn-sm" type="button" data-job="order" data-next="delivered">Entreguei</button>' : '')
         + '<a class="btn btn-line btn-sm" href="entrega.html?id=' + MJ.esc(order.id) + '">Detalhes e mapa</a>'
         + '</div></div>';
     } else {
@@ -312,13 +316,10 @@
     Array.prototype.forEach.call(jobBox.querySelectorAll('[data-job]'), function (b) {
       b.addEventListener('click', async function () {
         b.disabled = true;
-        var table = b.dataset.job === 'order' ? 'orders' : 'rides';
         var jobId = b.dataset.job === 'order' ? order.id : ride.id;
-        var patch = { status: b.dataset.next };
-        if (b.dataset.next === 'delivered') patch.delivered_at = new Date().toISOString();
-        if (b.dataset.next === 'completed') patch.completed_at = new Date().toISOString();
-        if (b.dataset.next === 'in_progress') patch.started_at = new Date().toISOString();
-        var r = await MJ.sb().from(table).update(patch).eq('id', jobId);
+        var r = b.dataset.job === 'order'
+          ? await MJ.driverAdvanceOrder(jobId, b.dataset.next)
+          : await MJ.driverAdvanceRide(jobId, b.dataset.next);
         if (r.error) { MJ.toast('Não foi possível atualizar: ' + MJ.errMsg(r.error)); b.disabled = false; return; }
         MJ.toast('Atualizado no banco.');
         renderJob();

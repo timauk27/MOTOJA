@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=18">
-<script src="config.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=19">
+<script src="config.js?v=19"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
-<script src="pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="api/icon?tam=180">
+<script src="pwa.js?v=19" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -48,9 +48,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=18"></script>
+<script src="mapa.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script>
 
 (async function () {
@@ -91,31 +91,39 @@
       +(d.notes?'<p class="small mute">Obs.: '+MJ.esc(d.notes)+'</p>':'')
       +'<div id="mapaEntrega" class="map-embed" role="img" aria-label="Mapa da entrega dentro do MotoJá"></div>'
       +'<p class="map-note">Mapa dentro do MotoJá. Marcadores só com coordenada registrada; <a href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(d.pickup_address)+'&destination='+encodeURIComponent(d.dropoff_address)+'" target="_blank" rel="noopener">abrir rota no Google Maps (opcional)</a>.</p>'
-      +(isDriver?'<div class="map-actions"><button class="btn btn-sm" id="actAceitar">Aceitar</button><button class="btn btn-dark btn-sm" id="actPeguei">Peguei</button><button class="btn btn-line btn-sm" id="actEntreguei">Entreguei</button></div>'
-        :'<p class="small mute">Os botões Aceitar / Peguei / Entreguei aparecem para o motorista atribuído, logado na conta dele.</p>')
+      +(isDriver?'<div class="map-actions">'
+        +((d.status==='accepted'||d.status==='preparing')?'<button class="btn btn-sm" id="actPeguei">Peguei</button>':'')
+        +(d.status==='picked_up'?'<button class="btn btn-sm" id="actSair">Sair para entrega</button>':'')
+        +((d.status==='picked_up'||d.status==='on_way')?'<button class="btn btn-dark btn-sm" id="actEntreguei">Entreguei</button>':'')
+        +'</div>'
+        :'<p class="small mute">Os botões Peguei / Entreguei aparecem para o motorista atribuído, logado na conta dele.</p>')
       +'</div>';
     if(!payStatus&&d.status!=='cancelled'){
       h+='<div class="card"><h3>Pagamento '+(d.payment_method==='pix'?'Pix':'cartão')+'</h3><p class="small mute">A cobrança ainda não foi gerada pelo servidor de pagamentos. Nenhum QR Code é mostrado até o gateway estar ligado — o pedido já está gravado no banco com o valor acima.</p></div>';
     }else if(payStatus==='paid'){
       h+='<div class="card"><h3>Pagamento confirmado</h3><p>'+MJ.brl(pay.data.amount)+' recebido.</p></div>';
     }
-    if(d.status!=='delivered'&&d.status!=='cancelled'){
+    if(['created','waiting_driver','accepted','preparing'].indexOf(d.status)>=0){
       h+='<p><button class="btn btn-line" id="cancelBtn">Cancelar entrega</button></p>';
     }
     box.innerHTML=h;
     if(window.MJMap)MJMap.init('mapaEntrega',{origem:d.pickup_address,destino:d.dropoff_address},
       {origem:d.pickup_lat?[d.pickup_lat,d.pickup_lng]:null,destino:d.dropoff_lat?[d.dropoff_lat,d.dropoff_lng]:null});
-    async function setStatus(status,extra){
-      var patch=Object.assign({status:status},extra||{});
-      var r=await MJ.sb().from('orders').update(patch).eq('id',d.id);
+    async function setStatus(status){
+      var r=await MJ.driverAdvanceOrder(d.id,status);
       if(r.error){MJ.toast('Não foi possível atualizar: '+MJ.errMsg(r.error));return;}
       d=await load(); render(); MJ.toast('Entrega atualizada no banco.');
     }
     var b;
-    b=document.getElementById('actAceitar'); if(b)b.addEventListener('click',function(){setStatus('accepted',{accepted_at:new Date().toISOString()});});
     b=document.getElementById('actPeguei'); if(b)b.addEventListener('click',function(){setStatus('picked_up');});
-    b=document.getElementById('actEntreguei'); if(b)b.addEventListener('click',function(){setStatus('delivered',{delivered_at:new Date().toISOString()});});
-    b=document.getElementById('cancelBtn'); if(b)b.addEventListener('click',function(){setStatus('cancelled',{cancelled_at:new Date().toISOString()});});
+    b=document.getElementById('actSair'); if(b)b.addEventListener('click',function(){setStatus('on_way');});
+    b=document.getElementById('actEntreguei'); if(b)b.addEventListener('click',function(){setStatus('delivered');});
+    b=document.getElementById('cancelBtn'); if(b)b.addEventListener('click',async function(){
+      if(!confirm('Cancelar esta entrega?'))return;
+      var r=await MJ.cancelOrder(d.id);
+      if(r.error){MJ.toast('Não foi possível cancelar: '+MJ.errMsg(r.error));return;}
+      d=await load(); render(); MJ.toast('Entrega cancelada.');
+    });
   }
   render();
   /* Polling: expira chamada vencida/chama próximo e atualiza a tela

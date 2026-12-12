@@ -10,16 +10,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=18">
-<script src="config.js?v=18"></script>
+<link rel="stylesheet" href="styles.css?v=19">
+<script src="config.js?v=19"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
-<script src="pwa.js?v=18" defer></script>
+<link rel="apple-touch-icon" href="api/icon?tam=180">
+<script src="pwa.js?v=19" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -63,15 +63,13 @@
         <div><label for="nOrigem">Endereço de coleta</label><input id="nOrigem" required placeholder="Rua, número, bairro"></div>
         <div><label for="nDestino">Endereço de entrega</label><input id="nDestino" required placeholder="Rua, número, bairro"></div>
       </div>
-      <div class="row2">
-        <div><label for="nKm">Distância (km)</label><input id="nKm" required inputmode="decimal" placeholder="Ex.: 2,0"></div>
-        <div><label for="nTel">Telefone do destinatário</label><input id="nTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
-      </div>
+      <div><label for="nTel">Telefone do destinatário</label><input id="nTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
       <label for="nObs">Observação (opcional)</label><textarea id="nObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
       <label for="nPag">Pagamento</label>
       <select id="nPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
-      <div class="quote"><div>Valor da entrega<small id="nInfo">R$ 10,00 até 2,5 km + R$ 2,00/km extra</small></div><b id="nQ">—</b></div>
-      <p style="margin-top:14px"><button class="btn">Criar entrega</button></p>
+      <div class="quote"><div>Valor da entrega<small id="nInfo">A distância é calculada pelo servidor a partir dos endereços — sem digitar km.</small></div><b id="nQ">—</b></div>
+      <p style="margin-top:14px"><button class="btn btn-line" type="button" id="nCotar">Calcular distância e valor</button>
+      <button class="btn">Criar entrega</button></p>
     </form>
 
     <h2>Entregas em andamento</h2>
@@ -81,9 +79,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=18"></script>
+<script src="mapa.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 <script>
 
 (async function () {
@@ -119,33 +117,36 @@
     }
   }
   function quote(){
-    var km=MJ.num(document.getElementById('nKm').value);
+    var origem=document.getElementById('nOrigem').value.trim();
+    var destino=document.getElementById('nDestino').value.trim();
     var q=document.getElementById('nQ'),info=document.getElementById('nInfo');
-    if(!(km>0)){q.textContent='—';info.textContent='Informe a distância';return;}
-    var pr=MJ.priceFor(km); q.textContent=MJ.brl(pr.total);
-    info.textContent=km+' km · estimativa; o banco confere o valor'+(pr.counterAllowed?' · fora da tabela: contraproposta permitida':'');
+    if(origem.length<5||destino.length<5){q.textContent='—';info.textContent='Informe coleta e entrega completos e toque em calcular.';return;}
+    info.textContent='Localizando endereços e calculando a rota…';
+    MJ.quoteRoute(origem,destino).then(function(r){
+      if(r.error){q.textContent='—';info.textContent=MJ.errMsg(r.error);return;}
+      q.textContent=MJ.brl(r.data.price_total);
+      info.textContent=String(r.data.distance_km).replace('.',',')+' km de rota calculada no servidor'
+        +(r.data.counter_offer_required?' · fora da tabela: negociação antes de chamar motorista':'');
+    });
   }
-  document.getElementById('nKm').addEventListener('input',quote);
+  document.getElementById('nCotar').addEventListener('click',quote);
   document.getElementById('fNova').addEventListener('submit',async function(e){
     e.preventDefault();
-    var km=Math.round(MJ.num(document.getElementById('nKm').value)*100)/100;
-    if(!(km>0)){MJ.toast('Informe a distância em km');return;}
-    var pr=MJ.priceFor(km);
-    var storeRes=await MJ.sb().from('stores').select('id,name').eq('owner_id',s.user.id).limit(1).maybeSingle();
+    var origem=document.getElementById('nOrigem').value.trim();
+    var destino=document.getElementById('nDestino').value.trim();
+    if(origem.length<5||destino.length<5){MJ.toast('Informe coleta e entrega completos (rua, número, bairro).');return;}
     var obs=document.getElementById('nObs').value.trim();
     var tel=document.getElementById('nTel').value.trim();
     var notes=[tel?'Destinatário: '+tel:'',obs].filter(Boolean).join(' · ')||null;
-    var r=await MJ.sb().from('orders').insert({
-      customer_id:s.user.id, store_id:storeRes.data?storeRes.data.id:null, status:'created',
-      pickup_address:document.getElementById('nOrigem').value.trim(),
-      dropoff_address:document.getElementById('nDestino').value.trim(),
-      distance_km:km, price_total:pr.total, driver_amount:pr.driver, company_amount:pr.company,
-      counter_offer_required:pr.counterAllowed,
-      payment_method:document.getElementById('nPag').value, notes:notes
-    }).select('id').single();
-    if(r.error){MJ.toast('Não foi possível criar a entrega: '+MJ.errMsg(r.error));return;}
-    MJ.toast('Entrega criada no banco por '+MJ.brl(pr.total)+'! Aguardando motorista.');
-    location.href='entrega.html?id='+r.data.id;
+    var btn=e.target.querySelector('button.btn:not(.btn-line)'); if(btn)btn.disabled=true;
+    var r=await MJ.createStoreOrder({origem:origem,destino:destino,
+      pagamento:document.getElementById('nPag').value,obs:notes});
+    if(btn)btn.disabled=false;
+    if(r.error||!r.data||!r.data.length){MJ.toast('Não foi possível criar a entrega: '+MJ.errMsg(r.error));return;}
+    var rec=r.data[0];
+    MJ.toast('Entrega criada por '+MJ.brl(rec.price_total)+' ('+String(rec.distance_km).replace('.',',')+' km calculados no servidor).'
+      +(rec.counter_offer_required?' Fora da tabela: negociação antes de chamar motorista.':' Aguardando motorista.'));
+    location.href='entrega.html?id='+rec.order_id;
   });
   render();
   /* Polling mantém o dispatch andando e o contador de online honesto. */
