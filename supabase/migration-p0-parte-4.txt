@@ -1,0 +1,262 @@
+-- MotoJá migration P0 auditoria — PARTE 4 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+
+-- Admin libera pedido/corrida fora da tabela (>10 km) pelo valor já
+-- calculado, depois da negociação fora do sistema. Só então o dispatch
+-- chama motorista. Não muda preço.
+create or replace function public.admin_release_counter_offer(
+  p_kind text, p_id uuid
+) returns table (kind text, record_id uuid, dispatch_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare v_next record;
+begin
+  if not public.is_admin() then raise exception 'só admin libera fora da tabela'; end if;
+  if p_kind = 'order' then
+    update public.orders set counter_offer_required = false
+     where id = p_id and status in ('created','waiting_driver') and driver_id is null;
+    if not found then raise exception 'pedido não está aguardando liberação'; end if;
+    perform public.audit_write(auth.uid(), 'counter_offer_released', 'orders', p_id);
+    select * into v_next from public.dispatch_next_internal(p_id, null);
+  elsif p_kind = 'ride' then
+    update public.rides set counter_offer_required = false
+     where id = p_id and status in ('requested','waiting_driver') and driver_id is null;
+    if not found then raise exception 'corrida não está aguardando liberação'; end if;
+    perform public.audit_write(auth.uid(), 'counter_offer_released', 'rides', p_id);
+    select * into v_next from public.dispatch_next_internal(null, p_id);
+  else
+    raise exception 'tipo inválido';
+  end if;
+  return query select p_kind, p_id, coalesce(v_next.dispatch_status, 'no_driver');
+end;
+$$;
+revoke all on function public.admin_release_counter_offer(text, uuid) from public, anon;
+grant execute on function public.admin_release_counter_offer(text, uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 5) Motorista: cadastro por RPC, identidade travada, documento pending,
+--    aprovação com checklist no servidor
+-- ----------------------------------------------------------------------------
+create or replace function public.register_driver(
+  p_full_name text, p_phone text, p_cpf text, p_cnh_number text,
+  p_plate text, p_vehicle_model text, p_vehicle_color text,
+  p_vehicle_year integer, p_birth_date date, p_cnh_category text,
+  p_cnh_category_a_since date, p_cnh_ear boolean,
+  p_specialized_course boolean, p_reflective_vest boolean,
+  p_vehicle_rental_category boolean
+) returns table (driver_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.drivers%rowtype;
+  v_cpf text := regexp_replace(coalesce(p_cpf, ''), '\D', '', 'g');
+  v_plate text := upper(regexp_replace(coalesce(p_plate, ''), '[^A-Za-z0-9]', '', 'g'));
+  v_status public.driver_status;
+  v_identity_changed boolean;
+  v_vehicle_changed boolean;
+begin
+  if auth.uid() is null then raise exception 'faça login para se cadastrar como motorista'; end if;
+  if char_length(btrim(coalesce(p_full_name, ''))) not between 2 and 120 then
+    raise exception 'nome inválido';
+  end if;
+  if char_length(v_cpf) <> 11 then raise exception 'CPF inválido: informe os 11 dígitos'; end if;
+  if char_length(btrim(coalesce(p_cnh_number, ''))) not between 5 and 20 then
+    raise exception 'número da CNH inválido';
+  end if;
+  if char_length(v_plate) not between 7 and 8 then raise exception 'placa inválida'; end if;
+  if p_birth_date is null or p_birth_date > (current_date - interval '21 years') then
+    raise exception 'é preciso ter 21 anos completos';
+  end if;
+  if upper(coalesce(p_cnh_category, '')) not in ('A','AB') then
+    raise exception 'é preciso CNH categoria A';
+  end if;
+  if p_cnh_category_a_since is null
+     or p_cnh_category_a_since > (current_date - interval '2 years') then
+    raise exception 'é preciso ter CNH categoria A há pelo menos 2 anos';
+  end if;
+  if coalesce(p_specialized_course, false) is not true then
+    raise exception 'o curso especializado é obrigatório';
+  end if;
+  if p_vehicle_year is not null and (p_vehicle_year < 1990 or p_vehicle_year > 2100) then
+    raise exception 'ano do veículo inválido';
+  end if;
+  if exists (select 1 from public.drivers d
+              where d.cpf = v_cpf and d.id <> auth.uid()) then
+    raise exception 'este CPF já está cadastrado em outra conta';
+  end if;
+  if exists (select 1 from public.drivers d
+              where d.cnh_number = btrim(p_cnh_number) and d.id <> auth.uid()) then
+    raise exception 'esta CNH já está cadastrada em outra conta';
+  end if;
+
+  select * into v_old from public.drivers d where d.id = auth.uid() for update;
+  if found and v_old.status = 'approved' then
+    v_identity_changed :=
+      v_old.cpf is distinct from v_cpf
+      or v_old.cnh_number is distinct from btrim(p_cnh_number)
+      or upper(regexp_replace(coalesce(v_old.plate,''), '[^A-Za-z0-9]', '', 'g')) is distinct from v_plate
+      or v_old.birth_date is distinct from p_birth_date
+      or upper(coalesce(v_old.cnh_category,'')) is distinct from upper(p_cnh_category)
+      or v_old.cnh_category_a_since is distinct from p_cnh_category_a_since;
+    if v_identity_changed then
+      raise exception 'motorista aprovado não troca CPF, CNH, placa, nascimento ou categoria pelo cadastro. Fale com o admin do MotoJá.';
+    end if;
+    v_vehicle_changed :=
+      coalesce(v_old.vehicle_model,'') is distinct from coalesce(nullif(btrim(coalesce(p_vehicle_model,'')),''),'')
+      or coalesce(v_old.vehicle_color,'') is distinct from coalesce(nullif(btrim(coalesce(p_vehicle_color,'')),''),'')
+      or v_old.vehicle_year is distinct from p_vehicle_year
+      or v_old.cnh_ear is distinct from coalesce(p_cnh_ear, false)
+      or v_old.reflective_vest is distinct from coalesce(p_reflective_vest, false)
+      or v_old.vehicle_rental_category is distinct from coalesce(p_vehicle_rental_category, false);
+    -- Trocar a moto/equipamento: volta para conferência e sai da fila.
+    v_status := case when v_vehicle_changed then 'pending'::public.driver_status
+                     else 'approved'::public.driver_status end;
+  else
+    v_status := 'pending';
+    v_vehicle_changed := true;
+  end if;
+
+  update public.profiles
+     set role = case when role = 'admin' then role else 'driver'::public.user_role end,
+         full_name = btrim(p_full_name),
+         phone = nullif(btrim(coalesce(p_phone, '')), '')
+   where id = auth.uid();
+  if not found then raise exception 'perfil não encontrado para esta conta'; end if;
+
+  insert into public.drivers (
+    id, cpf, cnh_number, plate, vehicle_model, vehicle_color, vehicle_year,
+    status, is_online, birth_date, cnh_category, cnh_category_a_since,
+    cnh_ear, specialized_course_completed, reflective_vest,
+    vehicle_rental_category,
+    legal_requirements_checked_at, legal_requirements_checked_by
+  ) values (
+    auth.uid(), v_cpf, btrim(p_cnh_number), v_plate,
+    nullif(btrim(coalesce(p_vehicle_model, '')), ''),
+    nullif(btrim(coalesce(p_vehicle_color, '')), ''),
+    p_vehicle_year, v_status, false, p_birth_date,
+    upper(p_cnh_category), p_cnh_category_a_since,
+    coalesce(p_cnh_ear, false), true,
+    coalesce(p_reflective_vest, false), coalesce(p_vehicle_rental_category, false),
+    case when v_status = 'approved' then v_old.legal_requirements_checked_at end,
+    case when v_status = 'approved' then v_old.legal_requirements_checked_by end
+  )
+  on conflict (id) do update set
+    cpf = excluded.cpf, cnh_number = excluded.cnh_number, plate = excluded.plate,
+    vehicle_model = excluded.vehicle_model, vehicle_color = excluded.vehicle_color,
+    vehicle_year = excluded.vehicle_year, status = excluded.status,
+    is_online = case when excluded.status = 'approved' then public.drivers.is_online else false end,
+    current_lat = case when excluded.status = 'approved' then public.drivers.current_lat else null end,
+    current_lng = case when excluded.status = 'approved' then public.drivers.current_lng else null end,
+    birth_date = excluded.birth_date, cnh_category = excluded.cnh_category,
+    cnh_category_a_since = excluded.cnh_category_a_since,
+    cnh_ear = excluded.cnh_ear,
+    specialized_course_completed = excluded.specialized_course_completed,
+    reflective_vest = excluded.reflective_vest,
+    vehicle_rental_category = excluded.vehicle_rental_category,
+    legal_requirements_checked_at = excluded.legal_requirements_checked_at,
+    legal_requirements_checked_by = excluded.legal_requirements_checked_by;
+  perform public.audit_write(auth.uid(), 'driver_registered', 'drivers', auth.uid(),
+    case when v_old.id is not null then jsonb_build_object('status', v_old.status::text) end,
+    jsonb_build_object('status', v_status::text));
+  return query select auth.uid(), v_status::text;
+end;
+$$;
+revoke all on function public.register_driver(
+  text, text, text, text, text, text, text, integer, date, text,
+  date, boolean, boolean, boolean, boolean) from public, anon;
+grant execute on function public.register_driver(
+  text, text, text, text, text, text, text, integer, date, text,
+  date, boolean, boolean, boolean, boolean) to authenticated;
+
+-- Documento sempre nasce 'pending', sem revisor. Reenviar documento de
+-- identidade sendo aprovado derruba para conferência de novo.
+create or replace function public.register_driver_document(
+  p_doc_type public.document_type, p_file_path text
+) returns table (document_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_driver public.drivers%rowtype;
+  v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'faça login como motorista'; end if;
+  select * into v_driver from public.drivers d where d.id = auth.uid() for update;
+  if not found then raise exception 'cadastro de motorista não encontrado'; end if;
+  if p_file_path is null
+     or split_part(p_file_path, '/', 1) <> auth.uid()::text
+     or char_length(p_file_path) > 500
+     or p_file_path like '%..%' then
+    raise exception 'caminho de documento inválido';
+  end if;
+  insert into public.driver_documents (driver_id, doc_type, file_path, status, reviewed_by, reviewed_at, notes)
+  values (auth.uid(), p_doc_type, p_file_path, 'pending', null, null, null)
+  on conflict (driver_id, doc_type) do update
+    set file_path = excluded.file_path, status = 'pending',
+        reviewed_by = null, reviewed_at = null, notes = null
+  returning id into v_id;
+  if v_driver.status = 'approved'
+     and p_doc_type in ('cnh','cpf','plate','course_certificate','vehicle_document','inspection') then
+    update public.drivers
+       set status = 'pending', is_online = false,
+           current_lat = null, current_lng = null,
+           legal_requirements_checked_at = null, legal_requirements_checked_by = null
+     where id = auth.uid();
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where driver_id = auth.uid() and status = 'offered';
+  end if;
+  perform public.audit_write(auth.uid(), 'driver_document_sent', 'driver_documents', v_id,
+    null, jsonb_build_object('doc_type', p_doc_type::text));
+  return query select v_id, 'pending'::text;
+end;
+$$;
+revoke all on function public.register_driver_document(public.document_type, text)
+  from public, anon;
+grant execute on function public.register_driver_document(public.document_type, text)
+  to authenticated;
+
+-- Admin revisa documento (checklist visual registrado na auditoria).
+create or replace function public.admin_review_driver_document(
+  p_document_id uuid, p_status text, p_notes text default null
+) returns table (document_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare v_old public.driver_documents%rowtype;
+begin
+  if not public.is_admin() then raise exception 'só admin revisa documento'; end if;
+  if p_status not in ('approved','rejected','pending') then
+    raise exception 'status de documento inválido';
+  end if;
+  select * into v_old from public.driver_documents dd where dd.id = p_document_id for update;
+  if not found then raise exception 'documento não encontrado'; end if;
+  update public.driver_documents
+     set status = p_status::public.document_status,
+         reviewed_by = auth.uid(), reviewed_at = now(),
+         notes = nullif(btrim(coalesce(p_notes, '')), '')
+   where id = p_document_id;
+  if p_status = 'rejected' then
+    update public.drivers d
+       set status = case when d.status = 'approved' then 'pending'::public.driver_status else d.status end,
+           is_online = false, current_lat = null, current_lng = null
+     where d.id = v_old.driver_id;
+  end if;
+  perform public.audit_write(auth.uid(), 'driver_document_' || p_status,
+    'driver_documents', p_document_id,
+    jsonb_build_object('status', v_old.status::text, 'doc_type', v_old.doc_type::text),
+    jsonb_build_object('status', p_status));
+  return query select p_document_id, p_status;
+end;
+$$;
+revoke all on function public.admin_review_driver_document(uuid, text, text)
+  from public, anon;
+grant execute on function public.admin_review_driver_document(uuid, text, text)
+  to authenticated;

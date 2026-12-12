@@ -1,0 +1,26 @@
+-- MotoJá migration P0 auditoria — PARTE 7 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+
+-- ============================================================================
+-- VERIFICAÇÃO RÁPIDA (rode depois, se quiser):
+--   select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+--    where n.nspname = 'public' and proname in
+--      ('driver_advance_order','driver_advance_ride','cancel_order',
+--       'cancel_ride','cancel_guest_job','register_driver',
+--       'register_driver_document','admin_review_driver_document',
+--       'admin_set_driver_status','admin_release_counter_offer',
+--       'create_guest_order_internal','create_guest_ride_internal',
+--       'create_store_order_internal','get_guest_tracking')
+--    order by 1;
+--   -- Esperado: as 14 funções acima.
+--   select has_function_privilege('anon',
+--     'public.create_guest_order(text,text,text,text,numeric,public.payment_method,uuid,text)',
+--     'execute');
+--   -- Esperado: false (km digitado morreu).
+--   select has_table_privilege('authenticated', 'public.orders', 'insert'),
+--          has_table_privilege('authenticated', 'public.orders', 'update'),
+--          has_table_privilege('authenticated', 'public.orders', 'select');
+--   -- Esperado: false, false, true.
+-- ============================================================================

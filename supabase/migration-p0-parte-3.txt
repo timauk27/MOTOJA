@@ -1,0 +1,293 @@
+-- MotoJá migration P0 auditoria — PARTE 3 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+revoke all on function public.create_guest_ride(
+  text, text, text, text, numeric, public.payment_method, text)
+  from public, anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 4) Máquina de estados — transições só por RPC (ator + estado + campos)
+-- ----------------------------------------------------------------------------
+
+-- Motorista avança a entrega dele: accepted/preparing -> picked_up ->
+-- on_way -> delivered. Sem pular coleta, sem voltar, sem mexer em
+-- pedido de outro. deliveries acompanha na mesma transação.
+create or replace function public.driver_advance_order(
+  p_order_id uuid, p_next_status text
+) returns table (order_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.orders%rowtype;
+  v_allowed boolean;
+begin
+  if auth.uid() is null then raise exception 'faça login como motorista'; end if;
+  select * into v_old from public.orders o where o.id = p_order_id for update;
+  if not found then raise exception 'entrega não encontrada'; end if;
+  if v_old.driver_id is distinct from auth.uid() then
+    raise exception 'esta entrega não está atribuída a você';
+  end if;
+  if v_old.status::text = p_next_status then
+    return query select v_old.id, v_old.status::text; return; -- idempotente
+  end if;
+  v_allowed :=
+    (v_old.status in ('accepted','preparing') and p_next_status = 'picked_up')
+    or (v_old.status = 'picked_up' and p_next_status in ('on_way','delivered'))
+    or (v_old.status = 'on_way' and p_next_status = 'delivered');
+  if not v_allowed then
+    raise exception 'transição inválida: % -> %', v_old.status, p_next_status;
+  end if;
+  update public.orders
+     set status = p_next_status::public.order_status,
+         delivered_at = case when p_next_status = 'delivered' then now() else delivered_at end,
+         guest_token_expires_at = case
+           when p_next_status = 'delivered' and guest_tracking_token_hash is not null
+           then least(coalesce(guest_token_expires_at, now() + interval '2 hours'),
+                      now() + interval '2 hours')
+           else guest_token_expires_at end
+   where id = p_order_id;
+  update public.deliveries
+     set status = p_next_status::public.delivery_status,
+         picked_up_at = case when p_next_status = 'picked_up' then coalesce(picked_up_at, now()) else picked_up_at end,
+         delivered_at = case when p_next_status = 'delivered' then now() else delivered_at end
+   where deliveries.order_id = p_order_id and deliveries.driver_id = auth.uid();
+  perform public.audit_write(auth.uid(), 'order_' || p_next_status, 'orders', p_order_id,
+    jsonb_build_object('status', v_old.status::text),
+    jsonb_build_object('status', p_next_status));
+  return query select p_order_id, p_next_status;
+end;
+$$;
+revoke all on function public.driver_advance_order(uuid, text) from public, anon;
+grant execute on function public.driver_advance_order(uuid, text) to authenticated;
+
+-- Motorista avança a corrida dele: accepted -> on_way -> in_progress
+-- -> completed. Sem pular passageiro a bordo.
+create or replace function public.driver_advance_ride(
+  p_ride_id uuid, p_next_status text
+) returns table (ride_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.rides%rowtype;
+  v_allowed boolean;
+begin
+  if auth.uid() is null then raise exception 'faça login como motorista'; end if;
+  select * into v_old from public.rides r where r.id = p_ride_id for update;
+  if not found then raise exception 'corrida não encontrada'; end if;
+  if v_old.driver_id is distinct from auth.uid() then
+    raise exception 'esta corrida não está atribuída a você';
+  end if;
+  if v_old.status::text = p_next_status then
+    return query select v_old.id, v_old.status::text; return;
+  end if;
+  v_allowed :=
+    (v_old.status = 'accepted' and p_next_status = 'on_way')
+    or (v_old.status = 'on_way' and p_next_status = 'in_progress')
+    or (v_old.status = 'in_progress' and p_next_status = 'completed');
+  if not v_allowed then
+    raise exception 'transição inválida: % -> %', v_old.status, p_next_status;
+  end if;
+  update public.rides
+     set status = p_next_status::public.ride_status,
+         started_at = case when p_next_status = 'in_progress' then coalesce(started_at, now()) else started_at end,
+         completed_at = case when p_next_status = 'completed' then now() else completed_at end,
+         guest_token_expires_at = case
+           when p_next_status = 'completed' and guest_tracking_token_hash is not null
+           then least(coalesce(guest_token_expires_at, now() + interval '2 hours'),
+                      now() + interval '2 hours')
+           else guest_token_expires_at end
+   where id = p_ride_id;
+  perform public.audit_write(auth.uid(), 'ride_' || p_next_status, 'rides', p_ride_id,
+    jsonb_build_object('status', v_old.status::text),
+    jsonb_build_object('status', p_next_status));
+  return query select p_ride_id, p_next_status;
+end;
+$$;
+revoke all on function public.driver_advance_ride(uuid, text) from public, anon;
+grant execute on function public.driver_advance_ride(uuid, text) to authenticated;
+
+-- Cancelamento com regra por ator:
+--  admin: qualquer estado não-terminal.
+--  cliente/lojista dono: antes da coleta (created/waiting/accepted/preparing).
+--  motorista atribuído: antes da coleta.
+create or replace function public.cancel_order(p_order_id uuid)
+returns table (order_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.orders%rowtype;
+  v_is_admin boolean := public.is_admin();
+  v_is_owner boolean;
+  v_is_driver boolean;
+  v_is_store boolean;
+begin
+  if auth.uid() is null then raise exception 'faça login para cancelar'; end if;
+  select * into v_old from public.orders o where o.id = p_order_id for update;
+  if not found then raise exception 'entrega não encontrada'; end if;
+  if v_old.status = 'cancelled' then
+    return query select v_old.id, 'cancelled'::text; return;
+  end if;
+  if v_old.status = 'delivered' then
+    raise exception 'entrega já entregue não pode ser cancelada';
+  end if;
+  v_is_owner := v_old.customer_id is not null and v_old.customer_id = auth.uid();
+  v_is_driver := v_old.driver_id is not null and v_old.driver_id = auth.uid();
+  v_is_store := exists (select 1 from public.stores st
+                         where st.id = v_old.store_id and st.owner_id = auth.uid());
+  if not (v_is_admin or v_is_owner or v_is_driver or v_is_store) then
+    raise exception 'sem permissão para cancelar esta entrega';
+  end if;
+  if not v_is_admin and v_old.status in ('picked_up','on_way') then
+    raise exception 'entrega já coletada: cancelamento só com o suporte/admin';
+  end if;
+  update public.orders
+     set status = 'cancelled', cancelled_at = now(),
+         guest_token_expires_at = case
+           when guest_tracking_token_hash is not null
+           then least(coalesce(guest_token_expires_at, now() + interval '2 hours'),
+                      now() + interval '2 hours')
+           else guest_token_expires_at end
+   where id = p_order_id;
+  update public.deliveries d set status = 'cancelled'
+   where d.order_id = p_order_id and d.status not in ('delivered','cancelled');
+  update public.dispatch_offers f set status = 'expired', responded_at = now()
+   where f.order_id = p_order_id and f.status = 'offered';
+  perform public.audit_write(auth.uid(), 'order_cancelled', 'orders', p_order_id,
+    jsonb_build_object('status', v_old.status::text),
+    jsonb_build_object('status', 'cancelled', 'by_admin', v_is_admin));
+  perform public.dispatch_waiting_internal(20);
+  return query select p_order_id, 'cancelled'::text;
+end;
+$$;
+revoke all on function public.cancel_order(uuid) from public, anon;
+grant execute on function public.cancel_order(uuid) to authenticated;
+
+create or replace function public.cancel_ride(p_ride_id uuid)
+returns table (ride_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.rides%rowtype;
+  v_is_admin boolean := public.is_admin();
+begin
+  if auth.uid() is null then raise exception 'faça login para cancelar'; end if;
+  select * into v_old from public.rides r where r.id = p_ride_id for update;
+  if not found then raise exception 'corrida não encontrada'; end if;
+  if v_old.status = 'cancelled' then
+    return query select v_old.id, 'cancelled'::text; return;
+  end if;
+  if v_old.status = 'completed' then
+    raise exception 'corrida já concluída não pode ser cancelada';
+  end if;
+  if not (v_is_admin
+          or (v_old.customer_id is not null and v_old.customer_id = auth.uid())
+          or (v_old.driver_id is not null and v_old.driver_id = auth.uid())) then
+    raise exception 'sem permissão para cancelar esta corrida';
+  end if;
+  if not v_is_admin and v_old.status = 'in_progress' then
+    raise exception 'corrida em andamento: cancelamento só com o suporte/admin';
+  end if;
+  update public.rides
+     set status = 'cancelled', cancelled_at = now(),
+         guest_token_expires_at = case
+           when guest_tracking_token_hash is not null
+           then least(coalesce(guest_token_expires_at, now() + interval '2 hours'),
+                      now() + interval '2 hours')
+           else guest_token_expires_at end
+   where id = p_ride_id;
+  update public.dispatch_offers f set status = 'expired', responded_at = now()
+   where f.ride_id = p_ride_id and f.status = 'offered';
+  perform public.audit_write(auth.uid(), 'ride_cancelled', 'rides', p_ride_id,
+    jsonb_build_object('status', v_old.status::text),
+    jsonb_build_object('status', 'cancelled', 'by_admin', v_is_admin));
+  perform public.dispatch_waiting_internal(20);
+  return query select p_ride_id, 'cancelled'::text;
+end;
+$$;
+revoke all on function public.cancel_ride(uuid) from public, anon;
+grant execute on function public.cancel_ride(uuid) to authenticated;
+
+-- Guest cancela pelo token (antes da coleta / antes de embarcar).
+create or replace function public.cancel_guest_job(p_token text)
+returns table (kind text, record_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_hash text;
+  v_order public.orders%rowtype;
+  v_ride public.rides%rowtype;
+begin
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+    raise exception 'token de acompanhamento inválido';
+  end if;
+  v_hash := encode(digest(p_token, 'sha256'), 'hex');
+  select * into v_order from public.orders o
+   where o.guest_tracking_token_hash = v_hash
+     and (o.guest_token_expires_at is null or o.guest_token_expires_at > now())
+   for update;
+  if found then
+    if v_order.status = 'cancelled' then
+      return query select 'order'::text, v_order.id, 'cancelled'::text; return;
+    end if;
+    if v_order.status in ('picked_up','on_way','delivered') then
+      raise exception 'entrega já coletada não pode ser cancelada por aqui';
+    end if;
+    update public.orders
+       set status = 'cancelled', cancelled_at = now(),
+           guest_token_expires_at = least(
+             coalesce(guest_token_expires_at, now() + interval '2 hours'),
+             now() + interval '2 hours')
+     where id = v_order.id;
+    update public.deliveries set status = 'cancelled'
+     where order_id = v_order.id and status not in ('delivered','cancelled');
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where order_id = v_order.id and status = 'offered';
+    perform public.audit_write(null, 'guest_order_cancelled', 'orders', v_order.id,
+      jsonb_build_object('status', v_order.status::text),
+      jsonb_build_object('status', 'cancelled'));
+    perform public.dispatch_waiting_internal(20);
+    return query select 'order'::text, v_order.id, 'cancelled'::text;
+    return;
+  end if;
+  select * into v_ride from public.rides r
+   where r.guest_tracking_token_hash = v_hash
+     and (r.guest_token_expires_at is null or r.guest_token_expires_at > now())
+   for update;
+  if found then
+    if v_ride.status = 'cancelled' then
+      return query select 'ride'::text, v_ride.id, 'cancelled'::text; return;
+    end if;
+    if v_ride.status in ('in_progress','completed') then
+      raise exception 'corrida já em andamento não pode ser cancelada por aqui';
+    end if;
+    update public.rides
+       set status = 'cancelled', cancelled_at = now(),
+           guest_token_expires_at = least(
+             coalesce(guest_token_expires_at, now() + interval '2 hours'),
+             now() + interval '2 hours')
+     where id = v_ride.id;
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where ride_id = v_ride.id and status = 'offered';
+    perform public.audit_write(null, 'guest_ride_cancelled', 'rides', v_ride.id,
+      jsonb_build_object('status', v_ride.status::text),
+      jsonb_build_object('status', 'cancelled'));
+    perform public.dispatch_waiting_internal(20);
+    return query select 'ride'::text, v_ride.id, 'cancelled'::text;
+    return;
+  end if;
+  raise exception 'pedido não encontrado ou acompanhamento expirado';
+end;
+$$;
+revoke all on function public.cancel_guest_job(text) from public;
+grant execute on function public.cancel_guest_job(text) to anon, authenticated;

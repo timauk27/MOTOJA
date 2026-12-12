@@ -1,0 +1,293 @@
+-- MotoJá migration P0 auditoria — PARTE 6 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+
+-- Motorista offline apaga coordenadas (não fica rastreável parado).
+create or replace function public.driver_set_online(
+  p_online boolean, p_lat numeric default null, p_lng numeric default null
+)
+returns table (is_online boolean, driver_status text, last_seen_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare v_status text;
+begin
+  if auth.uid() is null then raise exception 'faça login como motorista'; end if;
+  select d.status::text into v_status
+    from public.drivers d where d.id = auth.uid() for update;
+  if not found then
+    raise exception 'cadastro de motorista não encontrado para esta conta';
+  end if;
+  if p_online and v_status <> 'approved' then
+    raise exception 'só motorista aprovado pode ficar online (status atual: %)', v_status;
+  end if;
+  if p_lat is not null and (p_lat < -90 or p_lat > 90) then
+    raise exception 'latitude inválida';
+  end if;
+  if p_lng is not null and (p_lng < -180 or p_lng > 180) then
+    raise exception 'longitude inválida';
+  end if;
+  update public.drivers
+     set is_online = coalesce(p_online, false),
+         current_lat = case when coalesce(p_online, false)
+                            then coalesce(p_lat, current_lat) else null end,
+         current_lng = case when coalesce(p_online, false)
+                            then coalesce(p_lng, current_lng) else null end,
+         last_seen_at = now()
+   where id = auth.uid();
+  if p_online then
+    perform public.expire_offers_internal();
+    perform public.dispatch_waiting_internal(20);
+  else
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where driver_id = auth.uid() and status = 'offered';
+    perform public.dispatch_waiting_internal(20);
+  end if;
+  return query
+    select d.is_online, d.status::text, d.last_seen_at
+      from public.drivers d where d.id = auth.uid();
+end;
+$$;
+revoke all on function public.driver_set_online(boolean, numeric, numeric)
+  from public, anon;
+grant execute on function public.driver_set_online(boolean, numeric, numeric)
+  to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 7) Acompanhamento guest: token expira, GPS só com trabalho ativo e
+--    heartbeat fresco, fora-da-tabela aparece como 'negotiation'
+-- ----------------------------------------------------------------------------
+drop function if exists public.get_guest_tracking(text);
+create or replace function public.get_guest_tracking(p_token text)
+returns table (
+  kind text, record_id uuid, status text, dispatch_state text,
+  price_total numeric, counter_offer_required boolean,
+  driver_name text, vehicle_model text, vehicle_color text, plate text,
+  driver_lat numeric, driver_lng numeric, created_at timestamptz,
+  distance_km numeric, token_expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_hash text; v_order_id uuid; v_ride_id uuid;
+  v_last_dispatch timestamptz; v_counter boolean; v_status text;
+begin
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+    raise exception 'token de acompanhamento inválido';
+  end if;
+  v_hash := encode(digest(p_token, 'sha256'), 'hex');
+  select o.id, o.last_dispatch_at, o.counter_offer_required, o.status::text
+    into v_order_id, v_last_dispatch, v_counter, v_status
+    from public.orders o
+   where o.guest_tracking_token_hash = v_hash
+     and (o.guest_token_expires_at is null or o.guest_token_expires_at > now());
+  if v_order_id is null then
+    select r.id, r.last_dispatch_at, r.counter_offer_required, r.status::text
+      into v_ride_id, v_last_dispatch, v_counter, v_status
+      from public.rides r
+     where r.guest_tracking_token_hash = v_hash
+       and (r.guest_token_expires_at is null or r.guest_token_expires_at > now());
+  end if;
+  if v_order_id is null and v_ride_id is null then
+    return; -- expirado ou inexistente: nada vaza
+  end if;
+  -- Polling mantém a fila, mas sem martelar o banco a cada 5s por tela:
+  -- manutenção já tem trava de 5s; novo dispatch só se faz >10s ou se
+  -- a chamada ativa venceu.
+  if v_status in ('created','requested','waiting_driver') and not v_counter then
+    perform public.expire_offers_internal();
+    if v_last_dispatch is null or v_last_dispatch < now() - interval '10 seconds' then
+      perform public.dispatch_next_internal(v_order_id, v_ride_id);
+    end if;
+  end if;
+  return query
+    select 'order'::text, o.id, o.status::text,
+           case
+             when o.status = 'cancelled' then 'cancelled'
+             when o.status = 'delivered' then 'done'
+             when o.driver_id is not null then 'assigned'
+             when o.counter_offer_required then 'negotiation'
+             when exists (select 1 from public.dispatch_offers f
+                           where f.order_id = o.id and f.status = 'offered'
+                             and f.expires_at > now()) then 'calling'
+             else 'searching'
+           end,
+           o.price_total, o.counter_offer_required,
+           p.full_name, d.vehicle_model, d.vehicle_color, d.plate,
+           case when o.driver_id is not null
+                     and o.status in ('accepted','preparing','picked_up','on_way')
+                     and d.is_online and d.last_seen_at > now() - interval '90 seconds'
+                then d.current_lat end,
+           case when o.driver_id is not null
+                     and o.status in ('accepted','preparing','picked_up','on_way')
+                     and d.is_online and d.last_seen_at > now() - interval '90 seconds'
+                then d.current_lng end,
+           o.created_at, o.distance_km, o.guest_token_expires_at
+      from public.orders o
+      left join public.drivers d on d.id = o.driver_id
+      left join public.profiles p on p.id = d.id
+     where o.id = v_order_id
+    union all
+    select 'ride'::text, r.id, r.status::text,
+           case
+             when r.status = 'cancelled' then 'cancelled'
+             when r.status = 'completed' then 'done'
+             when r.driver_id is not null then 'assigned'
+             when r.counter_offer_required then 'negotiation'
+             when exists (select 1 from public.dispatch_offers f
+                           where f.ride_id = r.id and f.status = 'offered'
+                             and f.expires_at > now()) then 'calling'
+             else 'searching'
+           end,
+           r.price_total, r.counter_offer_required,
+           p.full_name, d.vehicle_model, d.vehicle_color, d.plate,
+           case when r.driver_id is not null
+                     and r.status in ('accepted','on_way','in_progress')
+                     and d.is_online and d.last_seen_at > now() - interval '90 seconds'
+                then d.current_lat end,
+           case when r.driver_id is not null
+                     and r.status in ('accepted','on_way','in_progress')
+                     and d.is_online and d.last_seen_at > now() - interval '90 seconds'
+                then d.current_lng end,
+           r.created_at, r.distance_km, r.guest_token_expires_at
+      from public.rides r
+      left join public.drivers d on d.id = r.driver_id
+      left join public.profiles p on p.id = d.id
+     where r.id = v_ride_id;
+end;
+$$;
+revoke all on function public.get_guest_tracking(text) from public;
+grant execute on function public.get_guest_tracking(text) to anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 8) Defesa em profundidade: trigger bloqueia DML direto do cliente em
+--    orders/rides/deliveries/drivers/driver_documents mesmo se alguma
+--    policy/grant voltar por engano. Servidor (RPC security definer,
+--    service_role, SQL Editor) passa.
+-- ----------------------------------------------------------------------------
+-- ATENÇÃO: security INVOKER de propósito — é assim que o trigger enxerga
+-- quem está escrevendo: cliente PostgREST = authenticated/anon (bloqueia);
+-- dentro de RPC security definer = postgres (passa).
+create or replace function public.guard_no_direct_dml()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if public.is_server_write() then
+    return coalesce(new, old);
+  end if;
+  raise exception 'escrita direta em % bloqueada: use o fluxo do MotoJá (RPC)', tg_table_name;
+end;
+$$;
+revoke all on function public.guard_no_direct_dml() from public, anon, authenticated;
+
+drop trigger if exists trg_orders_no_direct on public.orders;
+create trigger trg_orders_no_direct
+  before insert or update or delete on public.orders
+  for each row execute function public.guard_no_direct_dml();
+drop trigger if exists trg_rides_no_direct on public.rides;
+create trigger trg_rides_no_direct
+  before insert or update or delete on public.rides
+  for each row execute function public.guard_no_direct_dml();
+drop trigger if exists trg_deliveries_no_direct on public.deliveries;
+create trigger trg_deliveries_no_direct
+  before insert or update or delete on public.deliveries
+  for each row execute function public.guard_no_direct_dml();
+drop trigger if exists trg_drivers_no_direct on public.drivers;
+create trigger trg_drivers_no_direct
+  before insert or update or delete on public.drivers
+  for each row execute function public.guard_no_direct_dml();
+drop trigger if exists trg_driver_documents_no_direct on public.driver_documents;
+create trigger trg_driver_documents_no_direct
+  before insert or update or delete on public.driver_documents
+  for each row execute function public.guard_no_direct_dml();
+
+
+-- Guard do motorista vira INVOKER e reconhece escrita do servidor
+-- (RPCs register_driver/admin_set_driver_status precisam mudar status;
+-- cliente direto continua bloqueado aqui e no trigger anti-DML).
+create or replace function public.guard_driver_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  if new.is_online = true and new.status <> 'approved' then
+    if public.is_server_write() or public.is_admin() then
+      new.is_online := false;
+    else
+      raise exception 'só motorista aprovado pode ficar online';
+    end if;
+  end if;
+  if public.is_server_write() or public.is_admin() then
+    return new;
+  end if;
+  if new.status is distinct from old.status
+     or new.legal_requirements_checked_at is distinct from old.legal_requirements_checked_at
+     or new.legal_requirements_checked_by is distinct from old.legal_requirements_checked_by
+     or new.rating is distinct from old.rating
+     or new.total_rides is distinct from old.total_rides
+     or new.total_deliveries is distinct from old.total_deliveries then
+    raise exception 'status, conferência legal e estatísticas do motorista só mudam por admin/servidor';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_driver_update() from public, anon, authenticated;
+drop trigger if exists trg_drivers_guard on public.drivers;
+create trigger trg_drivers_guard
+  before update on public.drivers
+  for each row execute function public.guard_driver_update();
+
+-- Guard antigo de pedido/corrida (autoatribuição) não faz mais sentido:
+-- ninguém escreve direto. Remove para não mascarar a máquina de estados.
+drop trigger if exists trg_orders_guard on public.orders;
+drop trigger if exists trg_rides_guard on public.rides;
+drop function if exists public.guard_order_ride_update();
+
+-- ----------------------------------------------------------------------------
+-- 9) RLS/grants: leitura continua; escrita do cliente some das tabelas
+--    operacionais. (Policies de SELECT do schema-v2 permanecem.)
+-- ----------------------------------------------------------------------------
+drop policy if exists orders_insert_customer on public.orders;
+drop policy if exists orders_update_parties_or_admin on public.orders;
+drop policy if exists rides_insert_customer on public.rides;
+drop policy if exists rides_update_parties_or_admin on public.rides;
+drop policy if exists deliveries_insert_driver_or_admin on public.deliveries;
+drop policy if exists deliveries_update_driver_or_admin on public.deliveries;
+drop policy if exists drivers_insert_own on public.drivers;
+drop policy if exists drivers_update_own_or_admin on public.drivers;
+drop policy if exists driver_documents_insert_owner on public.driver_documents;
+drop policy if exists driver_documents_update_owner_or_admin on public.driver_documents;
+
+revoke insert, update, delete on
+  public.orders, public.rides, public.deliveries,
+  public.drivers, public.driver_documents
+  from authenticated;
+revoke all on
+  public.orders, public.rides, public.deliveries,
+  public.drivers, public.driver_documents
+  from public, anon;
+grant select on
+  public.orders, public.rides, public.deliveries,
+  public.drivers, public.driver_documents
+  to authenticated;
+
+-- calculate_price: só servidor (a tela usa /api/rota para estimativa).
+revoke all on function public.calculate_price(numeric)
+  from public, anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 10) Arranque: limpa GPS de offline e expira o que já venceu
+-- ----------------------------------------------------------------------------
+update public.drivers set current_lat = null, current_lng = null
+ where is_online = false and (current_lat is not null or current_lng is not null);
+update public.dispatch_maintenance set last_run_at = '-infinity'::timestamptz where id = 1;
+select public.expire_offers_internal() as chamadas_expiradas_no_arranque;

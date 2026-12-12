@@ -1,0 +1,304 @@
+-- MotoJá migration P0 auditoria — PARTE 5 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+
+-- Admin aprova/bloqueia/rejeita com checklist no servidor. Aprovar exige:
+-- 21+, CNH A/AB há 2+ anos, curso, colete, moto aluguel e documentos
+-- obrigatórios (foto, CNH, certificado do curso) aprovados um a um.
+create or replace function public.admin_set_driver_status(
+  p_driver_id uuid, p_status text
+) returns table (driver_id uuid, new_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_old public.drivers%rowtype;
+  v_missing text;
+begin
+  if not public.is_admin() then raise exception 'só admin altera status de motorista'; end if;
+  if p_status not in ('approved','suspended','rejected','pending') then
+    raise exception 'status de motorista inválido';
+  end if;
+  select * into v_old from public.drivers d where d.id = p_driver_id for update;
+  if not found then raise exception 'motorista não encontrado'; end if;
+  if p_status = 'approved' then
+    select string_agg(req, ', ') into v_missing from (
+      select '21 anos' as req where v_old.birth_date is null
+        or v_old.birth_date > (current_date - interval '21 years')
+      union all select 'CNH categoria A' where upper(coalesce(v_old.cnh_category,'')) not in ('A','AB')
+      union all select '2 anos de categoria A' where v_old.cnh_category_a_since is null
+        or v_old.cnh_category_a_since > (current_date - interval '2 years')
+      union all select 'curso especializado' where not v_old.specialized_course_completed
+      union all select 'colete refletivo' where not v_old.reflective_vest
+      union all select 'moto categoria aluguel' where not v_old.vehicle_rental_category
+      union all select 'documento aprovado: ' || t.doc_type
+        from (values ('photo'), ('cnh'), ('course_certificate')) as t(doc_type)
+       where not exists (select 1 from public.driver_documents dd
+                          where dd.driver_id = p_driver_id
+                            and dd.doc_type::text = t.doc_type
+                            and dd.status = 'approved')
+    ) m;
+    if v_missing is not null then
+      raise exception 'não dá para aprovar: falta conferir %', v_missing;
+    end if;
+  end if;
+  update public.drivers
+     set status = p_status::public.driver_status,
+         is_online = case when p_status = 'approved' then is_online else false end,
+         current_lat = case when p_status = 'approved' then current_lat else null end,
+         current_lng = case when p_status = 'approved' then current_lng else null end,
+         legal_requirements_checked_at = case when p_status = 'approved' then now() else legal_requirements_checked_at end,
+         legal_requirements_checked_by = case when p_status = 'approved' then auth.uid() else legal_requirements_checked_by end
+   where id = p_driver_id;
+  if p_status <> 'approved' then
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where driver_id = p_driver_id and status = 'offered';
+  end if;
+  perform public.audit_write(auth.uid(), 'driver_' || p_status, 'drivers', p_driver_id,
+    jsonb_build_object('status', v_old.status::text),
+    jsonb_build_object('status', p_status));
+  if p_status = 'approved' then perform public.dispatch_waiting_internal(20); end if;
+  return query select p_driver_id, p_status;
+end;
+$$;
+revoke all on function public.admin_set_driver_status(uuid, text) from public, anon;
+grant execute on function public.admin_set_driver_status(uuid, text) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 6) Dispatch: não chama fora da tabela, manutenção com trava de
+--    frequência, guest aguardando demais expira, offline apaga GPS
+-- ----------------------------------------------------------------------------
+
+-- dispatch_next_internal: mesma lógica da v11 + counter_offer_required
+-- não despacha (negociação antes) e status 'negotiation' no retorno.
+create or replace function public.dispatch_next_internal(
+  p_order_id uuid, p_ride_id uuid
+)
+returns table (offer_id uuid, driver_id uuid, expires_at timestamptz, dispatch_status text)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_kind text; v_status text; v_driver uuid; v_lat numeric; v_lng numeric;
+  v_counter boolean;
+  v_existing public.dispatch_offers%rowtype;
+  v_candidate record; v_offer_id uuid;
+  v_expires timestamptz := now() + interval '30 seconds';
+begin
+  if (p_order_id is null) = (p_ride_id is null) then
+    raise exception 'informe exatamente um pedido ou uma corrida';
+  end if;
+  if p_order_id is not null then
+    v_kind := 'order';
+    select o.status::text, o.driver_id, o.pickup_lat, o.pickup_lng, o.counter_offer_required
+      into v_status, v_driver, v_lat, v_lng, v_counter
+      from public.orders o where o.id = p_order_id for update;
+  else
+    v_kind := 'ride';
+    select r.status::text, r.driver_id, r.origin_lat, r.origin_lng, r.counter_offer_required
+      into v_status, v_driver, v_lat, v_lng, v_counter
+      from public.rides r where r.id = p_ride_id for update;
+  end if;
+  if not found then
+    return query select null::uuid, null::uuid, null::timestamptz, 'not_found'::text; return;
+  end if;
+  if v_driver is not null then
+    return query select null::uuid, v_driver, null::timestamptz, 'already_assigned'::text; return;
+  end if;
+  if v_status not in ('created', 'requested', 'waiting_driver') then
+    return query select null::uuid, null::uuid, null::timestamptz, 'not_waiting'::text; return;
+  end if;
+  if v_counter then
+    -- Fora da tabela: ninguém é chamado antes da negociação/liberação.
+    return query select null::uuid, null::uuid, null::timestamptz, 'negotiation'::text; return;
+  end if;
+
+  select * into v_existing from public.dispatch_offers f
+   where f.status = 'offered'
+     and ((v_kind = 'order' and f.order_id = p_order_id)
+       or (v_kind = 'ride' and f.ride_id = p_ride_id))
+   limit 1;
+  if found then
+    if v_existing.expires_at > now() then
+      return query select v_existing.id, v_existing.driver_id,
+                          v_existing.expires_at, 'already_offered'::text;
+      return;
+    end if;
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where id = v_existing.id and status = 'offered';
+  end if;
+
+  if v_kind = 'order' then
+    update public.orders o set status = 'waiting_driver', last_dispatch_at = now()
+     where o.id = p_order_id and o.driver_id is null;
+  else
+    update public.rides r set status = 'waiting_driver', last_dispatch_at = now()
+     where r.id = p_ride_id and r.driver_id is null;
+  end if;
+
+  select d.id,
+         case when v_lat is not null and v_lng is not null
+                   and d.current_lat is not null and d.current_lng is not null
+              then public.haversine_km(v_lat, v_lng, d.current_lat, d.current_lng)
+         end as dist_km
+    into v_candidate
+    from public.drivers d
+    join public.profiles p on p.id = d.id and p.is_active = true
+   where d.status = 'approved' and d.is_online = true
+     and d.last_seen_at is not null
+     and d.last_seen_at > now() - interval '90 seconds'
+     and not exists (select 1 from public.orders o
+                      where o.driver_id = d.id
+                        and o.status in ('accepted','preparing','picked_up','on_way'))
+     and not exists (select 1 from public.rides r
+                      where r.driver_id = d.id
+                        and r.status in ('accepted','on_way','in_progress'))
+     and not exists (select 1 from public.dispatch_offers f
+                      where f.driver_id = d.id and f.status = 'offered'
+                        and f.expires_at > now())
+     and not exists (select 1 from public.dispatch_offers f
+                      where f.driver_id = d.id
+                        and ((v_kind = 'order' and f.order_id = p_order_id)
+                          or (v_kind = 'ride' and f.ride_id = p_ride_id)))
+   order by dist_km asc nulls last, d.last_seen_at desc
+   limit 1
+   for update of d skip locked;
+
+  if not found or v_candidate.id is null then
+    return query select null::uuid, null::uuid, null::timestamptz, 'no_driver'::text; return;
+  end if;
+
+  insert into public.dispatch_offers
+    (order_id, ride_id, driver_id, status, distance_km, expires_at)
+  values (p_order_id, p_ride_id, v_candidate.id, 'offered',
+          v_candidate.dist_km, v_expires)
+  on conflict do nothing
+  returning id into v_offer_id;
+  if v_offer_id is null then
+    return query select null::uuid, null::uuid, null::timestamptz, 'already_offered'::text; return;
+  end if;
+
+  if v_kind = 'order' then
+    update public.orders o
+       set dispatch_attempts = o.dispatch_attempts + 1, last_dispatch_at = now()
+     where o.id = p_order_id;
+  else
+    update public.rides r
+       set dispatch_attempts = r.dispatch_attempts + 1, last_dispatch_at = now()
+     where r.id = p_ride_id;
+  end if;
+  return query select v_offer_id, v_candidate.id, v_expires, 'offered'::text;
+end;
+$$;
+revoke all on function public.dispatch_next_internal(uuid, uuid)
+  from public, anon, authenticated;
+
+-- Fila de espera ignora fora-da-tabela.
+create or replace function public.dispatch_waiting_internal(p_limit integer default 20)
+returns integer
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare v_job record; v_count integer := 0;
+begin
+  for v_job in
+    select 'order'::text as kind, o.id, o.created_at
+      from public.orders o
+     where o.driver_id is null and o.counter_offer_required = false
+       and o.status in ('created', 'waiting_driver')
+       and not exists (select 1 from public.dispatch_offers f
+                        where f.order_id = o.id and f.status = 'offered'
+                          and f.expires_at > now())
+    union all
+    select 'ride'::text, r.id, r.created_at
+      from public.rides r
+     where r.driver_id is null and r.counter_offer_required = false
+       and r.status in ('requested', 'waiting_driver')
+       and not exists (select 1 from public.dispatch_offers f
+                        where f.ride_id = r.id and f.status = 'offered'
+                          and f.expires_at > now())
+    order by created_at asc
+    limit greatest(coalesce(p_limit, 20), 1)
+  loop
+    if v_job.kind = 'order' then
+      perform public.dispatch_next_internal(v_job.id, null);
+    else
+      perform public.dispatch_next_internal(null, v_job.id);
+    end if;
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+revoke all on function public.dispatch_waiting_internal(integer)
+  from public, anon, authenticated;
+
+-- Manutenção: trava de 5s (polling em massa não vira DoS), motorista
+-- sumido sai e apaga GPS, guest aguardando há 2h+ é cancelado.
+create or replace function public.expire_offers_internal()
+returns integer
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_offer record; v_count integer := 0; v_last timestamptz;
+begin
+  select last_run_at into v_last from public.dispatch_maintenance
+   where id = 1 for update skip locked;
+  if not found then return 0; end if; -- outra manutenção em andamento
+  if v_last > now() - interval '5 seconds' then return 0; end if;
+  update public.dispatch_maintenance set last_run_at = now() where id = 1;
+
+  update public.drivers
+     set is_online = false, current_lat = null, current_lng = null
+   where is_online = true
+     and (last_seen_at is null or last_seen_at <= now() - interval '90 seconds');
+
+  -- Guest esperando motorista há mais de 2 horas: cancela (não prende
+  -- a fila nem o telefone do cliente para sempre).
+  update public.orders
+     set status = 'cancelled', cancelled_at = now(),
+         guest_token_expires_at = least(
+           coalesce(guest_token_expires_at, now() + interval '2 hours'),
+           now() + interval '2 hours')
+   where guest_phone is not null and driver_id is null
+     and status in ('created','waiting_driver')
+     and created_at < now() - interval '2 hours';
+  update public.rides
+     set status = 'cancelled', cancelled_at = now(),
+         guest_token_expires_at = least(
+           coalesce(guest_token_expires_at, now() + interval '2 hours'),
+           now() + interval '2 hours')
+   where guest_phone is not null and driver_id is null
+     and status in ('requested','waiting_driver')
+     and created_at < now() - interval '2 hours';
+
+  for v_offer in
+    select f.id, f.order_id, f.ride_id
+      from public.dispatch_offers f
+     where f.status = 'offered' and f.expires_at <= now()
+     order by f.expires_at asc limit 50
+     for update skip locked
+  loop
+    update public.dispatch_offers set status = 'expired', responded_at = now()
+     where id = v_offer.id and status = 'offered';
+    if found then
+      v_count := v_count + 1;
+      perform public.dispatch_next_internal(v_offer.order_id, v_offer.ride_id);
+    end if;
+  end loop;
+  return v_count;
+end;
+$$;
+revoke all on function public.expire_offers_internal()
+  from public, anon, authenticated;
+
+-- expire_offers pública: só logado (telas do lojista/motorista/admin).
+-- O guest mantém a fila pelo get_guest_tracking com o token dele.
+revoke all on function public.expire_offers() from public, anon;
+grant execute on function public.expire_offers() to authenticated;

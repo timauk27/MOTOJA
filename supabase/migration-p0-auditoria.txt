@@ -44,9 +44,11 @@ create extension if not exists pgcrypto;
 -- ----------------------------------------------------------------------------
 -- 0) Colunas novas
 -- ----------------------------------------------------------------------------
+alter table public.orders add column if not exists guest_tracking_token_hash text;
 alter table public.orders add column if not exists guest_ip_hash text;
 alter table public.orders add column if not exists guest_token_expires_at timestamptz;
 alter table public.orders add column if not exists distance_source text;
+alter table public.rides  add column if not exists guest_tracking_token_hash text;
 alter table public.rides  add column if not exists guest_ip_hash text;
 alter table public.rides  add column if not exists guest_token_expires_at timestamptz;
 alter table public.rides  add column if not exists distance_source text;

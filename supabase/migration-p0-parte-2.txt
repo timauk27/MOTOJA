@@ -1,0 +1,286 @@
+-- MotoJá migration P0 auditoria — PARTE 2 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+
+
+-- ----------------------------------------------------------------------------
+-- 3) Criação interna (SÓ servidor): coordenadas + km já calculados pela
+--    API (geocodificação + rota). Preço continua calculado aqui dentro
+--    a partir de pricing_config — a API não informa valor.
+-- ----------------------------------------------------------------------------
+create or replace function public.create_guest_order_internal(
+  p_guest_name text, p_guest_phone text,
+  p_pickup_address text, p_dropoff_address text,
+  p_pickup_lat numeric, p_pickup_lng numeric,
+  p_dropoff_lat numeric, p_dropoff_lng numeric,
+  p_distance_km numeric, p_distance_source text,
+  p_payment_method public.payment_method,
+  p_store_id uuid default null, p_notes text default null,
+  p_ip_hash text default null
+)
+returns table (
+  order_id uuid, tracking_token text, price_total numeric,
+  driver_amount numeric, company_amount numeric,
+  counter_offer_required boolean, distance_km numeric
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_guest_phone, ''), '\D', '', 'g');
+  v_token text := encode(gen_random_bytes(32), 'hex');
+  v_price record; v_id uuid;
+begin
+  if not public.is_direct_server() then
+    raise exception 'criação de pedido só pelo servidor do MotoJá';
+  end if;
+  if char_length(btrim(coalesce(p_guest_name, ''))) not between 2 and 120 then
+    raise exception 'nome inválido';
+  end if;
+  -- Remove código do país se vier com 55 na frente.
+  if char_length(v_phone) in (12, 13) and left(v_phone, 2) = '55' then
+    v_phone := substr(v_phone, 3);
+  end if;
+  if not public.valid_br_phone(v_phone) then
+    raise exception 'telefone inválido: informe DDD + número';
+  end if;
+  if char_length(btrim(coalesce(p_pickup_address, ''))) not between 5 and 500
+     or char_length(btrim(coalesce(p_dropoff_address, ''))) not between 5 and 500 then
+    raise exception 'endereço de coleta/entrega inválido';
+  end if;
+  if lower(btrim(p_pickup_address)) = lower(btrim(p_dropoff_address)) then
+    raise exception 'origem e destino são o mesmo endereço';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'observação longa demais';
+  end if;
+  if not public.valid_job_coords(p_pickup_lat, p_pickup_lng)
+     or not public.valid_job_coords(p_dropoff_lat, p_dropoff_lng) then
+    raise exception 'não conseguimos localizar estes endereços na região de Entre Rios de Minas. Confira rua, número e bairro.';
+  end if;
+  if p_distance_km is null or p_distance_km <= 0 or p_distance_km > 50 then
+    raise exception 'distância fora da área de atendimento do piloto (até 50 km)';
+  end if;
+  -- Sanidade: rota não pode ser menor que a linha reta nem absurda.
+  if p_distance_km < public.haversine_km(p_pickup_lat, p_pickup_lng, p_dropoff_lat, p_dropoff_lng) * 0.9
+     or p_distance_km > greatest(public.haversine_km(p_pickup_lat, p_pickup_lng, p_dropoff_lat, p_dropoff_lng) * 3, 5) then
+    raise exception 'distância calculada inconsistente com os endereços';
+  end if;
+  if p_store_id is not null and not exists (
+    select 1 from public.stores st where st.id = p_store_id and st.is_active = true
+  ) then
+    raise exception 'loja não encontrada ou inativa';
+  end if;
+  perform public.guest_rate_check(v_phone, p_ip_hash, p_pickup_address, p_dropoff_address);
+  select * into v_price from public.calculate_price(round(p_distance_km, 2));
+  insert into public.orders (
+    customer_id, guest_name, guest_phone, guest_tracking_token_hash,
+    guest_token_expires_at, guest_ip_hash, counter_offer_required,
+    store_id, status, pickup_address, pickup_lat, pickup_lng,
+    dropoff_address, dropoff_lat, dropoff_lng, distance_km, distance_source,
+    price_total, driver_amount, company_amount, payment_method, notes
+  ) values (
+    null, btrim(p_guest_name), v_phone,
+    encode(digest(v_token, 'sha256'), 'hex'),
+    now() + interval '24 hours', p_ip_hash, v_price.counter_offer_required,
+    p_store_id, 'created', btrim(p_pickup_address), p_pickup_lat, p_pickup_lng,
+    btrim(p_dropoff_address), p_dropoff_lat, p_dropoff_lng,
+    round(p_distance_km, 2), coalesce(nullif(p_distance_source, ''), 'osrm'),
+    v_price.price_total, v_price.driver_amount, v_price.company_amount,
+    p_payment_method, nullif(btrim(coalesce(p_notes, '')), '')
+  ) returning id into v_id;
+  perform public.audit_write(null, 'guest_order_created', 'orders', v_id, null,
+    jsonb_build_object('distance_km', round(p_distance_km, 2), 'price_total', v_price.price_total));
+  return query select v_id, v_token, v_price.price_total,
+    v_price.driver_amount, v_price.company_amount,
+    v_price.counter_offer_required, round(p_distance_km, 2);
+end;
+$$;
+revoke all on function public.create_guest_order_internal(
+  text, text, text, text, numeric, numeric, numeric, numeric,
+  numeric, text, public.payment_method, uuid, text, text)
+  from public, anon, authenticated;
+
+create or replace function public.create_guest_ride_internal(
+  p_guest_name text, p_guest_phone text,
+  p_origin_address text, p_destination_address text,
+  p_origin_lat numeric, p_origin_lng numeric,
+  p_destination_lat numeric, p_destination_lng numeric,
+  p_distance_km numeric, p_distance_source text,
+  p_payment_method public.payment_method,
+  p_notes text default null, p_ip_hash text default null
+)
+returns table (
+  ride_id uuid, tracking_token text, price_total numeric,
+  driver_amount numeric, company_amount numeric,
+  counter_offer_required boolean, distance_km numeric
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_phone text := regexp_replace(coalesce(p_guest_phone, ''), '\D', '', 'g');
+  v_token text := encode(gen_random_bytes(32), 'hex');
+  v_price record; v_id uuid;
+begin
+  if not public.is_direct_server() then
+    raise exception 'criação de corrida só pelo servidor do MotoJá';
+  end if;
+  if char_length(btrim(coalesce(p_guest_name, ''))) not between 2 and 120 then
+    raise exception 'nome inválido';
+  end if;
+  if char_length(v_phone) in (12, 13) and left(v_phone, 2) = '55' then
+    v_phone := substr(v_phone, 3);
+  end if;
+  if not public.valid_br_phone(v_phone) then
+    raise exception 'telefone inválido: informe DDD + número';
+  end if;
+  if char_length(btrim(coalesce(p_origin_address, ''))) not between 5 and 500
+     or char_length(btrim(coalesce(p_destination_address, ''))) not between 5 and 500 then
+    raise exception 'endereço de origem/destino inválido';
+  end if;
+  if lower(btrim(p_origin_address)) = lower(btrim(p_destination_address)) then
+    raise exception 'origem e destino são o mesmo endereço';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'observação longa demais';
+  end if;
+  if not public.valid_job_coords(p_origin_lat, p_origin_lng)
+     or not public.valid_job_coords(p_destination_lat, p_destination_lng) then
+    raise exception 'não conseguimos localizar estes endereços na região de Entre Rios de Minas. Confira rua, número e bairro.';
+  end if;
+  if p_distance_km is null or p_distance_km <= 0 or p_distance_km > 50 then
+    raise exception 'distância fora da área de atendimento do piloto (até 50 km)';
+  end if;
+  if p_distance_km < public.haversine_km(p_origin_lat, p_origin_lng, p_destination_lat, p_destination_lng) * 0.9
+     or p_distance_km > greatest(public.haversine_km(p_origin_lat, p_origin_lng, p_destination_lat, p_destination_lng) * 3, 5) then
+    raise exception 'distância calculada inconsistente com os endereços';
+  end if;
+  perform public.guest_rate_check(v_phone, p_ip_hash, p_origin_address, p_destination_address);
+  select * into v_price from public.calculate_price(round(p_distance_km, 2));
+  insert into public.rides (
+    customer_id, guest_name, guest_phone, guest_tracking_token_hash,
+    guest_token_expires_at, guest_ip_hash, counter_offer_required, status,
+    origin_address, origin_lat, origin_lng,
+    destination_address, destination_lat, destination_lng,
+    distance_km, distance_source,
+    price_total, driver_amount, company_amount, payment_method, notes
+  ) values (
+    null, btrim(p_guest_name), v_phone,
+    encode(digest(v_token, 'sha256'), 'hex'),
+    now() + interval '24 hours', p_ip_hash, v_price.counter_offer_required,
+    'requested', btrim(p_origin_address), p_origin_lat, p_origin_lng,
+    btrim(p_destination_address), p_destination_lat, p_destination_lng,
+    round(p_distance_km, 2), coalesce(nullif(p_distance_source, ''), 'osrm'),
+    v_price.price_total, v_price.driver_amount, v_price.company_amount,
+    p_payment_method, nullif(btrim(coalesce(p_notes, '')), '')
+  ) returning id into v_id;
+  perform public.audit_write(null, 'guest_ride_created', 'rides', v_id, null,
+    jsonb_build_object('distance_km', round(p_distance_km, 2), 'price_total', v_price.price_total));
+  return query select v_id, v_token, v_price.price_total,
+    v_price.driver_amount, v_price.company_amount,
+    v_price.counter_offer_required, round(p_distance_km, 2);
+end;
+$$;
+revoke all on function public.create_guest_ride_internal(
+  text, text, text, text, numeric, numeric, numeric, numeric,
+  numeric, text, public.payment_method, text, text)
+  from public, anon, authenticated;
+
+-- Pedido do lojista logado, também só pelo servidor (API confere o JWT,
+-- geocodifica e calcula a rota; preço nasce aqui dentro).
+create or replace function public.create_store_order_internal(
+  p_customer_id uuid, p_store_id uuid,
+  p_pickup_address text, p_dropoff_address text,
+  p_pickup_lat numeric, p_pickup_lng numeric,
+  p_dropoff_lat numeric, p_dropoff_lng numeric,
+  p_distance_km numeric, p_distance_source text,
+  p_payment_method public.payment_method, p_notes text default null
+)
+returns table (
+  order_id uuid, price_total numeric, driver_amount numeric,
+  company_amount numeric, counter_offer_required boolean, distance_km numeric
+)
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_price record; v_id uuid; v_open int; v_hour int;
+begin
+  if not public.is_direct_server() then
+    raise exception 'criação de pedido só pelo servidor do MotoJá';
+  end if;
+  if p_customer_id is null or not exists (
+    select 1 from public.profiles p where p.id = p_customer_id and p.is_active = true
+  ) then
+    raise exception 'conta não encontrada ou inativa';
+  end if;
+  if p_store_id is not null and not exists (
+    select 1 from public.stores st
+     where st.id = p_store_id and st.owner_id = p_customer_id
+  ) then
+    raise exception 'loja não pertence a esta conta';
+  end if;
+  if char_length(btrim(coalesce(p_pickup_address, ''))) not between 5 and 500
+     or char_length(btrim(coalesce(p_dropoff_address, ''))) not between 5 and 500 then
+    raise exception 'endereço de coleta/entrega inválido';
+  end if;
+  if char_length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'observação longa demais';
+  end if;
+  if not public.valid_job_coords(p_pickup_lat, p_pickup_lng)
+     or not public.valid_job_coords(p_dropoff_lat, p_dropoff_lng) then
+    raise exception 'não conseguimos localizar estes endereços na região de Entre Rios de Minas. Confira rua, número e bairro.';
+  end if;
+  if p_distance_km is null or p_distance_km <= 0 or p_distance_km > 50 then
+    raise exception 'distância fora da área de atendimento do piloto (até 50 km)';
+  end if;
+  if p_distance_km < public.haversine_km(p_pickup_lat, p_pickup_lng, p_dropoff_lat, p_dropoff_lng) * 0.9
+     or p_distance_km > greatest(public.haversine_km(p_pickup_lat, p_pickup_lng, p_dropoff_lat, p_dropoff_lng) * 3, 5) then
+    raise exception 'distância calculada inconsistente com os endereços';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('mj_store_' || p_customer_id::text));
+  select count(*) into v_open from public.orders
+   where customer_id = p_customer_id
+     and status in ('created','waiting_driver','accepted','preparing','picked_up','on_way');
+  if v_open >= 20 then
+    raise exception 'muitas entregas em andamento nesta conta (%). Aguarde algumas terminarem.', v_open;
+  end if;
+  select count(*) into v_hour from public.orders
+   where customer_id = p_customer_id and created_at > now() - interval '1 hour';
+  if v_hour >= 30 then
+    raise exception 'muitas entregas criadas na última hora nesta conta.';
+  end if;
+  select * into v_price from public.calculate_price(round(p_distance_km, 2));
+  insert into public.orders (
+    customer_id, counter_offer_required, store_id, status,
+    pickup_address, pickup_lat, pickup_lng,
+    dropoff_address, dropoff_lat, dropoff_lng, distance_km, distance_source,
+    price_total, driver_amount, company_amount, payment_method, notes
+  ) values (
+    p_customer_id, v_price.counter_offer_required, p_store_id, 'created',
+    btrim(p_pickup_address), p_pickup_lat, p_pickup_lng,
+    btrim(p_dropoff_address), p_dropoff_lat, p_dropoff_lng,
+    round(p_distance_km, 2), coalesce(nullif(p_distance_source, ''), 'osrm'),
+    v_price.price_total, v_price.driver_amount, v_price.company_amount,
+    p_payment_method, nullif(btrim(coalesce(p_notes, '')), '')
+  ) returning id into v_id;
+  perform public.audit_write(p_customer_id, 'store_order_created', 'orders', v_id, null,
+    jsonb_build_object('distance_km', round(p_distance_km, 2), 'price_total', v_price.price_total));
+  return query select v_id, v_price.price_total, v_price.driver_amount,
+    v_price.company_amount, v_price.counter_offer_required, round(p_distance_km, 2);
+end;
+$$;
+revoke all on function public.create_store_order_internal(
+  uuid, uuid, text, text, numeric, numeric, numeric, numeric,
+  numeric, text, public.payment_method, text)
+  from public, anon, authenticated;
+
+-- RPCs antigas de criação guest (km digitado): sem grant público.
+-- Continuam existindo só para histórico; ninguém de fora executa.
+revoke all on function public.create_guest_order(
+  text, text, text, text, numeric, public.payment_method, uuid, text)
+  from public, anon, authenticated;

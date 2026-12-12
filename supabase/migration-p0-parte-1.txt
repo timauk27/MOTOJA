@@ -1,0 +1,284 @@
+-- MotoJá migration P0 auditoria — PARTE 1 de 7
+-- Rodar as partes EM ORDEM no SQL Editor do Supabase. Idempotente.
+
+-- ============================================================================
+-- MotoJá — Migração P0 AUDITORIA 2026-12-12 (segurança / máquina de estados)
+-- ----------------------------------------------------------------------------
+-- COMO RODAR: Supabase Dashboard > projeto projeto_motoja > SQL Editor >
+-- New query > colar este arquivo inteiro > Run. Idempotente.
+-- PRÉ-REQUISITOS: schema-v2.sql + migration-dispatch.sql já rodados.
+--
+-- O QUE FECHA (auditoria 12/12/2026, cena "bandido"):
+--  1) Máquina de estados: INSERT/UPDATE/DELETE direto em orders, rides,
+--     deliveries, drivers e driver_documents deixa de existir para o
+--     cliente (RLS sem policy de escrita + grant revogado + trigger que
+--     bloqueia DML direto mesmo se policy voltar). Toda escrita passa
+--     por RPC security definer que confere ator + estado atual + campos.
+--     Aceite continua só via oferta do dispatch (driver_accept_offer).
+--  2) Anti-flood guest: limite por telefone (2 abertos, 5/hora, 10/dia),
+--     por IP hasheado (10/hora, 30/dia) e global (60/hora); duplicado
+--     aberto do mesmo telefone bloqueado; pedido guest aguardando há
+--     mais de 2h sem motorista é cancelado pela manutenção do dispatch;
+--     expire_offers() sai do anon e ganha trava de frequência (5s).
+--  3) Distância no servidor: km digitado pelo cliente não é mais aceito.
+--     A criação (guest e lojista) passa pela API do site (Vercel), que
+--     geocodifica origem/destino (OpenStreetMap/Nominatim), calcula a
+--     rota (OSRM) e grava coordenadas + km calculado. As funções
+--     internas de criação NÃO são executáveis por anon/authenticated:
+--     só o servidor (conexão direta do banco) as chama. As RPCs antigas
+--     create_guest_order/create_guest_ride perdem o grant público.
+--     Acima de 10 km (counter_offer_required) o dispatch NÃO chama
+--     motorista antes da negociação/liberação do admin.
+--  4) Identidade do motorista: aprovado não troca CPF/CNH/placa/
+--     nascimento/categoria nem por RPC (só admin); trocar veículo ou
+--     reenviar documento de identidade volta para 'pending' e offline;
+--     documento sempre nasce 'pending'; aprovação do motorista exige
+--     documentos obrigatórios aprovados + requisitos legais conferidos
+--     no servidor (admin_set_driver_status).
+--  5) Token guest com expiração: 24h da criação; encerrado o pedido,
+--     expira 2h depois. Localização do motorista só com trabalho ativo
+--     e heartbeat fresco; motorista offline tem coordenadas apagadas.
+--
+-- NÃO altera preço, split, tabela nem decisão legal/comercial.
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- 0) Colunas novas
+-- ----------------------------------------------------------------------------
+alter table public.orders add column if not exists guest_tracking_token_hash text;
+alter table public.orders add column if not exists guest_ip_hash text;
+alter table public.orders add column if not exists guest_token_expires_at timestamptz;
+alter table public.orders add column if not exists distance_source text;
+alter table public.rides  add column if not exists guest_tracking_token_hash text;
+alter table public.rides  add column if not exists guest_ip_hash text;
+alter table public.rides  add column if not exists guest_token_expires_at timestamptz;
+alter table public.rides  add column if not exists distance_source text;
+comment on column public.orders.guest_ip_hash is 'SHA-256 do IP de criação do pedido guest (anti-flood). Nunca o IP puro.';
+comment on column public.orders.guest_token_expires_at is 'Expiração do token de acompanhamento guest: 24h da criação, ou 2h após o encerramento.';
+comment on column public.orders.distance_source is 'Como o km foi obtido: osrm (rota), haversine (estimativa por coordenadas) — nunca digitado pelo cliente.';
+
+-- Tokens antigos ganham expiração (24h da criação; encerrados, 2h do fim).
+update public.orders
+   set guest_token_expires_at = least(
+         created_at + interval '24 hours',
+         coalesce(delivered_at, cancelled_at, created_at + interval '24 hours') + interval '2 hours')
+ where guest_tracking_token_hash is not null and guest_token_expires_at is null;
+update public.rides
+   set guest_token_expires_at = least(
+         created_at + interval '24 hours',
+         coalesce(completed_at, cancelled_at, created_at + interval '24 hours') + interval '2 hours')
+ where guest_tracking_token_hash is not null and guest_token_expires_at is null;
+
+create index if not exists idx_orders_guest_phone_created
+  on public.orders (guest_phone, created_at desc) where guest_phone is not null;
+create index if not exists idx_rides_guest_phone_created
+  on public.rides (guest_phone, created_at desc) where guest_phone is not null;
+create index if not exists idx_orders_guest_ip_created
+  on public.orders (guest_ip_hash, created_at desc) where guest_ip_hash is not null;
+create index if not exists idx_rides_guest_ip_created
+  on public.rides (guest_ip_hash, created_at desc) where guest_ip_hash is not null;
+
+-- Trava de frequência da manutenção do dispatch (anti-DoS do polling).
+create table if not exists public.dispatch_maintenance (
+  id integer primary key default 1,
+  last_run_at timestamptz not null default '-infinity'::timestamptz,
+  constraint dispatch_maintenance_singleton check (id = 1)
+);
+insert into public.dispatch_maintenance (id) values (1) on conflict (id) do nothing;
+alter table public.dispatch_maintenance enable row level security;
+revoke all on public.dispatch_maintenance from public, anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 1) Helpers internos
+-- ----------------------------------------------------------------------------
+
+-- Escrita "do servidor": função security definer (dona = postgres),
+-- service_role ou SQL Editor. Cliente PostgREST roda como anon/
+-- authenticated e NUNCA passa aqui.
+create or replace function public.is_server_write()
+returns boolean
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select current_user in ('postgres', 'service_role', 'supabase_admin')
+      or session_user in ('postgres', 'service_role', 'supabase_admin');
+$$;
+revoke all on function public.is_server_write() from public, anon, authenticated;
+
+-- Servidor de verdade (conexão direta do banco / SQL Editor /
+-- service_role). PostgREST de cliente tem session_user = authenticator
+-- e NÃO passa, mesmo dentro de função security definer.
+create or replace function public.is_direct_server()
+returns boolean
+language sql
+stable
+set search_path = public, pg_temp
+as $$
+  select session_user in ('postgres', 'supabase_admin')
+      or current_user = 'service_role';
+$$;
+revoke all on function public.is_direct_server() from public, anon, authenticated;
+
+create or replace function public.audit_write(
+  p_actor uuid, p_action text, p_table text, p_record uuid,
+  p_old jsonb default null, p_new jsonb default null
+) returns void
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  insert into public.audit_log (actor_id, action, table_name, record_id, old_data, new_data)
+  values (p_actor, p_action, p_table, p_record, p_old, p_new);
+exception when others then
+  null; -- auditoria nunca derruba a operação principal
+end;
+$$;
+revoke all on function public.audit_write(uuid, text, text, uuid, jsonb, jsonb)
+  from public, anon, authenticated;
+
+-- Distância em linha reta (km) entre coordenadas — último recurso quando
+-- a rota (OSRM) não responde; a API multiplica pelo fator viário.
+create or replace function public.haversine_km(
+  p_lat1 numeric, p_lng1 numeric, p_lat2 numeric, p_lng2 numeric
+) returns numeric
+language sql
+immutable
+set search_path = public, pg_temp
+as $$
+  select round((6371 * 2 * asin(sqrt(
+    power(sin(radians((p_lat2 - p_lat1) / 2)), 2)
+    + cos(radians(p_lat1)) * cos(radians(p_lat2))
+      * power(sin(radians((p_lng2 - p_lng1) / 2)), 2)
+  )))::numeric, 2);
+$$;
+revoke all on function public.haversine_km(numeric, numeric, numeric, numeric)
+  from public, anon, authenticated;
+
+-- Validação de coordenadas: dentro do Brasil e num raio plausível de
+-- Entre Rios de Minas (centro aprox. -20.67, -44.06; raio ~120 km).
+create or replace function public.valid_job_coords(
+  p_lat numeric, p_lng numeric
+) returns boolean
+language sql
+immutable
+set search_path = public, pg_temp
+as $$
+  select p_lat is not null and p_lng is not null
+     and p_lat between -34 and 6 and p_lng between -74 and -34
+     and public.haversine_km(-20.67, -44.06, p_lat, p_lng) <= 120;
+$$;
+revoke all on function public.valid_job_coords(numeric, numeric)
+  from public, anon, authenticated;
+
+-- Telefone brasileiro plausível: DDD 11–99 + 8 ou 9 dígitos.
+create or replace function public.valid_br_phone(p_phone text)
+returns boolean
+language sql
+immutable
+set search_path = public, pg_temp
+as $$
+  select p_phone ~ '^[1-9][0-9](9[0-9]{8}|[2-9][0-9]{7})$';
+$$;
+revoke all on function public.valid_br_phone(text) from public, anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 2) Anti-flood guest (telefone + IP + global + duplicado)
+-- ----------------------------------------------------------------------------
+create or replace function public.guest_rate_check(
+  p_phone text, p_ip_hash text, p_pickup text, p_dropoff text
+) returns void
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_open int; v_hour int; v_day int; v_ip_hour int; v_ip_day int; v_global int;
+begin
+  -- Serializa criações guest concorrentes do mesmo telefone/IP.
+  perform pg_advisory_xact_lock(hashtext('mj_guest_' || p_phone));
+  if p_ip_hash is not null then
+    perform pg_advisory_xact_lock(hashtext('mj_guest_ip_' || p_ip_hash));
+  end if;
+
+  select count(*) into v_open from (
+    select 1 from public.orders
+     where guest_phone = p_phone
+       and status in ('created','waiting_driver','accepted','preparing','picked_up','on_way')
+    union all
+    select 1 from public.rides
+     where guest_phone = p_phone
+       and status in ('requested','waiting_driver','accepted','on_way','in_progress')
+  ) s;
+  if v_open >= 2 then
+    raise exception 'você já tem % pedidos em andamento neste telefone. Acompanhe o pedido atual ou aguarde ele terminar.', v_open;
+  end if;
+
+  if exists (
+    select 1 from public.orders
+     where guest_phone = p_phone
+       and status in ('created','waiting_driver','accepted','preparing','picked_up','on_way')
+       and lower(btrim(pickup_address)) = lower(btrim(p_pickup))
+       and lower(btrim(dropoff_address)) = lower(btrim(p_dropoff))
+    union all
+    select 1 from public.rides
+     where guest_phone = p_phone
+       and status in ('requested','waiting_driver','accepted','on_way','in_progress')
+       and lower(btrim(origin_address)) = lower(btrim(p_pickup))
+       and lower(btrim(destination_address)) = lower(btrim(p_dropoff))
+  ) then
+    raise exception 'já existe um pedido em andamento com estes endereços neste telefone.';
+  end if;
+
+  select count(*) into v_hour from (
+    select 1 from public.orders where guest_phone = p_phone and created_at > now() - interval '1 hour'
+    union all
+    select 1 from public.rides where guest_phone = p_phone and created_at > now() - interval '1 hour'
+  ) s;
+  if v_hour >= 5 then
+    raise exception 'muitos pedidos neste telefone na última hora. Tente de novo mais tarde.';
+  end if;
+
+  select count(*) into v_day from (
+    select 1 from public.orders where guest_phone = p_phone and created_at > now() - interval '24 hours'
+    union all
+    select 1 from public.rides where guest_phone = p_phone and created_at > now() - interval '24 hours'
+  ) s;
+  if v_day >= 10 then
+    raise exception 'limite diário de pedidos sem conta atingido neste telefone.';
+  end if;
+
+  if p_ip_hash is not null then
+    select count(*) into v_ip_hour from (
+      select 1 from public.orders where guest_ip_hash = p_ip_hash and created_at > now() - interval '1 hour'
+      union all
+      select 1 from public.rides where guest_ip_hash = p_ip_hash and created_at > now() - interval '1 hour'
+    ) s;
+    if v_ip_hour >= 10 then
+      raise exception 'muitos pedidos desta conexão na última hora. Tente de novo mais tarde.';
+    end if;
+    select count(*) into v_ip_day from (
+      select 1 from public.orders where guest_ip_hash = p_ip_hash and created_at > now() - interval '24 hours'
+      union all
+      select 1 from public.rides where guest_ip_hash = p_ip_hash and created_at > now() - interval '24 hours'
+    ) s;
+    if v_ip_day >= 30 then
+      raise exception 'limite diário de pedidos sem conta atingido nesta conexão.';
+    end if;
+  end if;
+
+  select count(*) into v_global from (
+    select 1 from public.orders where guest_phone is not null and created_at > now() - interval '1 hour'
+    union all
+    select 1 from public.rides where guest_phone is not null and created_at > now() - interval '1 hour'
+  ) s;
+  if v_global >= 60 then
+    raise exception 'o MotoJá está com muitos pedidos agora. Tente de novo em alguns minutos.';
+  end if;
+end;
+$$;
+revoke all on function public.guest_rate_check(text, text, text, text)
+  from public, anon, authenticated;
