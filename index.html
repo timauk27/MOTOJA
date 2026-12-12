@@ -19,13 +19,21 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","name":"MotoJá","url":"https://motoja.eaclique.com.br/","image":"https://motoja.eaclique.com.br/assets/motoja-logo-principal.svg","description":"Entrega da loja até o cliente e mototáxi em Entre Rios de Minas - MG.","areaServed":"Entre Rios de Minas - MG","sameAs":["https://www.instagram.com/motojaapp/"]}
 </script>
-<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="icon" href="assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=17">
-<script src="config.js?v=17"></script>
-<script src="banners.js?v=17"></script>
+<link rel="stylesheet" href="styles.css?v=18">
+<script src="config.js?v=18"></script>
+<script src="banners.js?v=18"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MotoJá">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
+<script src="pwa.js?v=18" defer></script>
 </head>
 <body class="home">
 
@@ -326,6 +334,22 @@
       <a class="social-card" href="https://www.instagram.com/motojaapp/" target="_blank" rel="noopener" aria-label="Post E você, motorista? no Instagram do MotoJá"><img src="assets/social/instagram-3-v15.svg" alt="E você, motorista? Primeira turma do piloto MotoJá" loading="lazy"></a>
     </div>
   </section>
+
+  <section class="wrap" id="instalarApp" aria-label="Instalar o aplicativo MotoJá">
+    <div class="band band-lojista">
+      <div class="band-copy">
+        <p class="band-eyebrow">Aplicativo MotoJá</p>
+        <h2>Instale o MotoJá no seu celular.</h2>
+        <p>Ícone na tela inicial, abre em tela cheia e carrega mais rápido — sem loja de aplicativos e sem ocupar espaço.</p>
+        <p><button class="btn" id="installAppBtn" type="button" hidden>Instalar o app</button>
+        <a class="btn btn-dark" href="instalar.html">Como instalar no Android ou iPhone</a></p>
+      </div>
+      <div class="band-mock" aria-hidden="true" style="text-align:center">
+        <img src="assets/icons/icon-192.svg" alt="" width="120" height="120" style="border-radius:28px">
+        <p class="small"><strong>MotoJá</strong><br>Entrega e mototáxi</p>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -341,7 +365,7 @@
     </div>
     <div>
       <h4>Peça pelo MotoJá</h4>
-      <p><a href="#lojas">Lojas que entregam</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a><br><a href="pedir.html">Pedir sem conta</a><br><a href="ajuda.html">Ajuda / atendimento no Zap</a></p>
+      <p><a href="#lojas">Lojas que entregam</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a><br><a href="pedir.html">Pedir sem conta</a><br><a href="ajuda.html">Ajuda / atendimento no Zap</a><br><a href="instalar.html">Instalar o app</a></p>
     </div>
     <div>
       <h4>Para o seu negócio</h4>
@@ -355,7 +379,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 <script>
 (function () {
   'use strict';

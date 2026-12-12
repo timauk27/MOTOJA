@@ -3,11 +3,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedir sem conta — MotoJá</title>
 <meta name="description" content="Chame um mototáxi ou peça uma entrega sem criar conta. Só nome, telefone e endereço.">
-<link rel="icon" href="assets/motoja-app-icon.png">
+<link rel="icon" href="assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=17"><script src="config.js?v=17"></script>
+<link rel="stylesheet" href="styles.css?v=18"><script src="config.js?v=18"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MotoJá">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.svg">
+<script src="pwa.js?v=18" defer></script>
 </head><body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html" aria-label="MotoJá — início"><svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg><span class="brand-word">Moto<span class="brand-ja">Já</span></span><span class="brand-city">Entre Rios de Minas</span></a>
@@ -43,8 +51,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=17"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=17"></script>
+<script src="mapa.js?v=18"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js?v=18"></script>
 <script>
 
 if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Destino'});
