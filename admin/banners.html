@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Admin — Banners da home — MotoJá</title>
 <meta name="description" content="Editar os 6 banners rotativos da página inicial do MotoJá.">
 <link rel="icon" href="../assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=19">
-<script src="../config.js?v=19"></script>
-<script src="../banners.js?v=19"></script>
+<link rel="stylesheet" href="../styles.css?v=20">
+<script src="../config.js?v=20"></script>
+<script src="../banners.js?v=20"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="../api/icon?tam=180">
-<script src="../pwa.js?v=19" defer></script>
+<script src="../pwa.js?v=20" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -60,7 +61,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../app.js?v=19"></script>
+<script src="../app.js?v=20"></script>
 <script>
 (async function () {
   'use strict';
@@ -174,7 +175,7 @@
     MJBanners.resetRemote().then(function (r) {
       if (r.error) { MJ.toast('Não foi possível restaurar: ' + MJ.errMsg(r.error)); return; }
       banners = MJBanners.DEFAULTS; renderFields(); renderPreview(banners);
-      note.textContent = 'Banners padrão restaurados no banco: empresa, motorista, cliente e cliente como funciona 1/3, 2/3 e 3/3.';
+      note.textContent = 'Banners padrão restaurados: cliente, cliente como funciona 1/3, 2/3 e 3/3, empresa e motorista.';
       MJ.toast('Padrão restaurado no banco.');
     });
   });

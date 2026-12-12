@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Detalhes da Entrega — MotoJá</title>
 <meta name="description" content="Status da entrega e do motorista no MotoJá.">
 <link rel="icon" href="assets/icons/icon-192.svg">
@@ -10,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=19">
-<script src="config.js?v=19"></script>
+<link rel="stylesheet" href="styles.css?v=20">
+<script src="config.js?v=20"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=19" defer></script>
+<script src="pwa.js?v=20" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -48,9 +49,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=19"></script>
+<script src="mapa.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>
 
 (async function () {
@@ -99,7 +100,7 @@
         :'<p class="small mute">Os botões Peguei / Entreguei aparecem para o motorista atribuído, logado na conta dele.</p>')
       +'</div>';
     if(!payStatus&&d.status!=='cancelled'){
-      h+='<div class="card"><h3>Pagamento '+(d.payment_method==='pix'?'Pix':'cartão')+'</h3><p class="small mute">A cobrança ainda não foi gerada pelo servidor de pagamentos. Nenhum QR Code é mostrado até o gateway estar ligado — o pedido já está gravado no banco com o valor acima.</p></div>';
+      h+='<div class="card"><h3>Pagamento '+(d.payment_method==='pix'?'Pix':'cartão')+'</h3><p class="small mute">A cobrança ainda não foi gerada pelo servidor de pagamentos. Nenhum QR Code é mostrado até o gateway estar ligado — o pedido já está registrado com o valor acima.</p></div>';
     }else if(payStatus==='paid'){
       h+='<div class="card"><h3>Pagamento confirmado</h3><p>'+MJ.brl(pay.data.amount)+' recebido.</p></div>';
     }
@@ -112,7 +113,7 @@
     async function setStatus(status){
       var r=await MJ.driverAdvanceOrder(d.id,status);
       if(r.error){MJ.toast('Não foi possível atualizar: '+MJ.errMsg(r.error));return;}
-      d=await load(); render(); MJ.toast('Entrega atualizada no banco.');
+      d=await load(); render(); MJ.toast('Entrega atualizada.');
     }
     var b;
     b=document.getElementById('actPeguei'); if(b)b.addEventListener('click',function(){setStatus('picked_up');});

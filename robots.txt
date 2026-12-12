@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /motorista.html
+Disallow: /dashboard.html
+Disallow: /perfil.html
+Disallow: /historico.html
+Disallow: /entrega.html
+
+Sitemap: https://motoja.eaclique.com.br/sitemap.xml

@@ -1,39 +1,40 @@
 /* MotoJá v10 — banners.js (6 banners rotativos, fonte: public.home_banners)
    A home lê os banners ativos do banco (leitura pública só dos ativos,
    por RLS). Se a rede/banco falhar, valem os 6 padrões abaixo, na ordem
-   pedida pelo Tiago: 1 empresa, 2 motorista, 3 cliente (aviso),
-   4/5/6 cliente como funciona. O admin salva no banco (só admin, RLS). */
+   cliente primeiro: 1 cliente (aviso), 2/3/4 cliente como funciona,
+   5 empresa, 6 motorista. O admin salva no banco (só admin, RLS) e a
+   home mantém cliente na frente mesmo se a ordem salva for outra. */
 (function () {
   'use strict';
   var THEMES = ['azul', 'amarelo', 'branco'];
   var DEFAULTS = [
-    { id: 'empresa', image: 'assets/banners/banner-1-empresa-v15.svg', audience: 'empresa', eyebrow: 'Para empresas e lojistas',
-      title: 'Tem uma loja? A loja chama a moto.',
-      subtitle: 'Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.',
-      ctaText: 'Cadastrar minha loja', ctaHref: 'cadastro.html', theme: 'amarelo', active: true, order: 1 },
-    { id: 'motorista', image: 'assets/banners/banner-2-motorista-v15.svg', audience: 'motorista', eyebrow: 'Para motoristas',
-      title: 'Quer ganhar por corrida e entrega?',
-      subtitle: 'Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.',
-      ctaText: 'Cadastrar como motorista', ctaHref: 'cadastro-motorista.html', theme: 'branco', active: true, order: 2 },
     { id: 'cliente', image: 'assets/banners/banner-3-cliente-v15.svg', audience: 'cliente', eyebrow: 'Para você, cliente',
       title: 'Peça da loja. A moto leva até você.',
       subtitle: 'Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço.',
-      ctaText: 'Pedir agora sem conta', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 3 },
+      ctaText: 'Pedir agora sem conta', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 1 },
     { id: 'cliente-como-funciona-1', image: 'assets/banners/banner-4-como-funciona-1-v15.svg', audience: 'cliente como funciona 1/3',
       eyebrow: 'Cliente, como funciona · 1 de 3',
       title: 'Peça pelo site ou pelo WhatsApp da loja.',
       subtitle: 'Sem cadastro longo: você pede, a loja confirma e chama a moto pelo MotoJá. Para mototáxi, peça direto aqui.',
-      ctaText: 'Pedir sem cadastro longo', ctaHref: 'pedir.html', theme: 'branco', active: true, order: 4 },
+      ctaText: 'Pedir sem cadastro longo', ctaHref: 'pedir.html', theme: 'branco', active: true, order: 2 },
     { id: 'cliente-como-funciona-2', image: 'assets/banners/banner-5-como-funciona-2-v15.svg', audience: 'cliente como funciona 2/3',
       eyebrow: 'Cliente, como funciona · 2 de 3',
       title: 'Preço fechado, sem surpresa.',
       subtitle: 'R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Peça sem conta.',
-      ctaText: 'Ver como pedir', ctaHref: 'pedir.html', theme: 'amarelo', active: true, order: 5 },
+      ctaText: 'Ver como pedir', ctaHref: 'pedir.html', theme: 'amarelo', active: true, order: 3 },
     { id: 'cliente-como-funciona-3', image: 'assets/banners/banner-6-como-funciona-3-v15.svg', audience: 'cliente como funciona 3/3',
       eyebrow: 'Cliente, como funciona · 3 de 3',
       title: 'Acompanhe no mapa, dentro do MotoJá.',
       subtitle: 'Veja a moto a caminho sem sair do aplicativo, receba sua entrega ou chegue ao seu destino.',
-      ctaText: 'Começar agora', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 6 }
+      ctaText: 'Começar agora', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 4 },
+    { id: 'empresa', image: 'assets/banners/banner-1-empresa-v15.svg', audience: 'empresa', eyebrow: 'Para empresas e lojistas',
+      title: 'Tem uma loja? A loja chama a moto.',
+      subtitle: 'Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.',
+      ctaText: 'Cadastrar minha loja', ctaHref: 'cadastro.html', theme: 'amarelo', active: true, order: 5 },
+    { id: 'motorista', image: 'assets/banners/banner-2-motorista-v15.svg', audience: 'motorista', eyebrow: 'Para motoristas',
+      title: 'Quer ganhar por corrida e entrega?',
+      subtitle: 'Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.',
+      ctaText: 'Cadastrar como motorista', ctaHref: 'cadastro-motorista.html', theme: 'branco', active: true, order: 6 }
   ];
   function clone(list) { return JSON.parse(JSON.stringify(list)); }
   function audienceLabel(slug, audience) {
@@ -66,9 +67,17 @@
       image_url: b.image || null,
       sort_order: +b.order || 1, active: b.active !== false };
   }
+  /* Cliente primeiro na home, sempre: cliente, depois empresa e
+     motorista; dentro de cada público vale a ordem do admin. */
+  function audienceRank(b) {
+    var aud = b.id === 'empresa' ? 'empresa' : b.id === 'motorista' ? 'motorista' : 'cliente';
+    return aud === 'cliente' ? 0 : aud === 'empresa' ? 1 : 2;
+  }
   function activeSorted(list) {
     return (list || clone(DEFAULTS)).filter(function (b) { return b.active; })
-      .slice().sort(function (a, b) { return a.order - b.order; });
+      .slice().sort(function (a, b) {
+        return audienceRank(a) - audienceRank(b) || a.order - b.order;
+      });
   }
   /* Lê do banco; em qualquer falha devolve os padrões (home nunca quebra). */
   function loadRemote() {

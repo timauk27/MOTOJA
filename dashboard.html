@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Dashboard — MotoJá</title>
 <meta name="description" content="Painel da empresa: motoristas online, entregas em andamento e nova entrega.">
 <link rel="icon" href="assets/icons/icon-192.svg">
@@ -10,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=19">
-<script src="config.js?v=19"></script>
+<link rel="stylesheet" href="styles.css?v=20">
+<script src="config.js?v=20"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=19" defer></script>
+<script src="pwa.js?v=20" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -52,9 +53,9 @@
     </div>
 
     <h2>Mapa — dentro do MotoJá</h2>
-    <p class="map-note">Mapa de Entre Rios de Minas dentro do MotoJá. Marcadores aparecem quando origem, destino ou motorista tiverem coordenada registrada no banco.</p>
+    <p class="map-note">Mapa de Entre Rios de Minas dentro do MotoJá. Marcadores aparecem quando origem, destino ou motorista tiverem localização registrada.</p>
     <div id="mapaDashboard" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas com origem, destino e motorista"></div>
-<p class="small mute">Aceitar, peguei e entreguei ficam na página de cada entrega, gravados no banco.</p>
+<p class="small mute">Aceitar, peguei e entreguei ficam na página de cada entrega.</p>
     <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
 
     <h2 style="margin-top:28px">Nova Entrega</h2>
@@ -79,9 +80,9 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=19"></script>
+<script src="mapa.js?v=20"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>
 
 (async function () {
@@ -108,7 +109,7 @@
     document.getElementById('stSpent').textContent=MJ.brl(spent);
     document.getElementById('openList').innerHTML=open.length?'<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>'+
       open.map(function(o){return '<tr><td><strong>'+MJ.esc(MJ.shortId(o.id))+'</strong><br><span class="small mute">'+MJ.when(o.created_at)+'</span></td><td>'+MJ.esc(o.dropoff_address)+'</td><td>'+MJ.statusBadge(o.status)+'</td><td>'+(o.driver_id?'Atribuído':'Aguardando aceite')+'</td><td>'+MJ.brl(o.price_total)+'</td><td><a href="entrega.html?id='+MJ.esc(o.id)+'">Ver detalhes</a></td></tr>';}).join('')+'</table>'
-      :'<div class="card"><p><strong>Nenhum pedido ainda em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela fica gravada no banco.</p></div>';
+      :'<div class="card"><p><strong>Nenhum pedido ainda em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela entra na fila e chama o motorista online.</p></div>';
     var first=open[0];
     if(first&&window.MJMap&&(first.pickup_lat||first.dropoff_lat)){
       MJMap.init('mapaDashboard',{origem:'Coleta',destino:'Entrega'},

@@ -13,6 +13,9 @@
   },
   "api/icon.js": {
    "maxDuration": 10
+  },
+  "api/og.js": {
+   "maxDuration": 10
   }
  },
  "headers": [
@@ -90,6 +93,19 @@
   },
   {
    "source": "/api/icon",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=86400, stale-while-revalidate=604800"
+    },
+    {
+     "key": "Content-Type",
+     "value": "image/png"
+    }
+   ]
+  },
+  {
+   "source": "/api/og",
    "headers": [
     {
      "key": "Cache-Control",

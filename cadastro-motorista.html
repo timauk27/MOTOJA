@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
-<script src="config.js?v=19"></script>
+<link rel="stylesheet" href="styles.css?v=20">
+<script src="config.js?v=20"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=19" defer></script>
+<script src="pwa.js?v=20" defer></script>
 </head>
 <body>
 <header class="top">
@@ -36,7 +36,7 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Cadastro do Motorista</h1>
-    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. O mototáxi está ativo no piloto; a autorização municipal está em verificação junto à Prefeitura.</p>
+    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. A aprovação passa por conferência pessoal e documental dos requisitos legais.</p>
     <div class="card">
       <h3>Requisitos legais — confira antes de se cadastrar</h3>
       <p>Desde que a MP 1.360/2026 perdeu a vigência em 15 de setembro de 2026, voltaram a valer as exigências federais para motofrete e mototáxi:</p>
@@ -74,7 +74,7 @@
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mAluguel" style="width:auto;margin-top:4px"> A moto está registrada na categoria <strong>aluguel</strong> e com a inspeção semestral em dia.</label></p>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
       <h3 style="margin-top:20px">Documentos (upload)</h3>
-      <p class="note">Os arquivos vão para um bucket privado no banco, vistos só por você e pela aprovação. Nunca ficam em link público.</p>
+      <p class="note">Os arquivos ficam guardados de forma privada, vistos só por você e por quem confere a aprovação. Nunca ficam em link público.</p>
       <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" placeholder="Ex.: Honda CG 160"></div><div><label for="mCor">Cor</label><input id="mCor" placeholder="Ex.: vermelha"></div></div><label for="mAno">Ano da moto</label><input id="mAno" inputmode="numeric" placeholder="Ex.: 2022">
       <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/*" required>
       <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/*,application/pdf" required>
@@ -92,11 +92,11 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>
 
 (function () {
@@ -152,7 +152,7 @@
         .then(function(){ return uploadDoc(user,'mCnhFile','cnh'); })
         .then(function(){ return uploadDoc(user,'mCursoFile','course_certificate'); });
     }).then(function(){
-      MJ.toast('Cadastro gravado no banco e enviado para conferência pessoal e documental. Aguarde a aprovação.');
+      MJ.toast('Cadastro enviado para conferência pessoal e documental. Aguarde a aprovação.');
       location.href='login.html';
     }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
   });

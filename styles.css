@@ -427,3 +427,14 @@ body.home{background:#fff}
 .dispatch-dot.assigned{background:#16A34A;animation:none}
 @keyframes mjpulse{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dispatch-dot{animation:none}}
+
+/* Cliente primeiro: CTAs do hero e seção leva-e-traz */
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 10px}
+.btn-hero{font-size:17px;padding:15px 26px;border-radius:14px}
+.leva-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+.leva-card{background:#fff;border:1px solid var(--line,#E3E7EC);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(11,42,74,.06)}
+.leva-card strong{font-family:Sora,sans-serif;color:var(--navy,#0B2A4A);font-size:17px}
+.leva-card span{color:var(--mute,#5B6470);font-size:14.5px;line-height:1.5}
+.leva-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+@media (max-width:980px){.leva-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.leva-grid{grid-template-columns:1fr}.hero-ctas .btn{flex:1;text-align:center}}

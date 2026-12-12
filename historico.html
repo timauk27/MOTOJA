@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Histórico e financeiro — MotoJá</title>
 <meta name="description" content="Histórico de entregas concluídas e canceladas, com total gasto por período.">
 <link rel="icon" href="assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
-<script src="config.js?v=19"></script>
+<link rel="stylesheet" href="styles.css?v=20">
+<script src="config.js?v=20"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +19,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=19" defer></script>
+<script src="pwa.js?v=20" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -39,7 +40,7 @@
   </aside>
   <main class="main">
     <h1>Histórico e financeiro</h1>
-    <p class="mute">Entregas concluídas e canceladas gravadas no banco, com filtros por data e total gasto no período — para fechar o caixa da loja.</p>
+    <p class="mute">Entregas concluídas e canceladas, com filtros por data e total gasto no período — para fechar o caixa da loja.</p>
 
     <form class="card" id="fFiltro">
       <div class="row2">
@@ -67,7 +68,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>
 
 (async function () {
@@ -95,7 +96,7 @@
     document.getElementById('tMedia').textContent=ent.length?MJ.brl(gasto/ent.length):'—';
     document.getElementById('list').innerHTML=dels.length?'<table><tr><th>Pedido</th><th>Destino</th><th>Data</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>'+
       dels.map(function(d){return '<tr><td><strong>'+MJ.esc(MJ.shortId(d.id))+'</strong></td><td>'+MJ.esc(d.dropoff_address)+'</td><td>'+new Date(d.created_at).toLocaleDateString('pt-BR')+'</td><td>'+MJ.statusBadge(d.status)+'</td><td>'+(d.driver_id?'Atribuído':'—')+'</td><td>'+MJ.brl(d.price_total)+'</td><td><a href="entrega.html?id='+MJ.esc(d.id)+'">Ver</a></td></tr>';}).join('')+'</table>'
-      :'<div class="card"><p><strong>Nenhum pedido ainda neste filtro.</strong></p><p class="small mute">As entregas concluídas e canceladas do banco aparecem aqui.</p></div>';
+      :'<div class="card"><p><strong>Nenhum pedido ainda neste filtro.</strong></p><p class="small mute">Suas entregas concluídas e canceladas aparecem aqui.</p></div>';
   }
   document.getElementById('fFiltro').addEventListener('submit',function(e){e.preventDefault();render();});
   render();

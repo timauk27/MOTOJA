@@ -1,8 +1,6 @@
-# MotoJá — Guia Rápido da Marca (v3 — FINAL)
+# MotoJá — Guia Rápido da Marca (v4 — FINAL, revisado em 2026-12-12)
 
-Identidade final decidida pelo Tiago em 2026-12-10: **AZUL + AMARELO**, regra 60-30-10 para passar confiança a lojistas e clientes.
-
-Histórico: o protótipo original era azul-cobalto `#1f4cff` + dourado `#ffc400`. A v2 (2026-12-10) usou laranja `#FF4F0A` + verde-escuro `#0F3D33` + creme `#FFF6EB`. A v3 **substitui a v2**: laranja deixa de ser a cor de CTA e verde-escuro sai da paleta principal. Não usar mais laranja `#FF4F0A` nem verde-escuro `#0F3D33` como cores de marca.
+Identidade final decidida pelo Tiago em 2026-12-10 e reconfirmada em 2026-12-12: **AZUL-MARINHO `#0B2A4A` + AMARELO `#FFC400`**, regra 60-30-10 para passar confiança a lojistas e clientes. É esta a paleta do site, do app, dos banners e do Instagram — qualquer guia antigo com outra paleta está revogado.
 
 ## Conceito
 
@@ -30,7 +28,7 @@ Tom: profissional, confiável, direto, brasileiro. Nada de luxo, nada de festa.
 | Verde Sucesso | `#16A34A` | **Somente status** | Pedido entregue / confirmado / motorista online. Não é cor de marca |
 | Vermelho Alerta | `#DC2626` | **Somente status** | Cancelado / erro. Não é cor de marca |
 
-### CSS / variáveis (as usadas em `site-v3/styles.css`)
+### CSS / variáveis (as usadas no `styles.css` do site)
 
 ```css
 :root {
@@ -93,7 +91,7 @@ Arquivos em `~/workspace/motoja/brand/` (e cópias em `~/workspace/motoja/site-v
 - Não usar amarelo ou vermelho para texto corrido longo.
 - Não escrever “Motoja”, “MOTOJA” ou “Moto Já” (com espaço).
 
-## Aplicação rápida no site v3
+## Aplicação rápida no site
 - Topo / hero / rodapé / menu lateral: fundo Azul Marinho `#0B2A4A`, texto branco.
 - Fundo das páginas: Off-white `#F7F8FA`; cartões brancos `#FFFFFF`.
 - Botão principal: fundo Amarelo `#FFC400`, texto Azul Marinho `#0B2A4A`, hover `#FFD400`.
@@ -103,4 +101,4 @@ Arquivos em `~/workspace/motoja/brand/` (e cópias em `~/workspace/motoja/site-v
 - Instagram / prospecção de lojistas: usar o logo principal sobre branco, com o amarelo como cor de destaque nos posts.
 
 ---
-*Identidade v3 (azul + amarelo) decidida para Entre Rios de Minas - MG, mototáxi + entregas (comida, mercado, farmácia e outros). Substitui a v2 laranja/verde.*
+*Identidade final (azul-marinho `#0B2A4A` + amarelo `#FFC400`) para Entre Rios de Minas - MG: mototáxi, entregas e leva-e-traz. Revisado em 2026-12-12.*

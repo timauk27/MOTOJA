@@ -2,10 +2,11 @@
    Regra de ouro: dado de pedido/login/dispatch NUNCA vem do cache.
    - Navegação (HTML): rede primeiro; sem rede, cache; sem cache, offline.html.
    - Estático próprio (css/js/imagens): cache primeiro, atualiza em segundo plano.
+   - Banners da home NÃO baixam na instalação: entram no cache ao aparecer.
    - Supabase, /api/ e qualquer outra origem: direto na rede, sem cache. */
 'use strict';
 
-var CACHE = 'motoja-pwa-v20';
+var CACHE = 'motoja-pwa-v21';
 var ESSENCIAL = [
   '/',
   '/index.html',
@@ -15,12 +16,12 @@ var ESSENCIAL = [
   '/login.html',
   '/ajuda.html',
   '/manifest.json',
-  '/styles.css?v=19',
-  '/config.js?v=19',
-  '/app.js?v=19',
-  '/banners.js?v=19',
-  '/mapa.js?v=19',
-  '/pwa.js?v=19',
+  '/styles.css?v=20',
+  '/config.js?v=20',
+  '/app.js?v=20',
+  '/banners.js?v=20',
+  '/mapa.js?v=20',
+  '/pwa.js?v=20',
   '/api/icon?tam=192',
   '/api/icon?tam=512',
   '/api/icon?tam=maskable',
@@ -28,13 +29,7 @@ var ESSENCIAL = [
   '/assets/icons/icon-512.svg',
   '/assets/icons/icon-maskable-512.svg',
   '/assets/motoja-logo-escuro.svg',
-  '/assets/motoja-logo-principal.svg',
-  '/assets/banners/banner-1-empresa-v15.svg',
-  '/assets/banners/banner-2-motorista-v15.svg',
-  '/assets/banners/banner-3-cliente-v15.svg',
-  '/assets/banners/banner-4-como-funciona-1-v15.svg',
-  '/assets/banners/banner-5-como-funciona-2-v15.svg',
-  '/assets/banners/banner-6-como-funciona-3-v15.svg'
+  '/assets/motoja-logo-principal.svg'
 ];
 
 self.addEventListener('install', function (event) {

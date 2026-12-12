@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
-<script src="config.js?v=19"></script>
+<link rel="stylesheet" href="styles.css?v=20">
+<script src="config.js?v=20"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=19" defer></script>
+<script src="pwa.js?v=20" defer></script>
 </head>
 <body>
 <header class="top">
@@ -42,7 +42,7 @@
       <label for="docTipo">Documento</label>
       <select id="docTipo"><option value="cnpj">CNPJ</option><option value="cpf">CPF (loja informal, no piloto)</option></select>
       <label for="cnpj" id="docLabel">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00">
-      <p class="note">Confira os dados da loja: eles são gravados no banco e conferidos pela administração.</p>
+      <p class="note">Confira os dados da loja: eles são conferidos pela administração do MotoJá.</p>
       <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável">
       <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
       <label for="segmento">Segmento</label><select id="segmento"><option value="food">Comida</option><option value="market">Mercado</option><option value="pharmacy">Farmácia</option><option value="other">Outro</option></select>
@@ -74,11 +74,11 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — piloto em Entre Rios de Minas - MG, mototáxi ativo no piloto e autorização municipal em verificação &middot; CNPJ da plataforma em andamento</p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 <script>
 
 (function () {
@@ -127,7 +127,7 @@
       if(!r) return;
       if(r.error) throw r.error;
       try{ sessionStorage.removeItem('mj_pending_store'); }catch(err){}
-      MJ.toast('Empresa cadastrada no banco! Bem-vindo ao painel.');
+      MJ.toast('Empresa cadastrada! Bem-vindo ao painel.');
       location.href='dashboard.html';
     }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
   });
