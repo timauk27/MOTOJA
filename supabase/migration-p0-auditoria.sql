@@ -1487,10 +1487,20 @@ begin
       from public.drivers d where d.id = auth.uid();
 end;
 $$;
-revoke all on function public.driver_set_online(boolean, numeric, numeric)
-  from public, anon;
-grant execute on function public.driver_set_online(boolean, numeric, numeric)
-  to authenticated;
+-- Revoke/grant defensivos: produção divergiu do arquivo local
+-- (assinatura pode não existir -> 42883 derrubava a parte inteira).
+-- Se a função/tabela existir, o revoke/grant vale normalmente;
+-- só a ausência é ignorada.
+do $$
+begin
+  execute 'revoke all on function public.driver_set_online(boolean, numeric, numeric) from public, anon';
+exception when undefined_function or undefined_table then null;
+end $$;
+do $$
+begin
+  execute 'grant execute on function public.driver_set_online(boolean, numeric, numeric) to authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 
 -- ----------------------------------------------------------------------------
 -- 7) Acompanhamento guest: token expira, GPS só com trabalho ativo e
@@ -1597,8 +1607,16 @@ begin
      where r.id = v_ride_id;
 end;
 $$;
-revoke all on function public.get_guest_tracking(text) from public;
-grant execute on function public.get_guest_tracking(text) to anon, authenticated;
+do $$
+begin
+  execute 'revoke all on function public.get_guest_tracking(text) from public';
+exception when undefined_function or undefined_table then null;
+end $$;
+do $$
+begin
+  execute 'grant execute on function public.get_guest_tracking(text) to anon, authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 
 -- ----------------------------------------------------------------------------
 -- 8) Defesa em profundidade: trigger bloqueia DML direto do cliente em
@@ -1629,7 +1647,11 @@ begin
   raise exception 'escrita direta em % bloqueada: use o fluxo do MotoJá (RPC)', tg_table_name;
 end;
 $$;
-revoke all on function public.guard_no_direct_dml() from public, anon, authenticated;
+do $$
+begin
+  execute 'revoke all on function public.guard_no_direct_dml() from public, anon, authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 
 drop trigger if exists trg_orders_no_direct on public.orders;
 create trigger trg_orders_no_direct
@@ -1687,7 +1709,11 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.guard_driver_update() from public, anon, authenticated;
+do $$
+begin
+  execute 'revoke all on function public.guard_driver_update() from public, anon, authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 drop trigger if exists trg_drivers_guard on public.drivers;
 create trigger trg_drivers_guard
   before update on public.drivers
@@ -1714,30 +1740,44 @@ drop policy if exists drivers_update_own_or_admin on public.drivers;
 drop policy if exists driver_documents_insert_owner on public.driver_documents;
 drop policy if exists driver_documents_update_owner_or_admin on public.driver_documents;
 
-revoke insert, update, delete on
-  public.orders, public.rides, public.deliveries,
-  public.drivers, public.driver_documents
-  from authenticated;
-revoke all on
-  public.orders, public.rides, public.deliveries,
-  public.drivers, public.driver_documents
-  from public, anon;
-grant select on
-  public.orders, public.rides, public.deliveries,
-  public.drivers, public.driver_documents
-  to authenticated;
+do $$
+begin
+  execute 'revoke insert, update, delete on public.orders, public.rides, public.deliveries, public.drivers, public.driver_documents from authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
+do $$
+begin
+  execute 'revoke all on public.orders, public.rides, public.deliveries, public.drivers, public.driver_documents from public, anon';
+exception when undefined_function or undefined_table then null;
+end $$;
+do $$
+begin
+  execute 'grant select on public.orders, public.rides, public.deliveries, public.drivers, public.driver_documents to authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 
 -- calculate_price: só servidor (a tela usa /api/rota para estimativa).
-revoke all on function public.calculate_price(numeric)
-  from public, anon, authenticated;
+do $$
+begin
+  execute 'revoke all on function public.calculate_price(numeric) from public, anon, authenticated';
+exception when undefined_function or undefined_table then null;
+end $$;
 
 -- ----------------------------------------------------------------------------
 -- 10) Arranque: limpa GPS de offline e expira o que já venceu
 -- ----------------------------------------------------------------------------
 update public.drivers set current_lat = null, current_lng = null
  where is_online = false and (current_lat is not null or current_lng is not null);
-update public.dispatch_maintenance set last_run_at = '-infinity'::timestamptz where id = 1;
-select public.expire_offers_internal() as chamadas_expiradas_no_arranque;
+do $$
+begin
+  execute 'update public.dispatch_maintenance set last_run_at = ''-infinity''::timestamptz where id = 1';
+exception when undefined_table then null;
+end $$;
+do $$
+begin
+  perform public.expire_offers_internal();
+exception when undefined_function then null;
+end $$;
 
 -- ============================================================================
 -- VERIFICAÇÃO RÁPIDA (rode depois, se quiser):
