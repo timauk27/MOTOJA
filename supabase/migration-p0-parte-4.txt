@@ -6,6 +6,8 @@
 -- Admin libera pedido/corrida fora da tabela (>10 km) pelo valor já
 -- calculado, depois da negociação fora do sistema. Só então o dispatch
 -- chama motorista. Não muda preço.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_release_counter_offer(text, uuid);
 create or replace function public.admin_release_counter_offer(
   p_kind text, p_id uuid
 ) returns table (kind text, record_id uuid, dispatch_status text)
@@ -41,6 +43,8 @@ grant execute on function public.admin_release_counter_offer(text, uuid) to auth
 -- 5) Motorista: cadastro por RPC, identidade travada, documento pending,
 --    aprovação com checklist no servidor
 -- ----------------------------------------------------------------------------
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.register_driver(text, text, text, text, text, text, text, integer, date, text, date, boolean, boolean, boolean, boolean);
 create or replace function public.register_driver(
   p_full_name text, p_phone text, p_cpf text, p_cnh_number text,
   p_plate text, p_vehicle_model text, p_vehicle_color text,
@@ -176,6 +180,8 @@ grant execute on function public.register_driver(
 
 -- Documento sempre nasce 'pending', sem revisor. Reenviar documento de
 -- identidade sendo aprovado derruba para conferência de novo.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.register_driver_document(public.document_type, text);
 create or replace function public.register_driver_document(
   p_doc_type public.document_type, p_file_path text
 ) returns table (document_id uuid, new_status text)
@@ -223,6 +229,8 @@ grant execute on function public.register_driver_document(public.document_type, 
   to authenticated;
 
 -- Admin revisa documento (checklist visual registrado na auditoria).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_review_driver_document(uuid, text, text);
 create or replace function public.admin_review_driver_document(
   p_document_id uuid, p_status text, p_notes text default null
 ) returns table (document_id uuid, new_status text)

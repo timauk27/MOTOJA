@@ -4,6 +4,8 @@
 
 
 -- Motorista offline apaga coordenadas (não fica rastreável parado).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.driver_set_online(boolean, numeric, numeric);
 create or replace function public.driver_set_online(
   p_online boolean, p_lat numeric default null, p_lng numeric default null
 )
@@ -59,7 +61,7 @@ grant execute on function public.driver_set_online(boolean, numeric, numeric)
 -- 7) Acompanhamento guest: token expira, GPS só com trabalho ativo e
 --    heartbeat fresco, fora-da-tabela aparece como 'negotiation'
 -- ----------------------------------------------------------------------------
-drop function if exists public.get_guest_tracking(text);
+drop function if exists public.get_guest_tracking(text) cascade;
 create or replace function public.get_guest_tracking(p_token text)
 returns table (
   kind text, record_id uuid, status text, dispatch_state text,
@@ -172,6 +174,13 @@ grant execute on function public.get_guest_tracking(text) to anon, authenticated
 -- ATENÇÃO: security INVOKER de propósito — é assim que o trigger enxerga
 -- quem está escrevendo: cliente PostgREST = authenticated/anon (bloqueia);
 -- dentro de RPC security definer = postgres (passa).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop trigger if exists trg_orders_no_direct on public.orders;
+drop trigger if exists trg_rides_no_direct on public.rides;
+drop trigger if exists trg_deliveries_no_direct on public.deliveries;
+drop trigger if exists trg_drivers_no_direct on public.drivers;
+drop trigger if exists trg_driver_documents_no_direct on public.driver_documents;
+drop function if exists public.guard_no_direct_dml();
 create or replace function public.guard_no_direct_dml()
 returns trigger
 language plpgsql
@@ -212,6 +221,9 @@ create trigger trg_driver_documents_no_direct
 -- Guard do motorista vira INVOKER e reconhece escrita do servidor
 -- (RPCs register_driver/admin_set_driver_status precisam mudar status;
 -- cliente direto continua bloqueado aqui e no trigger anti-DML).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop trigger if exists trg_drivers_guard on public.drivers;
+drop function if exists public.guard_driver_update();
 create or replace function public.guard_driver_update()
 returns trigger
 language plpgsql

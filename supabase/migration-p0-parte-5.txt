@@ -6,6 +6,8 @@
 -- Admin aprova/bloqueia/rejeita com checklist no servidor. Aprovar exige:
 -- 21+, CNH A/AB há 2+ anos, curso, colete, moto aluguel e documentos
 -- obrigatórios (foto, CNH, certificado do curso) aprovados um a um.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_set_driver_status(uuid, text);
 create or replace function public.admin_set_driver_status(
   p_driver_id uuid, p_status text
 ) returns table (driver_id uuid, new_status text)
@@ -73,6 +75,8 @@ grant execute on function public.admin_set_driver_status(uuid, text) to authenti
 
 -- dispatch_next_internal: mesma lógica da v11 + counter_offer_required
 -- não despacha (negociação antes) e status 'negotiation' no retorno.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.dispatch_next_internal(uuid, uuid);
 create or replace function public.dispatch_next_internal(
   p_order_id uuid, p_ride_id uuid
 )
@@ -197,6 +201,8 @@ revoke all on function public.dispatch_next_internal(uuid, uuid)
   from public, anon, authenticated;
 
 -- Fila de espera ignora fora-da-tabela.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.dispatch_waiting_internal(integer);
 create or replace function public.dispatch_waiting_internal(p_limit integer default 20)
 returns integer
 language plpgsql
@@ -239,6 +245,8 @@ revoke all on function public.dispatch_waiting_internal(integer)
 
 -- Manutenção: trava de 5s (polling em massa não vira DoS), motorista
 -- sumido sai e apaga GPS, guest aguardando há 2h+ é cancelado.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.expire_offers_internal();
 create or replace function public.expire_offers_internal()
 returns integer
 language plpgsql
@@ -300,5 +308,18 @@ revoke all on function public.expire_offers_internal()
 
 -- expire_offers pública: só logado (telas do lojista/motorista/admin).
 -- O guest mantém a fila pelo get_guest_tracking com o token dele.
+-- Recriada do zero: em produção ela existia com retorno diferente
+-- (ERROR 42P13 cannot change return type), então drop cascade antes.
+drop function if exists public.expire_offers() cascade;
+create function public.expire_offers()
+returns integer
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  return public.expire_offers_internal();
+end;
+$$;
 revoke all on function public.expire_offers() from public, anon;
 grant execute on function public.expire_offers() to authenticated;

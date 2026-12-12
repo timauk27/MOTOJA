@@ -854,6 +854,8 @@ grant execute on function public.cancel_guest_job(text) to anon, authenticated;
 -- Admin libera pedido/corrida fora da tabela (>10 km) pelo valor já
 -- calculado, depois da negociação fora do sistema. Só então o dispatch
 -- chama motorista. Não muda preço.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_release_counter_offer(text, uuid);
 create or replace function public.admin_release_counter_offer(
   p_kind text, p_id uuid
 ) returns table (kind text, record_id uuid, dispatch_status text)
@@ -889,6 +891,8 @@ grant execute on function public.admin_release_counter_offer(text, uuid) to auth
 -- 5) Motorista: cadastro por RPC, identidade travada, documento pending,
 --    aprovação com checklist no servidor
 -- ----------------------------------------------------------------------------
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.register_driver(text, text, text, text, text, text, text, integer, date, text, date, boolean, boolean, boolean, boolean);
 create or replace function public.register_driver(
   p_full_name text, p_phone text, p_cpf text, p_cnh_number text,
   p_plate text, p_vehicle_model text, p_vehicle_color text,
@@ -1024,6 +1028,8 @@ grant execute on function public.register_driver(
 
 -- Documento sempre nasce 'pending', sem revisor. Reenviar documento de
 -- identidade sendo aprovado derruba para conferência de novo.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.register_driver_document(public.document_type, text);
 create or replace function public.register_driver_document(
   p_doc_type public.document_type, p_file_path text
 ) returns table (document_id uuid, new_status text)
@@ -1071,6 +1077,8 @@ grant execute on function public.register_driver_document(public.document_type, 
   to authenticated;
 
 -- Admin revisa documento (checklist visual registrado na auditoria).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_review_driver_document(uuid, text, text);
 create or replace function public.admin_review_driver_document(
   p_document_id uuid, p_status text, p_notes text default null
 ) returns table (document_id uuid, new_status text)
@@ -1112,6 +1120,8 @@ grant execute on function public.admin_review_driver_document(uuid, text, text)
 -- Admin aprova/bloqueia/rejeita com checklist no servidor. Aprovar exige:
 -- 21+, CNH A/AB há 2+ anos, curso, colete, moto aluguel e documentos
 -- obrigatórios (foto, CNH, certificado do curso) aprovados um a um.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.admin_set_driver_status(uuid, text);
 create or replace function public.admin_set_driver_status(
   p_driver_id uuid, p_status text
 ) returns table (driver_id uuid, new_status text)
@@ -1179,6 +1189,8 @@ grant execute on function public.admin_set_driver_status(uuid, text) to authenti
 
 -- dispatch_next_internal: mesma lógica da v11 + counter_offer_required
 -- não despacha (negociação antes) e status 'negotiation' no retorno.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.dispatch_next_internal(uuid, uuid);
 create or replace function public.dispatch_next_internal(
   p_order_id uuid, p_ride_id uuid
 )
@@ -1303,6 +1315,8 @@ revoke all on function public.dispatch_next_internal(uuid, uuid)
   from public, anon, authenticated;
 
 -- Fila de espera ignora fora-da-tabela.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.dispatch_waiting_internal(integer);
 create or replace function public.dispatch_waiting_internal(p_limit integer default 20)
 returns integer
 language plpgsql
@@ -1345,6 +1359,8 @@ revoke all on function public.dispatch_waiting_internal(integer)
 
 -- Manutenção: trava de 5s (polling em massa não vira DoS), motorista
 -- sumido sai e apaga GPS, guest aguardando há 2h+ é cancelado.
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.expire_offers_internal();
 create or replace function public.expire_offers_internal()
 returns integer
 language plpgsql
@@ -1406,10 +1422,25 @@ revoke all on function public.expire_offers_internal()
 
 -- expire_offers pública: só logado (telas do lojista/motorista/admin).
 -- O guest mantém a fila pelo get_guest_tracking com o token dele.
+-- Recriada do zero: em produção ela existia com retorno diferente
+-- (ERROR 42P13 cannot change return type), então drop cascade antes.
+drop function if exists public.expire_offers() cascade;
+create function public.expire_offers()
+returns integer
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+begin
+  return public.expire_offers_internal();
+end;
+$$;
 revoke all on function public.expire_offers() from public, anon;
 grant execute on function public.expire_offers() to authenticated;
 
 -- Motorista offline apaga coordenadas (não fica rastreável parado).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop function if exists public.driver_set_online(boolean, numeric, numeric);
 create or replace function public.driver_set_online(
   p_online boolean, p_lat numeric default null, p_lng numeric default null
 )
@@ -1465,7 +1496,7 @@ grant execute on function public.driver_set_online(boolean, numeric, numeric)
 -- 7) Acompanhamento guest: token expira, GPS só com trabalho ativo e
 --    heartbeat fresco, fora-da-tabela aparece como 'negotiation'
 -- ----------------------------------------------------------------------------
-drop function if exists public.get_guest_tracking(text);
+drop function if exists public.get_guest_tracking(text) cascade;
 create or replace function public.get_guest_tracking(p_token text)
 returns table (
   kind text, record_id uuid, status text, dispatch_state text,
@@ -1578,6 +1609,13 @@ grant execute on function public.get_guest_tracking(text) to anon, authenticated
 -- ATENÇÃO: security INVOKER de propósito — é assim que o trigger enxerga
 -- quem está escrevendo: cliente PostgREST = authenticated/anon (bloqueia);
 -- dentro de RPC security definer = postgres (passa).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop trigger if exists trg_orders_no_direct on public.orders;
+drop trigger if exists trg_rides_no_direct on public.rides;
+drop trigger if exists trg_deliveries_no_direct on public.deliveries;
+drop trigger if exists trg_drivers_no_direct on public.drivers;
+drop trigger if exists trg_driver_documents_no_direct on public.driver_documents;
+drop function if exists public.guard_no_direct_dml();
 create or replace function public.guard_no_direct_dml()
 returns trigger
 language plpgsql
@@ -1618,6 +1656,9 @@ create trigger trg_driver_documents_no_direct
 -- Guard do motorista vira INVOKER e reconhece escrita do servidor
 -- (RPCs register_driver/admin_set_driver_status precisam mudar status;
 -- cliente direto continua bloqueado aqui e no trigger anti-DML).
+-- Drop antes de recriar: produção pode ter retorno diferente (42P13).
+drop trigger if exists trg_drivers_guard on public.drivers;
+drop function if exists public.guard_driver_update();
 create or replace function public.guard_driver_update()
 returns trigger
 language plpgsql
