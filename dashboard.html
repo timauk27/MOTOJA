@@ -67,7 +67,7 @@
       </div>
       <div><label for="nTel">Telefone do destinatário</label><input id="nTel" inputmode="tel" placeholder="(31) 90000-0000"></div>
       <label for="nObs">Observação (opcional)</label><textarea id="nObs" placeholder="Ex.: pacote frágil, falar com a Ana"></textarea>
-      <label for="nPag">Pagamento</label>
+      <label for="nPag">Pagamento (preferência — combinado na confirmação)</label>
       <select id="nPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
       <div class="quote"><div>Valor da entrega<small id="nInfo">A distância é calculada pelo servidor a partir dos endereços — sem digitar km.</small></div><b id="nQ">—</b></div>
       <p style="margin-top:14px"><button class="btn btn-line" type="button" id="nCotar">Calcular distância e valor</button>
@@ -82,7 +82,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=21"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=21"></script>
 <script>
 

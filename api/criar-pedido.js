@@ -25,9 +25,21 @@ function db() {
   var url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL;
   if (!url) return null;
   var PgPool = require('pg').Pool;
+  /* SSL do Postgres: com a env SUPABASE_DB_CA (PEM da CA do Supabase),
+     valida o certificado de verdade (rejectUnauthorized: true).
+     Sem ela, mantém o comportamento atual (rejectUnauthorized: false)
+     para não quebrar produção: a CA do Supabase não está na store
+     padrão do Node, então validar sem a CA derrubaria a conexão.
+     Para ligar a validação: Supabase Dashboard > Database > SSL
+     Configuration, baixar o certificado e colar o PEM na env
+     SUPABASE_DB_CA na Vercel (Production), depois redeploy. */
+  var ssl = /localhost|127\.0\.0\.1/.test(url) ? false
+    : process.env.SUPABASE_DB_CA
+      ? { ca: process.env.SUPABASE_DB_CA, rejectUnauthorized: true }
+      : { rejectUnauthorized: false };
   pool = new PgPool({
     connectionString: url,
-    ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
+    ssl: ssl,
     max: 2,
     connectionTimeoutMillis: 8000
   });

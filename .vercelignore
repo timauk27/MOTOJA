@@ -1,0 +1,9 @@
+# MotoJá — fora do deploy: documentação, migrations e protótipo.
+# Páginas .html públicas, api/, assets/, *.js, *.css, manifest.json,
+# robots.txt, sitemap.xml e package.json continuam no deploy.
+supabase/
+docs/
+brand/
+tests/
+*.md
+MotoJa.html

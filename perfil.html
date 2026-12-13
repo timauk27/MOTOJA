@@ -63,14 +63,14 @@
     <form class="card" id="fSenha">
       <h3>Alterar senha</h3>
       <label for="sAtual">Senha atual</label><input id="sAtual" type="password" required autocomplete="current-password">
-      <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+      <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
       <p style="margin-top:14px"><button class="btn btn-dark">Alterar senha</button></p>
       <p class="note">Esqueceu a senha? Use a <a href="recuperar-senha.html">recuperação de senha</a> — o link chega no e-mail cadastrado.</p>
     </form>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=21"></script>
 <script>
 

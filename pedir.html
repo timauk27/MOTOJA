@@ -36,7 +36,7 @@
 <label for="gTel">Telefone / WhatsApp</label><input id="gTel" required inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000">
 <label for="gOrigem">De onde? (origem / loja)</label><input id="gOrigem" required placeholder="Rua, número, bairro">
 <label for="gDestino">Para onde? (destino)</label><input id="gDestino" required placeholder="Rua, número, bairro">
-<label for="gPag">Pagamento</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
+<label for="gPag">Pagamento (preferência — combinado na confirmação)</label><select id="gPag"><option value="pix">Pix</option><option value="card">Cartão</option></select>
 <label for="gObs">Observação (opcional)</label><textarea id="gObs" placeholder="Ex.: pacote frágil, falar na portaria"></textarea>
 <div class="quote"><div>Valor pela tabela<small id="gInfo">A distância é calculada pelo servidor a partir dos endereços — você não digita km.</small></div><b id="gQ">—</b></div>
 <p style="margin-top:14px"><button class="btn btn-line" type="button" id="gCotar" style="width:100%">Calcular distância e valor</button></p>
@@ -54,7 +54,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="mapa.js?v=21"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="mapa.js?v=21"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=21"></script>
 <script>
 

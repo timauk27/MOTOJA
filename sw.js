@@ -3,7 +3,9 @@
    - Navegação (HTML): rede primeiro; sem rede, cache; sem cache, offline.html.
    - Estático próprio (css/js/imagens): cache primeiro, atualiza em segundo plano.
    - Banners da home NÃO baixam na instalação: entram no cache ao aparecer.
-   - Supabase, /api/ e qualquer outra origem: direto na rede, sem cache. */
+   - Supabase, /api/ e qualquer outra origem: direto na rede, sem cache.
+   - Push: handlers push/notificationclick prontos no fim do arquivo,
+     mas inertes até existirem chaves VAPID + assinatura (docs/web-push.md). */
 'use strict';
 
 var CACHE = 'motoja-pwa-v22';
@@ -97,5 +99,71 @@ self.addEventListener('fetch', function (event) {
       }).catch(function () { return hit; });
       return hit || rede;
     })
+  );
+});
+
+/* ------------------------------------------------------------------ */
+/* Web Push — só a ponta do service worker (sem segredo nenhum aqui).  */
+/* A assinatura (pushManager.subscribe) e o envio ainda NÃO existem:   */
+/* dependem das chaves VAPID e do endpoint descritos em                */
+/* docs/web-push.md. Sem isso, estes handlers simplesmente nunca      */
+/* disparam — nenhum comportamento atual muda.                         */
+/* Contrato do payload (JSON): { title, body, url, tag }               */
+/*   url: caminho do próprio site (ex.: "/motorista.html").            */
+/* ------------------------------------------------------------------ */
+
+function urlSeguraPush(url) {
+  /* Só caminho interno: barra inicial única, sem esquema nem "//host". */
+  if (typeof url !== 'string') return '/';
+  if (url.charAt(0) !== '/' || url.charAt(1) === '/') return '/';
+  return url;
+}
+
+self.addEventListener('push', function (event) {
+  var dados = {};
+  try {
+    if (event.data) dados = event.data.json() || {};
+  } catch (e) {
+    try { dados = { body: event.data.text() }; } catch (e2) { dados = {}; }
+  }
+
+  var titulo = typeof dados.title === 'string' && dados.title ? dados.title : 'MotoJá';
+  var opcoes = {
+    body: typeof dados.body === 'string' && dados.body
+      ? dados.body
+      : 'Você tem uma novidade no MotoJá. Toque para abrir.',
+    icon: '/api/icon?tam=192',
+    badge: '/api/icon?tam=192',
+    tag: typeof dados.tag === 'string' && dados.tag ? dados.tag : 'motoja',
+    renotify: true,
+    data: { url: urlSeguraPush(dados.url) }
+  };
+
+  /* iOS exige notificação visível para todo push: sempre mostrar,
+     mesmo com payload vazio/quebrado. */
+  event.waitUntil(self.registration.showNotification(titulo, opcoes));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var destino = urlSeguraPush(event.notification.data && event.notification.data.url);
+  var urlAbsoluta = new URL(destino, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(function (janelas) {
+        for (var i = 0; i < janelas.length; i++) {
+          var janela = janelas[i];
+          if (janela.url.indexOf(self.location.origin) === 0 && 'focus' in janela) {
+            if ('navigate' in janela && janela.url !== urlAbsoluta) {
+              return janela.navigate(urlAbsoluta)
+                .then(function (j) { return (j || janela).focus(); })
+                .catch(function () { return janela.focus(); });
+            }
+            return janela.focus();
+          }
+        }
+        return self.clients.openWindow(urlAbsoluta);
+      })
   );
 });

@@ -53,7 +53,7 @@
     <form class="card" id="fMot">
       <h3>Seus dados</h3>
       <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva">
-      <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div></div>
+      <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div></div>
       <div class="row2">
         <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
         <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
@@ -96,7 +96,7 @@
   <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" onclick="if(window.MJCookies){MJCookies.rever();}return false;">Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=21"></script>
 <script>
 

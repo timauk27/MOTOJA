@@ -1,0 +1,161 @@
+-- ============================================================================
+-- MotoJá — pg_cron: expire_offers() a cada minuto
+-- ============================================================================
+-- STATUS: NÃO EXECUTADO. Este arquivo é só o roteiro para rodar manualmente
+-- no SQL Editor do Supabase (projeto de produção) quando for decidido.
+-- Nada aqui foi aplicado em produção por quem escreveu este arquivo.
+--
+-- POR QUE
+--   Hoje a fila só anda quando alguma tela aberta faz polling
+--   (migration-dispatch.txt). Sem nenhuma tela aberta, chamada vencida
+--   (oferta dura 30s) só expira na próxima abertura. O cron de 1 minuto
+--   garante a manutenção mesmo com o site vazio: expira ofertas, chama o
+--   próximo motorista, marca motorista sumido (>90s sem heartbeat) como
+--   offline apagando o GPS dele e cancela guest esperando há 2h+.
+--   Latência honesta: com cron de 1 min, uma oferta pode ficar vencida por
+--   até ~60s além dos 30s dela antes de passar ao próximo (o polling das
+--   telas abertas continua encurtando isso quando há alguém olhando).
+--
+-- O QUE A FUNÇÃO EXIGE HOJE (conferido nas migrations deste repo)
+--   * migration-p0-parte-5.txt / migration-p0-auditoria.txt (versão vigente,
+--     que substitui a do migration-dispatch.txt):
+--       - public.expire_offers() é SECURITY DEFINER, NÃO lê auth.uid() e
+--         NÃO exige role nenhuma no corpo; ela só chama
+--         public.expire_offers_internal().
+--       - expire_offers_internal() também é SECURITY DEFINER e também não
+--         lê auth.uid() (nem o dispatch_next_internal que ela aciona).
+--         Logo, rodar sem sessão de usuário (auth.uid() = null, como no
+--         cron) NÃO quebra por trava de login.
+--       - Permissão de EXECUTE é o ponto de atenção: a P0 fez
+--         "revoke all ... from public, anon" e "grant execute ... to
+--         authenticated" em expire_offers(), e revogou tudo de
+--         expire_offers_internal(). O cron NÃO roda como "authenticated":
+--         roda como o usuário dono do job (campo username em cron.job,
+--         normalmente "postgres" quando agendado pelo SQL Editor).
+--         Como postgres é o dono das funções, ele executa mesmo sem grant
+--         (revoke de public/anon não tira o direito do dono).
+--         RISCO: se o job for criado por OUTRO usuário sem EXECUTE, cada
+--         execução falha com "permission denied for function
+--         expire_offers" — visível em cron.job_run_details (consulta no
+--         fim). Correção segura nesse caso: reagendar como postgres OU
+--         usar a wrapper comentada no fim deste arquivo. NUNCA "consertar"
+--         com grant para anon/public: isso reabriria o que a P0 fechou.
+--       - Trava de frequência: expire_offers_internal() usa a linha única
+--         de public.dispatch_maintenance com FOR UPDATE SKIP LOCKED e
+--         retorna 0 se a última manutenção foi há menos de 5 segundos.
+--         Cron de 1 min está muito acima da trava: não há conflito. Se um
+--         polling rodar na mesma janela de 5s, um dos dois retorna 0 e o
+--         próximo minuto cobre. A trava também evita duas manutenções
+--         simultâneas (a segunda pula via SKIP LOCKED).
+--       - Lote: no máximo 50 ofertas expiradas por execução. Num pico com
+--         mais de 50 vencidas ao mesmo tempo, o restante espera o minuto
+--         seguinte (ou o polling). Para o piloto é folga de sobra.
+--   * Efeitos colaterais a cada minuto (esperados, já acontecem via
+--     polling): motorista sem heartbeat há >90s sai do ar e perde o GPS
+--     gravado; pedido/corrida guest sem motorista há 2h+ é cancelado.
+--     Agendar o cron torna isso pontual mesmo sem ninguém no site —
+--     conferir se é esse o comportamento desejado antes de ativar.
+--   * Custo/carga: 1 execução/minuto de uma função leve com índices;
+--     desprezível. Gera linhas em cron.job_run_details (o pg_cron limpa
+--     o histórico antigo sozinho conforme a retenção padrão dele).
+--   * Fuso: o schedule do pg_cron é avaliado no fuso do servidor
+--     (geralmente UTC no Supabase). Para "* * * * *" isso é irrelevante.
+--
+-- ANTES DE RODAR
+--   1. Confirmar que a migration P0 (parte 5) já está aplicada em produção
+--      (é ela que define a expire_offers() atual e a trava de 5s).
+--   2. Rodar logado como postgres no SQL Editor (é o dono esperado do job).
+--   3. A pré-checagem abaixo mostra usuário atual e se ele pode executar.
+-- ============================================================================
+
+-- Pré-checagem (somente leitura): quem vai ser o dono do job e se ele
+-- consegue executar a função. Esperado: current_user = 'postgres' e
+-- pode_executar = true.
+select current_user as usuario_atual,
+       session_user as usuario_da_sessao,
+       has_function_privilege(current_user, 'public.expire_offers()', 'execute')
+         as pode_executar_expire_offers;
+
+-- Extensão do agendador (no Supabase ela já vem disponível; se o CREATE
+-- EXTENSION falhar por permissão, habilitar em Database > Extensions >
+-- pg_cron no painel e rodar o restante).
+create extension if not exists pg_cron;
+
+-- Idempotente: se já existir job com este nome (rodar o arquivo de novo,
+-- mudar o schedule etc.), remove antes para não duplicar.
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'motoja-expire-offers') then
+    perform cron.unschedule('motoja-expire-offers');
+  end if;
+end
+$$;
+
+-- Agenda: a cada minuto, no banco atual.
+select cron.schedule(
+  'motoja-expire-offers',
+  '* * * * *',
+  $$select public.expire_offers();$$
+);
+
+-- ----------------------------------------------------------------------------
+-- CONFERÊNCIA (rodar logo após agendar e de novo alguns minutos depois)
+-- ----------------------------------------------------------------------------
+-- O job existe, está ativo, com que schedule/comando/dono?
+select jobid, jobname, schedule, command, database, username, active
+  from cron.job
+ where jobname = 'motoja-expire-offers';
+
+-- Últimas execuções: status deve ser 'succeeded'. Se aparecer 'failed'
+-- com "permission denied", ver a wrapper comentada no fim. return_message
+-- traz o retorno da função (quantas ofertas expiraram; 0 é normal).
+select jobid, status, return_message, start_time, end_time
+  from cron.job_run_details
+ where jobid in (select jobid from cron.job
+                  where jobname = 'motoja-expire-offers')
+ order by start_time desc
+ limit 20;
+
+-- A manutenção está andando? last_run_at deve avançar a cada minuto
+-- (ou mais rápido, se houver polling de telas abertas).
+select id, last_run_at, now() - last_run_at as idade
+  from public.dispatch_maintenance
+ where id = 1;
+
+-- ----------------------------------------------------------------------------
+-- DESFAZER (rollback) — descomentar e rodar se precisar desligar:
+-- select cron.unschedule('motoja-expire-offers');
+-- ----------------------------------------------------------------------------
+
+-- ----------------------------------------------------------------------------
+-- PLANO B (só se o job NÃO puder rodar como postgres e der
+-- "permission denied"): wrapper SECURITY DEFINER dedicada ao cron,
+-- sem abrir nada para anon/authenticated.
+--
+-- Por que assim e não "liberar quando current_user = 'postgres'" dentro da
+-- expire_offers()? Porque expire_offers() já é SECURITY DEFINER: dentro
+-- dela, current_user é SEMPRE o dono (postgres), para qualquer chamador —
+-- essa trava não distinguiria cron de usuário logado. Quem identifica o
+-- chamador real é session_user. A wrapper abaixo confere session_user,
+-- revoga tudo de public/anon/authenticated e só concede EXECUTE ao
+-- usuário específico do job (trocar 'usuario_do_job' pelo username real
+-- em cron.job). Depois, reagendar trocando o comando para
+-- $$select public.expire_offers_cron();$$
+--
+-- create or replace function public.expire_offers_cron()
+-- returns integer
+-- language plpgsql
+-- security definer
+-- set search_path = public, extensions, pg_temp
+-- as $fn$
+-- begin
+--   if session_user not in ('postgres', 'usuario_do_job') then
+--     raise exception 'expire_offers_cron: somente o agendador';
+--   end if;
+--   return public.expire_offers_internal();
+-- end;
+-- $fn$;
+-- revoke all on function public.expire_offers_cron()
+--   from public, anon, authenticated;
+-- grant execute on function public.expire_offers_cron() to usuario_do_job;
+-- ----------------------------------------------------------------------------

@@ -47,7 +47,7 @@
     <div class="card">
       <h3>Regra do preço — só aqui, no admin</h3>
       <p>Tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong>. Na base, <strong>R$ 7,80 para o motorista</strong> (driver_payout, 78%) e <strong>R$ 2,20 para a empresa</strong> (platform_fee, 22%); o km extra segue a mesma proporção 78/22. Contraproposta só fora da tabela: acima de 10 km ou carga especial.</p>
-      <p class="small mute">Pagamento: só Pix ou cartão, sem dinheiro. Os valores abaixo vêm da tabela payments, escrita só pelo servidor de pagamentos.</p>
+      <p class="small mute">Pagamento combinado na confirmação do pedido. O gateway de Pix/cartão ainda não está ativo, então nenhuma cobrança Pix/cartão é gerada pelo site neste momento; não aceitar dinheiro é decisão do dono do MotoJá. Quando houver pagamentos confirmados, os valores abaixo vêm da tabela payments, escrita só pelo servidor de pagamentos.</p>
     </div>
 
     <div class="stat-grid">
@@ -65,7 +65,7 @@
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="../app.js?v=21"></script>
 <script>
 
@@ -91,7 +91,7 @@
   var keys=Object.keys(por);
   document.getElementById('porMotorista').innerHTML=keys.length?'<table><tr><th>Entregador</th><th>Pagamentos</th><th>Repasse</th><th>Taxa</th></tr>'+
     keys.map(function(k){return '<tr><td><strong>'+MJ.esc(k==='Sem motorista'?k:MJ.shortId(k))+'</strong></td><td>'+por[k].n+'</td><td>'+MJ.brl(por[k].repasse)+'</td><td>'+MJ.brl(por[k].taxa)+'</td></tr>';}).join('')+'</table>'
-    :'<div class="card"><p><strong>Nenhum pagamento confirmado ainda.</strong></p><p class="small mute">Quando o servidor de pagamentos confirmar um Pix/cartão, o repasse aparece aqui.</p></div>';
+    :'<div class="card"><p><strong>Nenhum pagamento confirmado ainda.</strong></p><p class="small mute">Quando o gateway estiver ativo e o servidor de pagamentos confirmar um Pix/cartão, o repasse aparece aqui.</p></div>';
   document.getElementById('list').innerHTML=paid.length?'<table><tr><th>Pagamento</th><th>Pedido/corrida</th><th>Método</th><th>Valor</th><th>Repasse</th><th>Taxa</th></tr>'+
     paid.map(function(p){return '<tr><td><strong>'+MJ.esc(MJ.shortId(p.id))+'</strong><br><span class="small mute">'+new Date(p.created_at).toLocaleDateString('pt-BR')+'</span></td><td>'+MJ.esc(MJ.shortId(p.order_id||p.ride_id))+'</td><td>'+(p.method==='pix'?'Pix':'Cartão')+'</td><td>'+MJ.brl(p.amount)+'</td><td>'+MJ.brl(p.driver_amount)+'</td><td>'+MJ.brl(p.company_amount)+'</td></tr>';}).join('')+'</table>'
     :'<div class="card"><p class="small mute">Nenhum pagamento confirmado neste momento.</p></div>';
