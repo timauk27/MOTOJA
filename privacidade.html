@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20">
-<script src="config.js?v=20"></script>
+<link rel="stylesheet" href="styles.css?v=21">
+<script src="config.js?v=21"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=20" defer></script>
+<script src="pwa.js?v=21" defer></script>
+<script src="cookies.js?v=21" defer></script>
 </head>
 <body>
 <header class="top">
@@ -36,37 +37,49 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Privacidade e LGPD</h1>
-    <p class="mute">Última atualização: 11 de dezembro de 2026. Como o MotoJá trata dados pessoais, conforme a LGPD (Lei nº 13.709/2018).</p>
+    <p class="mute">Última atualização: 12 de dezembro de 2026. Como o MotoJá trata dados pessoais, conforme a LGPD (Lei nº 13.709/2018).</p>
 
     <h2>1. Controlador dos dados</h2>
     <p><strong>Controlador:</strong> [PREENCHER: nome completo ou razão social do responsável pelo MotoJá] — <strong>E-mail do controlador/encarregado:</strong> [PREENCHER: e-mail de privacidade]. CNPJ da plataforma em andamento. Enquanto esses campos não forem preenchidos, nenhum dado real deve ser coletado em produção.</p>
 
     <h2>2. Quais dados coletamos (o mínimo necessário)</h2>
-    <p><strong>Da loja:</strong> CNPJ ou CPF do responsável, nome da loja, telefone/WhatsApp, e-mail e endereço com pino no mapa.</p>
-    <p><strong>Do motorista:</strong> nome, CPF, data de nascimento, CNH (número, categoria, data da categoria A e EAR), placa, foto, comprovante do curso especializado e informações da moto/equipamentos exigidos por lei.</p>
-    <p><strong>Do cliente/destinatário:</strong> nome, telefone e endereço de entrega ou de embarque/destino do mototáxi.</p>
-    <p><strong>Durante o serviço:</strong> localização GPS do motorista em entregas/corridas ativas, status do pedido e dados de pagamento Pix/cartão (não armazenamos o número completo do cartão).</p>
+    <p><strong>Conta:</strong> nome e e-mail no cadastro com e-mail e senha; se você entrar com Google ou Facebook, recebemos nome, e-mail e foto de perfil que essas contas liberam; se entrar com telefone, o número e a confirmação do código enviado por SMS. A senha nunca fica visível para o MotoJá.</p>
+    <p><strong>Pedido sem cadastro:</strong> nome, telefone, endereços de coleta e entrega (ou embarque e destino no mototáxi), observações do pedido e a preferência de pagamento. A distância e o preço são calculados no servidor a partir dos endereços informados. Você acompanha o pedido por um link com código temporário, que expira depois da conclusão ou do cancelamento.</p>
+    <p><strong>Da loja:</strong> CNPJ ou CPF do responsável, nome da loja, telefone, e-mail e endereço.</p>
+    <p><strong>Do motorista:</strong> nome, CPF, data de nascimento, CNH (número, categoria, data da categoria A e EAR), placa, foto, comprovante do curso especializado e informações da moto e dos equipamentos exigidos por lei. Os documentos ficam em área privada e só são abertos na análise de aprovação.</p>
+    <p><strong>Durante o serviço:</strong> status do pedido/corrida e, do motorista, a localização (item 4). Hoje o pagamento é combinado na confirmação: registramos só a sua preferência, sem coletar número de cartão nem chave Pix pelo site. Se um meio de pagamento eletrônico for ligado, esta política será atualizada antes.</p>
 
     <h2>3. Base legal e finalidade</h2>
-    <p>Tratamos dados para <strong>executar o contrato</strong> de entrega/mototáxi (art. 7º, V, LGPD), cumprir <strong>obrigações legais e regulatórias</strong> do transporte remunerado (art. 7º, II), exercer direitos em processo (art. 7º, VI) e, quando aplicável, com o seu <strong>consentimento</strong> (art. 7º, I), que pode ser revogado. Não usamos os dados para finalidade diferente da informada aqui e não vendemos dados pessoais.</p>
+    <p>Tratamos dados para <strong>executar o contrato</strong> de entrega/mototáxi (art. 7º, V, LGPD), cumprir <strong>obrigações legais e regulatórias</strong> do transporte remunerado (art. 7º, II), exercer direitos em processo (art. 7º, VI) e, quando aplicável, com o seu <strong>consentimento</strong> (art. 7º, I), que pode ser revogado. Não usamos os dados para finalidade diferente da informada aqui, não vendemos dados pessoais e não fazemos publicidade direcionada com eles.</p>
 
-    <h2>4. GPS em tempo real</h2>
-    <p>A localização do motorista é coletada apenas durante entregas e corridas ativas, para acompanhamento, segurança e comprovação. Não é usada fora desse contexto.</p>
+    <h2>4. Localização do motorista</h2>
+    <p>A localização do motorista é coletada quando ele está <strong>online no painel</strong> (para o sistema chamar quem está perto e disponível) e durante entregas e corridas ativas, para acompanhamento, segurança e comprovação. Com o painel fechado ou o motorista offline, a coleta para. O cliente só vê a localização do motorista depois que ele aceita o serviço, e só enquanto o serviço está ativo. Endereço e telefone do cliente só são mostrados ao motorista depois do aceite.</p>
 
-    <h2>5. Com quem compartilhamos e onde ficam os servidores</h2>
-    <p>Compartilhamos só o necessário: a loja/cliente vê o motorista designado; o motorista vê endereço e telefone necessários ao serviço; o provedor de pagamento processa Pix/cartão. A infraestrutura usa <strong>Supabase (banco de dados e autenticação) e Vercel (hospedagem), com servidores que podem ficar fora do Brasil</strong> — essa transferência internacional segue as hipóteses da LGPD e os contratos desses provedores.</p>
+    <h2>5. Cookies e armazenamento no seu aparelho</h2>
+    <p>Usamos apenas armazenamento <strong>essencial</strong> ao funcionamento, sem cookies de publicidade, análise ou rastreamento de terceiros:</p>
+    <p><strong>Sessão de login:</strong> mantém você conectado na sua conta.<br>
+    <strong>Acompanhamento do pedido:</strong> guarda neste aparelho o código temporário do pedido feito sem cadastro, para você voltar e ver o status.<br>
+    <strong>Rascunho de cadastro de loja:</strong> fica só durante a sessão do navegador, enquanto o e-mail é confirmado.<br>
+    <strong>Escolha do banner de cookies:</strong> guardamos se você aceitou ou recusou, por até 12 meses, para não perguntar de novo a cada visita. Recusar não bloqueia o uso do site; o armazenamento essencial acima continua sendo o mínimo para login e pedido funcionarem. Você pode rever a escolha no link <strong>Cookies</strong> no rodapé e apagar os dados do site nas configurações do navegador a qualquer momento.</p>
+    <p>Como app instalável, o MotoJá também guarda em cache arquivos do próprio site (páginas, estilos e imagens) para abrir rápido e funcionar offline. Pedidos, login e localização nunca vêm desse cache.</p>
 
-    <h2>6. Segurança</h2>
-    <p>A proteção real é no servidor: autenticação (Supabase Auth), regras de acesso por linha no banco (RLS) e documentos do motorista em <strong>bucket privado</strong>, acessível só na aprovação. Esconder o link do admin não é proteção; quem protege é o banco.</p>
+    <h2>6. Com quem compartilhamos e onde ficam os servidores</h2>
+    <p>Compartilhamos só o necessário para o serviço: a loja/cliente vê nome, veículo e placa do motorista designado; o motorista vê endereço e telefone necessários depois do aceite. Para funcionar, o site usa operadores que tratam dados em nosso nome: <strong>Supabase</strong> (banco de dados, autenticação e documentos privados), <strong>Vercel</strong> (hospedagem do site), <strong>Google e Facebook/Meta</strong> (apenas se você escolher entrar com essas contas) e <strong>Twilio</strong> (envio do código de login por SMS). Os servidores desses provedores podem ficar <strong>fora do Brasil</strong> — essa transferência internacional segue as hipóteses da LGPD e os contratos desses provedores.</p>
 
-    <h2>7. Por quanto tempo guardamos (retenção)</h2>
-    <p>Dados de cadastro e pedidos: durante a relação com a plataforma e por até <strong>5 anos</strong> após o último pedido, para obrigações fiscais, legais e defesa de direitos. Documentos de motorista reprovado ou inativo: eliminação em até <strong>12 meses</strong> após a reprovação/inatividade, salvo obrigação legal. Registros de GPS detalhado: até <strong>90 dias</strong>, depois só o resumo da entrega/corrida. Depois dos prazos, os dados são excluídos ou anonimizados.</p>
+    <h2>7. Segurança</h2>
+    <p>A proteção é no servidor: autenticação, regras de acesso por linha no banco de dados, documentos do motorista em área privada acessível só na aprovação, preço e distância calculados no servidor e limites contra pedidos abusivos. Nenhum sistema é 100% seguro; se acontecer um incidente com risco relevante aos seus dados, comunicaremos nos termos da LGPD.</p>
 
-    <h2>8. Seus direitos (LGPD)</h2>
-    <p>Você pode pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio, eliminação, portabilidade e revogação do consentimento, pelo e-mail do controlador indicado no item 1. Para pedir a exclusão da conta e dos dados, veja <a href="exclusao-de-dados.html">Exclusão de dados</a>. Responderemos nos prazos da LGPD.</p>
+    <h2>8. Por quanto tempo guardamos (retenção)</h2>
+    <p>Dados de cadastro e pedidos: durante a relação com a plataforma e por até <strong>5 anos</strong> após o último pedido, para obrigações fiscais, legais e defesa de direitos. Documentos de motorista reprovado ou inativo: eliminação em até <strong>12 meses</strong> após a reprovação/inatividade, salvo obrigação legal. Registros de localização detalhada: até <strong>90 dias</strong>, depois só o resumo da entrega/corrida. O código de acompanhamento do pedido sem cadastro expira após a conclusão ou o cancelamento. Depois dos prazos, os dados são excluídos ou anonimizados.</p>
 
-    <h2>9. Cookies e alterações</h2>
-    <p>Usamos apenas dados necessários ao funcionamento do site e da sessão de login, sem cookies de publicidade de terceiros. Esta política pode ser atualizada; vale a versão publicada nesta página.</p>
+    <h2>9. Seus direitos (LGPD)</h2>
+    <p>Você pode pedir confirmação do tratamento, acesso, correção, anonimização, bloqueio, eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento, pelo e-mail do controlador indicado no item 1. Para pedir a exclusão da conta e dos dados, veja <a href="exclusao-de-dados.html">Exclusão de dados</a>. Responderemos nos prazos da LGPD; alguns registros podem ser mantidos pelo prazo do item 8 quando a lei manda guardar.</p>
+
+    <h2>10. Crianças e adolescentes</h2>
+    <p>O MotoJá é um serviço para maiores de 18 anos. Motoristas precisam cumprir os requisitos legais do transporte remunerado, incluindo idade mínima. Se identificarmos cadastro de menor sem autorização dos responsáveis, ele será excluído.</p>
+
+    <h2>11. Alterações desta política</h2>
+    <p>Esta política pode ser atualizada para refletir mudanças reais do serviço (por exemplo, pagamento eletrônico ou novos canais de atendimento). Vale a versão publicada nesta página, com a data no topo.</p>
 
     <p><a href="termos.html">Ver Termos de Uso</a> &nbsp;·&nbsp; <a class="btn btn-dark" href="cadastro.html">Cadastrar minha loja</a></p>
   </div>
@@ -78,10 +91,10 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a><br><a href="exclusao-de-dados.html">Exclusão de dados</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" onclick="if(window.MJCookies){MJCookies.rever();}return false;">Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

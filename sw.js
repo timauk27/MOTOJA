@@ -6,7 +6,7 @@
    - Supabase, /api/ e qualquer outra origem: direto na rede, sem cache. */
 'use strict';
 
-var CACHE = 'motoja-pwa-v21';
+var CACHE = 'motoja-pwa-v22';
 var ESSENCIAL = [
   '/',
   '/index.html',
@@ -16,12 +16,13 @@ var ESSENCIAL = [
   '/login.html',
   '/ajuda.html',
   '/manifest.json',
-  '/styles.css?v=20',
-  '/config.js?v=20',
-  '/app.js?v=20',
-  '/banners.js?v=20',
-  '/mapa.js?v=20',
-  '/pwa.js?v=20',
+  '/styles.css?v=21',
+  '/config.js?v=21',
+  '/app.js?v=21',
+  '/banners.js?v=21',
+  '/mapa.js?v=21',
+  '/pwa.js?v=21',
+  '/cookies.js?v=21',
   '/api/icon?tam=192',
   '/api/icon?tam=512',
   '/api/icon?tam=maskable',
