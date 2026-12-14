@@ -55,9 +55,16 @@
       return;
     }
     if (driver.status !== 'approved') {
-      var label = driver.status === 'pending' ? 'Aguardando aprovação do admin'
-        : driver.status === 'suspended' ? 'Cadastro bloqueado' : 'Cadastro não aprovado';
+      var falta = driver._falta || [];
+      var label = driver.status === 'suspended' ? 'Cadastro bloqueado'
+        : driver.status === 'rejected' ? 'Cadastro recusado'
+        : falta.length ? 'Cadastro incompleto — ainda não entrou na fila de aprovação'
+        : 'Cadastro completo, aguardando conferência e aprovação';
       stateBox.innerHTML = '<p>' + MJ.statusBadge(driver.status) + ' <strong>' + label + '</strong></p>'
+        + (driver.review_reason ? '<p class="small"><strong>Motivo da conferência:</strong> '
+            + MJ.esc(driver.review_reason) + '</p>' : '')
+        + (falta.length ? '<p class="small"><strong>Falta:</strong> ' + MJ.esc(falta.join('; '))
+            + '.</p><p><a class="btn" href="cadastro-motorista.html">Completar meu cadastro</a></p>' : '')
         + '<p class="small mute">Só motorista aprovado pode ficar online e receber chamadas. '
         + 'Placa ' + MJ.esc(driver.plate || '—') + (driver.vehicle_model ? ' · ' + MJ.esc(driver.vehicle_model) : '') + '.</p>'
         + '<button class="btn online-toggle is-offline" type="button" disabled>Estou offline</button>';
@@ -276,15 +283,20 @@
   }
 
   /* Estado inicial: cadastro, online salvo e trabalho ativo. */
+  var DRV_COLS = 'id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at,cpf,cnh_number,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category,created_at,updated_at';
   var dr = await MJ.sb().from('drivers')
-    .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at,service_mode')
+    .select(DRV_COLS + ',service_mode,phone_verified_at,review_reason')
     .eq('id', s.user.id).maybeSingle();
-  if (dr.error) { /* coluna service_mode ainda não migrada */
-    dr = await MJ.sb().from('drivers')
-      .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at')
+  if (dr.error) { /* colunas novas ainda não migradas */
+    dr = await MJ.sb().from('drivers').select(DRV_COLS)
       .eq('id', s.user.id).maybeSingle();
   }
   driver = dr.data || null;
+  if (driver) {
+    var dd = await MJ.sb().from('driver_documents')
+      .select('doc_type,status').eq('driver_id', driver.id);
+    driver._falta = MJ.driverMissing(driver, dd.data || [], (s.profile && s.profile.phone) || '');
+  }
   online = !!(driver && driver.status === 'approved' && MJ.driverIsFresh(driver));
   renderState();
   renderJob();

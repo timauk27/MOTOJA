@@ -65,7 +65,7 @@
       <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com" maxlength="254"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128"></div></div>
       <div class="row2">
         <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
-        <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000" maxlength="20"></div>
+        <div><label for="mTel">Telefone / WhatsApp (confirmado por código SMS)</label><input id="mTel" required inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000" maxlength="16"></div>
       </div>
       <div class="row2">
         <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00" maxlength="18"></div>
@@ -85,12 +85,23 @@
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
       <h3 style="margin-top:20px">Documentos (upload)</h3>
       <p class="note">Os arquivos ficam guardados de forma privada, vistos só por você e por quem confere a aprovação. Nunca ficam em link público.</p>
-      <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" placeholder="Ex.: Honda CG 160" maxlength="80"></div><div><label for="mCor">Cor</label><input id="mCor" placeholder="Ex.: vermelha" maxlength="30"></div></div><label for="mAno">Ano da moto</label><input id="mAno" inputmode="numeric" placeholder="Ex.: 2022" maxlength="30">
+      <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" required placeholder="Ex.: Honda CG 160" maxlength="80"></div><div><label for="mCor">Cor</label><input id="mCor" required placeholder="Ex.: vermelha" maxlength="30"></div></div><label for="mAno">Ano da moto</label><input id="mAno" required inputmode="numeric" placeholder="Ex.: 2022" maxlength="4">
       <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/jpeg,image/png,image/webp" required>
       <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
-      <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+      <label for="mMotoFile">Documento da moto (CRLV, categoria aluguel)</label><input id="mMotoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+      <label for="mInspFile">Comprovante de inspeção/Detran (se já tiver)</label><input id="mInspFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá. Entendo que a aprovação depende de conferência pessoal e documental.</label></p>
-      <p style="margin-top:14px"><button class="btn" style="width:100%">Enviar cadastro para conferência</button></p>
+      <div id="cadErros" class="alert-card" hidden></div>
+      <div id="otpBox" class="card" hidden>
+        <h3>Confirme seu telefone</h3>
+        <p class="small">Enviamos um código de 6 dígitos por SMS para <strong id="otpTel"></strong>. Digite o código para continuar — sem confirmar o número, o cadastro não entra na fila de aprovação.</p>
+        <label for="otpCodigo">Código recebido</label>
+        <input id="otpCodigo" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6">
+        <p style="margin-top:10px"><button type="button" class="btn" id="btnOtp" style="width:100%">Confirmar código e enviar cadastro</button></p>
+        <p class="small"><button type="button" class="btn btn-line btn-sm" id="btnOtpReenviar">Reenviar código</button></p>
+      </div>
+      <p style="margin-top:14px"><button class="btn" id="btnEnviarCad" style="width:100%">Enviar cadastro para conferência</button></p>
     </form>
     <p class="small">Já se cadastrou? <a href="login.html">Entrar no painel</a></p>
   </div>
@@ -106,7 +117,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=26"></script>
-<script src="js/cadastro-motorista.js?v=23"></script>
+<script src="app.js?v=27"></script>
+<script src="js/cadastro-motorista.js?v=24"></script>
 </body>
 </html>

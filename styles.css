@@ -478,3 +478,12 @@ tr.pending-row td{background:#FFFBEB}
 .endereco-status{min-height:20px;margin:8px 2px 0}
 .endereco-local{display:flex;width:100%;gap:10px;margin-top:12px}
 .linklike{background:none;border:0;color:var(--navy);font:700 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:8px 0}
+
+/* Ficha do motorista (admin) */
+.link-nome{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.link-nome:hover{text-decoration:underline}
+.ficha-overlay{position:fixed;inset:0;background:rgba(11,42,74,.55);z-index:60;overflow:auto;padding:16px}
+.ficha-card{background:var(--surface,#fff);color:var(--text,#122);max-width:720px;margin:24px auto;border-radius:16px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.ficha-card h2{margin:0 40px 8px 0}.ficha-card h3{margin:18px 0 6px}
+.ficha-fechar{float:right}.ficha-lista{margin:6px 0;padding-left:18px}
+.ficha-acoes{display:flex;flex-wrap:wrap;gap:8px}

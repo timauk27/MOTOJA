@@ -1,83 +1,194 @@
+/* Cadastro de motorista — barreira estilo iFood (caminho 1).
+   Incompleto NÃO entra na fila de aprovação: a tela lista exatamente
+   o que falta e volta na hora. Telefone é confirmado por código SMS
+   de 6 dígitos (Supabase Auth + Twilio) antes de gravar o cadastro.
+   Quando o número oficial existir, código e boas-vindas migram para
+   o WhatsApp oficial da Meta. O servidor repete a conferência na
+   migration-gestao-motoristas-2026-12-14.sql. */
 (function () {
-  var MAX_DOC = 8 * 1024 * 1024; /* 8 MB por documento */
-  var TIPOS_DOC = ['image/jpeg','image/png','image/webp','application/pdf'];
-  function ext(file){ var m=/\.([a-z0-9]+)$/i.exec(file.name||''); return m?m[1].toLowerCase():'jpg'; }
-  function validaArquivo(file, rotulo){
-    if(!file) return null;
-    if(file.size > MAX_DOC) return rotulo + ': arquivo maior que 8 MB. Envie uma foto menor.';
-    if(TIPOS_DOC.indexOf(file.type) === -1) return rotulo + ': envie imagem (JPG, PNG ou WebP) ou PDF.';
+  var MAX_DOC = 8 * 1024 * 1024;
+  var TIPOS_DOC = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+  function $(id) { return document.getElementById(id); }
+  function val(id) { return $(id).value.trim(); }
+  function ext(file) { var m = /\.([a-z0-9]+)$/i.exec(file.name || ''); return m ? m[1].toLowerCase() : 'jpg'; }
+
+  /* Máscaras: telefone, CPF e placa enquanto digita. */
+  function mascara(id, fn) {
+    $(id).addEventListener('input', function () { this.value = fn(this.value); });
+  }
+  mascara('mTel', function (v) {
+    var d = v.replace(/\D/g, '').slice(0, 11);
+    if (d.length > 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length > 10 ? 7 : 6) + '-' + d.slice(d.length > 10 ? 7 : 6);
+    if (d.length > 2) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    return d;
+  });
+  mascara('mCpf', function (v) {
+    var d = v.replace(/\D/g, '').slice(0, 11);
+    return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  });
+  mascara('mPlaca', function (v) {
+    var p = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+    return p.length > 3 ? p.slice(0, 3) + '-' + p.slice(3) : p;
+  });
+  mascara('otpCodigo', function (v) { return v.replace(/\D/g, '').slice(0, 6); });
+
+  function arquivo(id) { var i = $(id); return i.files && i.files[0]; }
+  function erroArquivo(id, rotulo, obrigatorio) {
+    var f = arquivo(id);
+    if (!f) return obrigatorio ? rotulo : null;
+    if (f.size > MAX_DOC) return rotulo + ' menor que 8 MB';
+    if (TIPOS_DOC.indexOf(f.type) === -1) return rotulo + ' em JPG, PNG, WebP ou PDF';
     return null;
   }
-  function validaUploads(){
-    var checks = [['mFoto','Foto do rosto'],['mCnhFile','Foto da CNH'],['mCursoFile','Comprovante do curso']];
-    for(var i=0;i<checks.length;i++){
-      var input=document.getElementById(checks[i][0]);
-      var erro=validaArquivo(input.files && input.files[0], checks[i][1]);
-      if(erro) return erro;
-    }
-    return null;
+
+  /* Lista completa do que falta — mesma régua do admin (MJ.driverMissing
+     cobre o registro gravado; aqui é o formulário antes de gravar). */
+  function faltando() {
+    var falta = [];
+    var modo = val('mServico');
+    if (!modo) falta.push('modalidade: entregador, mototaxista ou os dois');
+    if (val('mNome').split(/\s+/).filter(Boolean).length < 2) falta.push('nome completo');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('mEmail'))) falta.push('e-mail válido');
+    if ($('mSenha').value.length < 8) falta.push('senha com pelo menos 8 caracteres');
+    var idade = MJ.anosDesde(val('mNasc'));
+    if (idade === null) falta.push('data de nascimento');
+    else if (idade < 21) falta.push('21 anos completos (você tem ' + idade + ')');
+    if (!MJ.telefoneValido(val('mTel'))) falta.push('telefone/WhatsApp válido com DDD');
+    if (!MJ.cpfValido(val('mCpf'))) falta.push('CPF válido');
+    if (!MJ.cnhValida(val('mCnh'))) falta.push('número da CNH válido');
+    var cat = val('mCat');
+    if (cat !== 'A' && cat !== 'AB') falta.push('CNH categoria A');
+    var anosA = MJ.anosDesde(val('mCnhDesde'));
+    if (anosA === null) falta.push('data em que tirou a categoria A');
+    else if (anosA < 2) falta.push('CNH categoria A há pelo menos 2 anos');
+    if (!$('mEar').checked) falta.push('EAR na CNH (marque a caixinha)');
+    var curso = val('mCurso');
+    if (!curso || curso === 'nao') falta.push('curso especializado concluído');
+    else if (modo === 'entregador' && curso === 'mototaxi') falta.push('curso de motofrete (você escolheu entregador)');
+    else if (modo === 'mototaxi' && curso === 'motofrete') falta.push('curso de mototáxi (você escolheu mototaxista)');
+    else if (modo === 'ambos' && curso !== 'ambos') falta.push('cursos de motofrete e mototáxi (você escolheu os dois)');
+    if (!MJ.placaValida(val('mPlaca'))) falta.push('placa válida (ABC-1234 ou ABC1D23)');
+    if (!$('mAluguel').checked) falta.push('moto categoria aluguel com inspeção em dia (marque a caixinha)');
+    if (!$('mColete').checked) falta.push('colete refletivo (marque a caixinha)');
+    if (!val('mModelo')) falta.push('modelo da moto');
+    if (!val('mCor')) falta.push('cor da moto');
+    var ano = parseInt(val('mAno'), 10);
+    if (!(ano >= 1990 && ano <= new Date().getFullYear() + 1)) falta.push('ano da moto válido');
+    [['mFoto', 'foto do rosto', true], ['mCnhFile', 'foto da CNH', true],
+     ['mCursoFile', 'comprovante do curso especializado', true],
+     ['mMotoFile', 'documento da moto (CRLV)', true],
+     ['mInspFile', 'comprovante de inspeção/Detran', false]
+    ].forEach(function (c) {
+      var e = erroArquivo(c[0], c[1], c[2]);
+      if (e) falta.push(e);
+    });
+    if (!$('aceito').checked) falta.push('aceite dos Termos e da Privacidade (LGPD)');
+    return falta;
   }
-  function uploadDoc(user, inputId, docType){
-    var input=document.getElementById(inputId);
-    var file=input.files && input.files[0];
-    if(!file) return Promise.resolve(null);
-    var path=user.id+'/'+docType+'.'+ext(file);
-    return MJ.sb().storage.from('driver-documents').upload(path,file,{upsert:true,contentType:file.type||undefined})
-      .then(function(r){ if(r.error) throw r.error;
-        return MJ.registerDriverDocument(docType,path);
-      }).then(function(r){ if(r && r.error) throw r.error; return path; });
+  function mostrarFalta(falta) {
+    var box = $('cadErros');
+    box.hidden = false;
+    box.innerHTML = '<strong>Ainda falta para entrar na fila de aprovação:</strong><ul>'
+      + falta.map(function (f) { return '<li>' + MJ.esc(f) + '</li>'; }).join('') + '</ul>';
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  document.getElementById('fMot').addEventListener('submit', function (e) {
+
+  function uploadDoc(user, inputId, docType) {
+    var file = arquivo(inputId);
+    if (!file) return Promise.resolve(null);
+    var path = user.id + '/' + docType + '.' + ext(file);
+    return MJ.sb().storage.from('driver-documents')
+      .upload(path, file, { upsert: true, contentType: file.type || undefined })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        return MJ.registerDriverDocument(docType, path);
+      }).then(function (r) { if (r && r.error) throw r.error; return path; });
+  }
+
+  var pendente = null; /* dados validados aguardando o código SMS */
+
+  function gravarCadastro(user) {
+    return MJ.registerDriver({
+      nome: val('mNome'), tel: val('mTel'),
+      cpf: val('mCpf'), cnh: val('mCnh'), placa: val('mPlaca'),
+      modelo: val('mModelo') || null, cor: val('mCor') || null,
+      ano: parseInt(val('mAno'), 10) || null,
+      nascimento: val('mNasc'), categoria: val('mCat'),
+      cnhDesde: val('mCnhDesde'), ear: $('mEar').checked, curso: true,
+      colete: $('mColete').checked, aluguel: $('mAluguel').checked
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      return MJ.setDriverServiceMode(val('mServico')).catch(function () { return null; });
+    }).then(function () {
+      return uploadDoc(user, 'mFoto', 'photo')
+        .then(function () { return uploadDoc(user, 'mCnhFile', 'cnh'); })
+        .then(function () { return uploadDoc(user, 'mCursoFile', 'course_certificate'); })
+        .then(function () { return uploadDoc(user, 'mMotoFile', 'vehicle_document'); })
+        .then(function () { return uploadDoc(user, 'mInspFile', 'inspection'); });
+    });
+  }
+
+  function enviarCodigo(user) {
+    var tel = val('mTel');
+    var jaConfirmado = user.phone
+      && MJ.telefoneE164(user.phone) === MJ.telefoneE164(tel)
+      && user.phone_confirmed_at;
+    if (jaConfirmado) return Promise.resolve('confirmado');
+    return MJ.startPhoneVerification(tel).then(function (r) {
+      if (r.error) throw new Error('Não foi possível enviar o código SMS: '
+        + MJ.errMsg(r.error) + ' Confira o número e tente de novo.');
+      pendente = user;
+      $('otpTel').textContent = tel;
+      $('otpBox').hidden = false;
+      $('btnEnviarCad').hidden = true;
+      $('otpBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      MJ.toast('Código enviado por SMS. Digite os 6 dígitos para continuar.');
+      return 'aguardando-codigo';
+    });
+  }
+
+  $('fMot').addEventListener('submit', function (e) {
     e.preventDefault();
-    var nasc=new Date(document.getElementById('mNasc').value);
-    var idade=Math.floor((Date.now()-nasc.getTime())/(365.25*24*3600*1000));
-    if(!(idade>=21)){ MJ.toast('É preciso ter 21 anos completos para motofrete e mototáxi.'); return; }
-    var desde=new Date(document.getElementById('mCnhDesde').value);
-    var anosA=(Date.now()-desde.getTime())/(365.25*24*3600*1000);
-    if(!(anosA>=2)){ MJ.toast('É preciso ter CNH categoria A há pelo menos 2 anos.'); return; }
-    var erroUpload=validaUploads();
-    if(erroUpload){ MJ.toast(erroUpload); return; }
-    if(document.getElementById('mCurso').value==='nao'){ MJ.toast('O curso especializado é obrigatório. Faça o curso e volte para se cadastrar.'); return; }
-    var cat=document.getElementById('mCat').value;
-    if(cat!=='A'&&cat!=='AB'){ MJ.toast('É preciso CNH categoria A para motofrete e mototáxi.'); return; }
-    var nome=document.getElementById('mNome').value.trim();
-    var tel=document.getElementById('mTel').value.trim();
-    var email=document.getElementById('mEmail').value.trim().toLowerCase();
-    MJ.currentUser().then(function(user){
-      if(user) return user;
-      return MJ.signUp(email,document.getElementById('mSenha').value,nome,tel).then(function(r){
-        if(r.error) throw r.error;
-        if(!r.data.session) throw new Error('Conta criada! Confirme o e-mail, entre e envie o cadastro de novo para gravar documentos.');
-        return r.data.user;
+    var falta = faltando();
+    if (falta.length) { mostrarFalta(falta); return; }
+    $('cadErros').hidden = true;
+    var email = val('mEmail').toLowerCase();
+    MJ.currentUser().then(function (user) {
+      if (user) return user;
+      return MJ.signUp(email, $('mSenha').value, val('mNome'), val('mTel'))
+        .then(function (r) {
+          if (r.error) throw r.error;
+          if (!r.data.session) throw new Error('Conta criada! Confirme o e-mail, entre e envie o cadastro de novo.');
+          return r.data.user;
+        });
+    }).then(enviarCodigo).then(function (estado) {
+      if (estado !== 'confirmado') return null;
+      return MJ.currentUser().then(gravarCadastro).then(function () {
+        MJ.toast('Cadastro completo enviado para conferência. Aguarde a aprovação.');
+        location.href = 'login.html';
       });
-    }).then(function(user){
-      return MJ.registerDriver({
-            nome:nome, tel:tel,
-            cpf:document.getElementById('mCpf').value,
-            cnh:document.getElementById('mCnh').value.trim(),
-            placa:document.getElementById('mPlaca').value,
-            modelo:document.getElementById('mModelo').value.trim()||null,
-            cor:document.getElementById('mCor').value.trim()||null,
-            ano:parseInt(document.getElementById('mAno').value,10)||null,
-            nascimento:document.getElementById('mNasc').value,
-            categoria:cat, cnhDesde:document.getElementById('mCnhDesde').value,
-            ear:document.getElementById('mEar').checked, curso:true,
-            colete:document.getElementById('mColete').checked,
-            aluguel:document.getElementById('mAluguel').checked
-          }).then(function(r){ if(r.error) throw r.error; return user; });
-    }).then(function(user){
-      /* Escolha mototáxi/entregador/os dois: grava se a coluna já
-         existir (migration-subdominios-publico.sql); sem ela, o
-         cadastro segue e a escolha é refeita no painel. */
-      var modo=document.getElementById('mServico').value;
-      return MJ.setDriverServiceMode(modo).catch(function(){ return null; }).then(function(){ return user; });
-    }).then(function(user){
-      return uploadDoc(user,'mFoto','photo')
-        .then(function(){ return uploadDoc(user,'mCnhFile','cnh'); })
-        .then(function(){ return uploadDoc(user,'mCursoFile','course_certificate'); });
-    }).then(function(){
-      MJ.toast('Cadastro enviado para conferência pessoal e documental. Aguarde a aprovação.');
-      location.href='login.html';
-    }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
+    }).catch(function (err) { MJ.toast(MJ.errMsg(err)); });
+  });
+
+  $('btnOtp').addEventListener('click', function () {
+    var codigo = val('otpCodigo');
+    if (codigo.length !== 6) { MJ.toast('Digite o código de 6 dígitos recebido por SMS.'); return; }
+    if (!pendente) { MJ.toast('Envie o cadastro de novo para receber o código.'); return; }
+    MJ.confirmPhoneVerification(val('mTel'), codigo).then(function (r) {
+      if (r.error) throw new Error('Código não confere: ' + MJ.errMsg(r.error));
+      return MJ.currentUser();
+    }).then(function (user) {
+      return gravarCadastro(user || pendente);
+    }).then(function () {
+      pendente = null;
+      MJ.toast('Telefone confirmado e cadastro completo enviado para conferência. Aguarde a aprovação.');
+      location.href = 'login.html';
+    }).catch(function (err) {
+      MJ.toast(MJ.errMsg(err) + ' Seu cadastro ainda não entrou na fila — corrija e tente de novo.');
+    });
+  });
+  $('btnOtpReenviar').addEventListener('click', function () {
+    if (!pendente) return;
+    enviarCodigo(pendente).catch(function (err) { MJ.toast(MJ.errMsg(err)); });
   });
 })();

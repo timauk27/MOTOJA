@@ -60,6 +60,7 @@
     delivered: ['Entregue', 'delivered'], completed: ['Concluído', 'delivered'],
     cancelled: ['Cancelado', 'cancelled'], failed: ['Falhou', 'cancelled'],
     pending: ['Pendente', 'pending'], approved: ['Aprovado', 'approved'],
+    incomplete: ['Incompleto', 'pending'], ready: ['Pronto pra conferir', 'pending'], expired: ['Expirado', 'blocked'],
     rejected: ['Rejeitado', 'blocked'], suspended: ['Bloqueado', 'blocked']
   };
   function statusBadge(s) { var v = STATUS[s] || [s || '—', 'pending']; return '<span class="badge ' + v[1] + '">' + esc(v[0]) + '</span>'; }
@@ -75,6 +76,108 @@
     return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : new Date(ms).toLocaleDateString('pt-BR');
   }
   function shortId(id) { return id ? '#' + String(id).slice(0, 8) : '—'; }
+
+
+  /* ---------- Barreira do cadastro de motorista (caminho 1) ----------
+     Mesma régua na tela do cadastro, na fila do admin e no alerta:
+     incompleto não entra na fila de aprovação. O servidor repete a
+     conferência na migration-gestao-motoristas-2026-12-14.sql. */
+  function soDigitos(v) { return String(v == null ? '' : v).replace(/\D/g, ''); }
+  function telefoneValido(v) {
+    var d = soDigitos(v);
+    if (d.length === 13 && d.slice(0, 2) === '55') d = d.slice(2);
+    if (d.length === 12 && d.slice(0, 2) === '55') d = d.slice(2);
+    if (d.length !== 10 && d.length !== 11) return false;
+    var ddd = +d.slice(0, 2);
+    if (ddd < 11 || ddd > 99) return false;
+    if (d.length === 11 && d[2] !== '9') return false;
+    if (/^(\d)\1+$/.test(d.slice(2))) return false;
+    return true;
+  }
+  function telefoneE164(v) {
+    var d = soDigitos(v);
+    if ((d.length === 12 || d.length === 13) && d.slice(0, 2) === '55') return '+' + d;
+    return '+55' + d;
+  }
+  function cpfValido(v) {
+    var d = soDigitos(v);
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (var t = 9; t <= 10; t++) {
+      var soma = 0;
+      for (var i = 0; i < t; i++) soma += +d[i] * (t + 1 - i);
+      var dig = (soma * 10) % 11; if (dig === 10) dig = 0;
+      if (dig !== +d[t]) return false;
+    }
+    return true;
+  }
+  function placaValida(v) {
+    var p = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return /^[A-Z]{3}[0-9]{4}$/.test(p) || /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/.test(p);
+  }
+  function cnhValida(v) { var d = soDigitos(v); return d.length >= 9 && d.length <= 11; }
+  function anosDesde(data, hoje) {
+    if (!data) return null;
+    var d = new Date(data + 'T12:00:00'); if (isNaN(d)) return null;
+    var h = hoje || new Date();
+    var anos = h.getFullYear() - d.getFullYear();
+    var m = h.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && h.getDate() < d.getDate())) anos--;
+    return anos;
+  }
+  var DOCS_MOTORISTA = [
+    ['photo', 'foto do rosto'], ['cnh', 'foto da CNH'],
+    ['course_certificate', 'comprovante do curso especializado'],
+    ['vehicle_document', 'documento da moto (CRLV)']
+  ];
+  /* d = linha de drivers, docs = driver_documents, tel = profiles.phone.
+     Devolve a lista do que falta; vazia = pronto pra conferir. */
+  function driverMissing(d, docs, tel) {
+    d = d || {}; var falta = [];
+    if (!telefoneValido(tel)) falta.push('telefone/WhatsApp válido com DDD');
+    if (d.phone_verified_at === null) falta.push('telefone confirmado por código SMS');
+    var idade = anosDesde(d.birth_date);
+    if (idade === null || idade < 21) falta.push('21 anos completos');
+    if (['A', 'AB'].indexOf(String(d.cnh_category || '').toUpperCase()) === -1) falta.push('CNH categoria A');
+    var anosA = anosDesde(d.cnh_category_a_since);
+    if (anosA === null || anosA < 2) falta.push('CNH categoria A há pelo menos 2 anos');
+    if (!d.cnh_ear) falta.push('EAR na CNH');
+    if (!d.specialized_course_completed) falta.push('curso especializado');
+    if (!d.reflective_vest) falta.push('colete refletivo');
+    if (!d.vehicle_rental_category) falta.push('moto categoria aluguel com inspeção em dia');
+    if (!cpfValido(d.cpf)) falta.push('CPF válido');
+    if (!cnhValida(d.cnh_number)) falta.push('número da CNH válido');
+    if (!placaValida(d.plate)) falta.push('placa válida');
+    if (d.service_mode !== undefined && d.service_mode !== null &&
+        ['entregador', 'mototaxi', 'ambos'].indexOf(d.service_mode) === -1)
+      falta.push('modalidade (entregador, mototaxista ou os dois)');
+    var enviados = {};
+    (docs || []).forEach(function (x) { if (x.status !== 'rejected') enviados[x.doc_type] = true; });
+    DOCS_MOTORISTA.forEach(function (par) {
+      if (!enviados[par[0]]) falta.push(par[1]);
+    });
+    return falta;
+  }
+  /* Fila do admin: só 'pronto' acende alerta. Incompleto parado há
+     mais de 15 dias sai das filas ('expirado'), sem apagar nada. */
+  function driverQueue(d, docs, tel) {
+    if (!d) return 'incompleto';
+    if (d.status === 'approved') return 'aprovado';
+    if (d.status === 'suspended') return 'bloqueado';
+    if (d.status === 'rejected') return 'recusado';
+    var falta = driverMissing(d, docs, tel);
+    if (!falta.length) return 'pronto';
+    var ref = Date.parse(d.updated_at || d.created_at || '');
+    if (isFinite(ref) && Date.now() - ref > 15 * 24 * 3600 * 1000) return 'expirado';
+    return 'incompleto';
+  }
+  function driverWelcomeMessage(nome) {
+    var primeiro = String(nome || '').trim().split(/\s+/)[0] || 'motorista';
+    return 'Olá, ' + primeiro + '! Bem-vindo(a) ao MotoJá 🚀\n'
+      + 'Seu cadastro de motorista foi aprovado. Entre no painel em '
+      + 'https://motorista.motoja.eaclique.com.br/ , fique online e '
+      + 'receba chamadas de entrega em Entre Rios de Minas.\n'
+      + 'Qualquer dúvida, responda esta mensagem. Boa estrada!';
+  }
 
   /* ---------- Sessão real + perfil/papel ---------- */
   var profileCache = null;
@@ -164,6 +267,18 @@
   }
   function verifyOtp(phone, token) {
     return sb().auth.verifyOtp({ phone: phone, token: token, type: 'sms' });
+  }
+  /* Confirmação do telefone do motorista: código SMS de 6 dígitos
+     (Supabase Auth + Twilio). updateUser({phone}) envia o código e
+     verifyOtp type 'phone_change' confirma na mesma conta do e-mail.
+     Quando o número oficial existir, código e boas-vindas migram
+     para o WhatsApp oficial da Meta. */
+  function startPhoneVerification(phone) {
+    return sb().auth.updateUser({ phone: telefoneE164(phone) });
+  }
+  function confirmPhoneVerification(phone, token) {
+    return sb().auth.verifyOtp({ phone: telefoneE164(phone),
+      token: String(token || '').trim(), type: 'phone_change' });
   }
   function signInPassword(email, password) {
     return sb().auth.signInWithPassword({ email: email, password: password });
@@ -284,6 +399,17 @@
     return sb().rpc('admin_review_driver_document',
       { p_document_id: id, p_status: status, p_notes: null });
   }
+  function adminReviewDriver(id, action, reason) {
+    return sb().rpc('admin_review_driver_registration',
+      { p_driver_id: id, p_action: action, p_reason: reason || null })
+      .then(function (r) {
+        if (!r.error) return r;
+        /* Migration ainda não rodada: recusar cai no status antigo
+           (motivo não grava); pedir correção não tem onde gravar. */
+        if (action === 'reject') return adminSetDriverStatus(id, 'rejected');
+        return r;
+      });
+  }
   function adminReleaseCounterOffer(kind, id) {
     return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
@@ -342,7 +468,13 @@
     driverAdvanceOrder: driverAdvanceOrder, driverAdvanceRide: driverAdvanceRide,
     cancelOrder: cancelOrder, cancelRide: cancelRide, cancelGuestJob: cancelGuestJob,
     registerDriver: registerDriver, registerDriverDocument: registerDriverDocument, setDriverServiceMode: setDriverServiceMode,
-    adminSetDriverStatus: adminSetDriverStatus,
+    adminSetDriverStatus: adminSetDriverStatus, adminReviewDriver: adminReviewDriver,
+    telefoneValido: telefoneValido, telefoneE164: telefoneE164, cpfValido: cpfValido,
+    placaValida: placaValida, cnhValida: cnhValida, anosDesde: anosDesde,
+    driverMissing: driverMissing, driverQueue: driverQueue,
+    driverWelcomeMessage: driverWelcomeMessage,
+    startPhoneVerification: startPhoneVerification,
+    confirmPhoneVerification: confirmPhoneVerification,
     adminReviewDocument: adminReviewDocument,
     adminReleaseCounterOffer: adminReleaseCounterOffer,
     expireOffers: expireOffers, driverSetOnline: driverSetOnline,
