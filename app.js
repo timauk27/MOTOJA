@@ -209,8 +209,10 @@
       return { data: null, error: { message: 'Sem conexão com o servidor do MotoJá. Confira a internet.' } };
     });
   }
-  function quoteRoute(origem, destino) {
-    return apiPost('api/rota', { origem: origem, destino: destino }).then(function (r) {
+  function quoteRoute(origem, destino, destinoPonto) {
+    return apiPost('api/rota', { origem: origem, destino: destino,
+      destino_lat: destinoPonto ? destinoPonto.lat : null,
+      destino_lng: destinoPonto ? destinoPonto.lng : null }).then(function (r) {
       return r.error ? r : { data: r.data[0], error: null };
     });
   }
@@ -218,6 +220,8 @@
     return apiPost('api/criar-pedido', {
       tipo: 'entrega', nome: o.nome, tel: o.tel,
       origem: o.origem, destino: o.destino,
+      destino_lat: o.destinoPonto ? o.destinoPonto.lat : null,
+      destino_lng: o.destinoPonto ? o.destinoPonto.lng : null,
       pagamento: o.pagamento || 'pix', obs: o.obs || null
     });
   }
@@ -225,6 +229,8 @@
     return apiPost('api/criar-pedido', {
       tipo: 'mototaxi', nome: o.nome, tel: o.tel,
       origem: o.origem, destino: o.destino,
+      destino_lat: o.destinoPonto ? o.destinoPonto.lat : null,
+      destino_lng: o.destinoPonto ? o.destinoPonto.lng : null,
       pagamento: o.pagamento || 'pix', obs: o.obs || null
     });
   }

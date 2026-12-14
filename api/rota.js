@@ -16,7 +16,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     var corpo = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    var r = await rota.calcularRota(corpo.origem, corpo.destino);
+    var r = await rota.calcularRota(corpo.origem, corpo.destino, { lat: corpo.destino_lat, lng: corpo.destino_lng });
     var est = rota.estimativaPreco(r.distance_km);
     return res.status(200).json({
       ok: true,

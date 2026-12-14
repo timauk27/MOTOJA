@@ -122,7 +122,7 @@ module.exports = async function handler(req, res) {
     }
     validaTamanhos(corpo);
     var pagamento = corpo.pagamento === 'card' ? 'card' : 'pix';
-    var r = await rota.calcularRota(corpo.origem, corpo.destino);
+    var r = await rota.calcularRota(corpo.origem, corpo.destino, { lat: corpo.destino_lat, lng: corpo.destino_lng });
     var ipHash = hashIp(ip);
     var cliente = db();
 

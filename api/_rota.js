@@ -101,13 +101,79 @@ async function distanciaRota(origem, destino) {
   return resultado;
 }
 
-async function calcularRota(origemEndereco, destinoEndereco) {
+function pontoValido(p) {
+  if (!p) return null;
+  var lat = Number(p.lat), lng = Number(p.lng);
+  if (!isFinite(lat) || !isFinite(lng)) return null;
+  var ponto = { lat: lat, lng: lng };
+  return haversineKm(CENTRO, ponto) <= RAIO_MAX_KM ? ponto : null;
+}
+
+function rotuloEndereco(d) {
+  var a = d.address || {};
+  var rua = a.road || a.pedestrian || a.footway || d.name || '';
+  var numero = a.house_number || '';
+  var bairro = a.suburb || a.neighbourhood || a.city_district || '';
+  var cidade = a.city || a.town || a.village || a.municipality || 'Entre Rios de Minas';
+  var partes = [];
+  if (rua) partes.push(numero ? rua + ', ' + numero : rua);
+  if (bairro) partes.push(bairro);
+  if (cidade) partes.push(cidade + ' - MG');
+  var rotulo = partes.join(', ') || String(d.display_name || '').split(',').slice(0, 3).join(',');
+  return rotulo.slice(0, 200);
+}
+
+/* Sugestões de endereço para a primeira tela do pedido (sem login).
+   Passa pelo servidor: CSP do site continua fechada e o Nominatim
+   recebe nosso User-Agent. Busca curta nem sai daqui. */
+async function buscarEnderecos(busca) {
+  var q = String(busca || '').trim().slice(0, 120);
+  if (q.length < 4) return [];
+  var chave = 'busca:' + q.toLowerCase();
+  if (cacheGeo.has(chave)) return cacheGeo.get(chave);
+  var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1' +
+    '&countrycodes=br&viewbox=-44.45,-20.40,-43.75,-20.95&bounded=0&q=' +
+    encodeURIComponent(/entre rios/i.test(q) ? q : q + ', Entre Rios de Minas, MG, Brasil');
+  var r = await fetchTimeout(url, 8000, UA);
+  if (!r.ok) throw erroServidor('Serviço de localização indisponível agora. Digite o endereço manualmente.');
+  var dados = await r.json();
+  var lista = (dados || []).map(function (d) {
+    var ponto = pontoValido({ lat: d.lat, lng: d.lon });
+    if (!ponto || (d.place_rank && d.place_rank < 20)) return null;
+    return { label: rotuloEndereco(d), lat: ponto.lat, lng: ponto.lng };
+  }).filter(Boolean);
+  if (cacheGeo.size > 500) cacheGeo.clear();
+  cacheGeo.set(chave, lista);
+  return lista;
+}
+
+/* Coordenada do aparelho -> endereço legível (botão de localização). */
+async function enderecoDoPonto(lat, lng) {
+  var ponto = pontoValido({ lat: lat, lng: lng });
+  if (!ponto) throw erroUsuario('Sua localização ficou fora da região de Entre Rios de Minas. Digite o endereço manualmente.');
+  var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=' +
+    ponto.lat + '&lon=' + ponto.lng;
+  try {
+    var r = await fetchTimeout(url, 8000, UA);
+    if (r.ok) {
+      var d = await r.json();
+      if (d && (d.address || d.display_name)) {
+        return { label: rotuloEndereco(d), lat: ponto.lat, lng: ponto.lng };
+      }
+    }
+  } catch (e) { /* sem endereço legível: a coordenada ainda vale */ }
+  return { label: 'Minha localização atual, Entre Rios de Minas - MG', lat: ponto.lat, lng: ponto.lng };
+}
+
+async function calcularRota(origemEndereco, destinoEndereco, destinoPonto) {
   if (String(origemEndereco || '').trim().toLowerCase() ===
       String(destinoEndereco || '').trim().toLowerCase()) {
     throw erroUsuario('Origem e destino são o mesmo endereço.');
   }
   var origem = await geocodificar(origemEndereco);
-  var destino = await geocodificar(destinoEndereco);
+  /* Destino escolhido na busca/localização já vem com coordenada
+     conferida (raio da cidade); sem ela, geocodifica o texto. */
+  var destino = pontoValido(destinoPonto) || await geocodificar(destinoEndereco);
   var rota = await distanciaRota(origem, destino);
   if (rota.km > 50) {
     throw erroUsuario('Distância de ' + rota.km.toFixed(1).replace('.', ',') +
@@ -148,6 +214,8 @@ function ipDoPedido(req) {
 
 module.exports = {
   calcularRota: calcularRota,
+  buscarEnderecos: buscarEnderecos,
+  enderecoDoPonto: enderecoDoPonto,
   estimativaPreco: estimativaPreco,
   rateLimitOk: rateLimitOk,
   ipDoPedido: ipDoPedido,

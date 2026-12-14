@@ -5,6 +5,9 @@
   "api/health.js": {
    "maxDuration": 5
   },
+  "api/enderecos.js": {
+   "maxDuration": 15
+  },
   "api/rota.js": {
    "maxDuration": 20
   },

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=21"><script src="config.js?v=22"></script>
+<link rel="stylesheet" href="styles.css?v=22"><script src="config.js?v=22"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,9 +27,24 @@
 <main class="section"><div class="wrap app-wrap">
 <h1>Pedir sem conta</h1>
 <p class="mute">Com pressa? Você <strong>não precisa criar conta</strong> para chamar um mototáxi ou pedir uma entrega. Só nome, telefone/WhatsApp e endereço na confirmação. Conta vira opcional depois, para salvar endereço. Preço da tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00/km extra</strong>.</p>
-<div id="mapaPedir" class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas"></div>
-<p class="map-note">Mapa dentro do MotoJá, sem sair para outro aplicativo. A posição do motorista aparece quando ele estiver a caminho com GPS registrado.</p>
-<form class="card" id="fGuest">
+<section class="card endereco-step" id="enderecoStep" aria-labelledby="enderecoTitulo">
+<h2 id="enderecoTitulo">Onde você quer receber seu pedido?</h2>
+<p class="mute">Sem conta e sem cadastro. Escolha o endereço de destino e a gente segue direto pro pedido.</p>
+<label for="buscaEndereco">Endereço de destino</label>
+<div class="endereco-busca">
+<svg viewBox="0 0 24 24" aria-hidden="true" class="endereco-icone"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 16.5 L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+<input id="buscaEndereco" type="search" autocomplete="street-address" placeholder="Buscar endereço e número" maxlength="120" role="combobox" aria-expanded="false" aria-controls="enderecoSugestoes" aria-autocomplete="list">
+</div>
+<div id="enderecoSugestoes" class="endereco-sugestoes" role="listbox" aria-label="Sugestões de endereço" hidden></div>
+<p class="endereco-status small mute" id="enderecoStatus" role="status" aria-live="polite"></p>
+<button class="btn btn-line endereco-local" type="button" id="usarLocalizacao">
+<svg viewBox="0 0 24 24" aria-hidden="true" class="endereco-icone"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+Usar minha localização</button>
+<p class="small"><button class="linklike" type="button" id="enderecoManual">Prefiro digitar o endereço manualmente</button></p>
+</section>
+<div id="mapaPedir" hidden class="map-embed" role="img" aria-label="Mapa de Entre Rios de Minas"></div>
+<p class="map-note" id="mapaNota" hidden>Mapa dentro do MotoJá, sem sair para outro aplicativo. A posição do motorista aparece quando ele estiver a caminho com GPS registrado.</p>
+<form class="card" id="fGuest" hidden>
 <label for="gTipo">O que você quer?</label>
 <select id="gTipo"><option value="mototaxi">Chamar mototáxi (eu vou)</option><option value="entrega">Entrega (loja → cliente)</option></select>
 <label for="gNome">Seu nome</label><input id="gNome" required autocomplete="name" placeholder="Ex.: Carla" maxlength="80">
@@ -55,5 +70,5 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=22"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=24"></script>
-<script src="js/pedir.js?v=22"></script></body></html>
+<script src="app.js?v=25"></script>
+<script src="js/pedir.js?v=23"></script></body></html>

@@ -1,19 +1,19 @@
-if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Destino'});
 (function(){
   function vals(){ return {tipo:document.getElementById('gTipo').value, nome:document.getElementById('gNome').value.trim(),
     tel:document.getElementById('gTel').value.trim(), origem:document.getElementById('gOrigem').value.trim(),
-    destino:document.getElementById('gDestino').value.trim(),
+    destino:document.getElementById('gDestino').value.trim(), destinoPonto:destinoPonto,
     pagamento:document.getElementById('gPag').value, obs:document.getElementById('gObs').value.trim()}; }
   function refresh(){
     document.getElementById('gQ').textContent = '—';
     document.getElementById('gInfo').textContent = 'Toque em "Calcular distância e valor" — o servidor localiza os endereços.';
   }
   ['gOrigem','gDestino'].forEach(function(id){ document.getElementById(id).addEventListener('input',refresh); });
+  document.getElementById('gDestino').addEventListener('input',function(){ destinoPonto=null; });
   document.getElementById('gCotar').addEventListener('click',function(){
     var v=vals(), btn=this;
     if(v.origem.length<5||v.destino.length<5){ MJ.toast('Informe origem e destino completos (rua, número, bairro).'); return; }
     btn.disabled=true; document.getElementById('gInfo').textContent='Localizando endereços e calculando a rota…';
-    MJ.quoteRoute(v.origem,v.destino).then(function(r){
+    MJ.quoteRoute(v.origem,v.destino,v.destinoPonto).then(function(r){
       btn.disabled=false;
       if(r.error){ document.getElementById('gQ').textContent='—';
         document.getElementById('gInfo').textContent=MJ.errMsg(r.error); return; }
@@ -21,6 +21,107 @@ if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Desti
       document.getElementById('gInfo').textContent=String(r.data.distance_km).replace('.',',')+' km de rota calculada no servidor'
         +(r.data.counter_offer_required?' · fora da tabela: negociação necessária antes de chamar motorista':' · valor confirmado na criação do pedido');
     });
+  });
+
+  /* ----- Primeira tela: onde receber (sem login) ----- */
+  var destinoPonto=null, mapaPronto=false;
+  function mostrarPedido(destinoLabel, ponto){
+    if(destinoLabel) document.getElementById('gDestino').value=destinoLabel;
+    destinoPonto=ponto||null;
+    document.getElementById('enderecoStep').hidden=true;
+    document.getElementById('fGuest').hidden=false;
+    document.getElementById('mapaPedir').hidden=false;
+    document.getElementById('mapaNota').hidden=false;
+    if(window.MJMap && !mapaPronto){
+      mapaPronto=true;
+      MJMap.init('mapaPedir',{origem:'Você / loja',destino:destinoLabel||'Destino'},
+        ponto?{destino:[ponto.lat,ponto.lng]}:null);
+    }
+    refresh();
+    var foco=document.getElementById(destinoLabel?'gNome':'gDestino');
+    foco.focus({preventScroll:false});
+    document.getElementById('fGuest').scrollIntoView({behavior:'smooth'});
+  }
+  var busca=document.getElementById('buscaEndereco'),
+      sugestoes=document.getElementById('enderecoSugestoes'),
+      statusEndereco=document.getElementById('enderecoStatus'),
+      timerBusca=null, buscaSeq=0;
+  function fecharSugestoes(){ sugestoes.hidden=true; sugestoes.innerHTML='';
+    busca.setAttribute('aria-expanded','false'); }
+  function mostrarSugestoes(lista){
+    if(!lista.length){ fecharSugestoes();
+      statusEndereco.textContent='Não achamos esse endereço. Confira rua e número ou digite manualmente abaixo.';
+      return; }
+    statusEndereco.textContent='';
+    sugestoes.innerHTML=lista.map(function(e,i){
+      return '<button type="button" role="option" data-i="'+i+'">'+MJ.esc(e.label)+'</button>';
+    }).join('');
+    sugestoes.hidden=false; busca.setAttribute('aria-expanded','true');
+    Array.prototype.forEach.call(sugestoes.querySelectorAll('button'),function(btn){
+      btn.addEventListener('click',function(){
+        var e=lista[Number(btn.getAttribute('data-i'))];
+        fecharSugestoes(); mostrarPedido(e.label,{lat:e.lat,lng:e.lng});
+      });
+    });
+  }
+  busca.addEventListener('input',function(){
+    var q=busca.value.trim(), seq=++buscaSeq;
+    clearTimeout(timerBusca);
+    if(q.length<4){ fecharSugestoes(); statusEndereco.textContent=
+      q?'Digite pelo menos 4 letras da rua para ver sugestões.':''; return; }
+    statusEndereco.textContent='Buscando endereços…';
+    timerBusca=setTimeout(function(){
+      fetch('api/enderecos?q='+encodeURIComponent(q))
+        .then(function(r){ return r.json().catch(function(){ return null; }); })
+        .then(function(d){
+          if(seq!==buscaSeq) return;
+          if(!d||d.ok!==true){ fecharSugestoes();
+            statusEndereco.textContent=(d&&d.error)||'Busca indisponível agora. Digite o endereço manualmente abaixo.';
+            return; }
+          mostrarSugestoes(d.enderecos||[]);
+        })
+        .catch(function(){ if(seq!==buscaSeq) return; fecharSugestoes();
+          statusEndereco.textContent='Sem conexão para buscar. Digite o endereço manualmente abaixo.'; });
+    },450);
+  });
+  busca.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault();
+      var primeiro=sugestoes.querySelector('button');
+      if(primeiro && !sugestoes.hidden) primeiro.click();
+      else if(busca.value.trim().length>=5) mostrarPedido(busca.value.trim(),null);
+    }
+    if(e.key==='Escape') fecharSugestoes();
+  });
+  document.getElementById('enderecoManual').addEventListener('click',function(){
+    mostrarPedido(busca.value.trim()||null,null);
+  });
+  document.getElementById('usarLocalizacao').addEventListener('click',function(){
+    var btn=this;
+    if(!navigator.geolocation){
+      statusEndereco.textContent='Este aparelho não oferece localização. Busque ou digite o endereço.';
+      busca.focus(); return; }
+    btn.disabled=true; statusEndereco.textContent='Pedindo sua localização… autorize no aparelho.';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var lat=pos.coords.latitude, lng=pos.coords.longitude;
+      fetch('api/enderecos?lat='+encodeURIComponent(lat)+'&lng='+encodeURIComponent(lng))
+        .then(function(r){ return r.json().catch(function(){ return null; }); })
+        .then(function(d){
+          btn.disabled=false;
+          if(d&&d.ok===true&&d.endereco){
+            mostrarPedido(d.endereco.label,{lat:d.endereco.lat,lng:d.endereco.lng});
+          } else {
+            statusEndereco.textContent=(d&&d.error)||'Não deu para identificar o endereço. Busque ou digite manualmente.';
+            busca.focus();
+          }
+        })
+        .catch(function(){ btn.disabled=false;
+          statusEndereco.textContent='Sem conexão para identificar o endereço. Busque ou digite manualmente.';
+          busca.focus(); });
+    },function(){
+      btn.disabled=false;
+      statusEndereco.textContent='Localização não autorizada. Sem problema: busque ou digite o endereço.';
+      busca.focus();
+    },{timeout:10000,maximumAge:60000});
   });
   var qp=new URLSearchParams(location.search);
   if(qp.get('tipo'))document.getElementById('gTipo').value=qp.get('tipo')==='entrega'?'entrega':'mototaxi';
@@ -74,6 +175,14 @@ if (window.MJMap) MJMap.init('mapaPedir', {origem:'Você / loja', destino:'Desti
       if(trackTimer) clearInterval(trackTimer);
       trackTimer=done?null:setInterval(function(){ showTracking(token); },5000);
     });
+  }
+  if(qp.get('destino')||savedToken){
+    document.getElementById('enderecoStep').hidden=true;
+    document.getElementById('fGuest').hidden=false;
+    document.getElementById('mapaPedir').hidden=false;
+    document.getElementById('mapaNota').hidden=false;
+    if(window.MJMap&&!mapaPronto){ mapaPronto=true;
+      MJMap.init('mapaPedir',{origem:'Você / loja',destino:'Destino'}); }
   }
   if(savedToken) showTracking(savedToken);
   document.getElementById('fGuest').addEventListener('submit',function(e){
