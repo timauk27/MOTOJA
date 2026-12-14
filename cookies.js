@@ -1,6 +1,6 @@
 /* MotoJá — banner de cookies (LGPD).
-   Só armazenamento essencial: sessão de login, token de acompanhamento
-   do pedido sem cadastro e a própria escolha deste banner.
+   Só armazenamento essencial: sessão de login e a própria escolha
+   deste banner. Token de acompanhamento não é guardado no aparelho.
    Sem cookies de publicidade ou rastreamento de terceiros.
    Aceitar/recusar guarda a escolha por 12 meses e não bloqueia o uso. */
 (function () {
@@ -56,6 +56,13 @@
       mostrar();
     }
   };
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('[data-mj-cookies]') : null;
+    if (!link) return;
+    e.preventDefault();
+    window.MJCookies.rever();
+  });
 
   if (!escolhaSalva()) {
     if (document.readyState === 'loading') {

@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,8 +19,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=21" defer></script>
-<script src="cookies.js?v=21" defer></script>
+<script src="pwa.js?v=22" defer></script>
+<script src="cookies.js?v=22" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -44,17 +44,17 @@
     <p class="mute">Altere o endereço base da loja, o telefone de contato, a logo e a senha de acesso ao painel.</p>
 
     <form class="card" id="fPerfil">
-      <label for="pNome">Nome fantasia</label><input id="pNome" required>
-      <label for="pRazao">Razão social</label><input id="pRazao" required>
-      <label for="pCnpj">CNPJ</label><input id="pCnpj" required>
+      <label for="pNome">Nome fantasia</label><input id="pNome" required maxlength="80">
+      <label for="pRazao">Razão social</label><input id="pRazao" required maxlength="80">
+      <label for="pCnpj">CNPJ</label><input id="pCnpj" required maxlength="18">
       <div class="row2">
-        <div><label for="pTel">Telefone / WhatsApp</label><input id="pTel" required inputmode="tel"></div>
-        <div><label for="pEmail">E-mail</label><input id="pEmail" type="email" required></div>
+        <div><label for="pTel">Telefone / WhatsApp</label><input id="pTel" required inputmode="tel" maxlength="20"></div>
+        <div><label for="pEmail">E-mail</label><input id="pEmail" type="email" required maxlength="254"></div>
       </div>
-      <label for="pEnd">Endereço base da loja</label><input id="pEnd" required>
+      <label for="pEnd">Endereço base da loja</label><input id="pEnd" required maxlength="200">
       <div class="row2">
-        <div><label for="pLat">Latitude</label><input id="pLat" inputmode="decimal"></div>
-        <div><label for="pLng">Longitude</label><input id="pLng" inputmode="decimal"></div>
+        <div><label for="pLat">Latitude</label><input id="pLat" inputmode="decimal" maxlength="30"></div>
+        <div><label for="pLng">Longitude</label><input id="pLng" inputmode="decimal" maxlength="30"></div>
       </div>
       <p class="note">Logo da loja entra com o cardápio, quando o admin habilitar. CNPJ/CPF e razão social ficam na descrição da loja para conferência.</p>
       <p style="margin-top:14px"><button class="btn">Salvar perfil</button></p>
@@ -62,8 +62,8 @@
 
     <form class="card" id="fSenha">
       <h3>Alterar senha</h3>
-      <label for="sAtual">Senha atual</label><input id="sAtual" type="password" required autocomplete="current-password">
-      <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      <label for="sAtual">Senha atual</label><input id="sAtual" type="password" required autocomplete="current-password" maxlength="128">
+      <label for="sNova">Senha nova</label><input id="sNova" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128">
       <p style="margin-top:14px"><button class="btn btn-dark">Alterar senha</button></p>
       <p class="note">Esqueceu a senha? Use a <a href="recuperar-senha.html">recuperação de senha</a> — o link chega no e-mail cadastrado.</p>
     </form>
@@ -71,60 +71,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=21"></script>
-<script>
-
-(async function () {
-  var s = await MJ.guard();
-  if (!s) return;
-  document.getElementById('who').textContent = s.nome + ' · ' + s.email;
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
-  var store=null;
-  var r=await MJ.sb().from('stores').select('id,name,description,address,phone,lat,lng').eq('owner_id',s.user.id).limit(1).maybeSingle();
-  if(r.error) MJ.toast('Não foi possível ler a loja: '+MJ.errMsg(r.error));
-  store=r.data;
-  if(store){
-    document.getElementById('pNome').value=store.name||'';
-    document.getElementById('pTel').value=store.phone||'';
-    document.getElementById('pEnd').value=store.address||'';
-    document.getElementById('pLat').value=store.lat==null?'':store.lat;
-    document.getElementById('pLng').value=store.lng==null?'':store.lng;
-    var m=/Razão social: ([^·]+)/.exec(store.description||'');
-    document.getElementById('pRazao').value=m?m[1].trim():'';
-    var c=/CNPJ: ([^·]+)/.exec(store.description||'');
-    document.getElementById('pCnpj').value=c?c[1].trim():'';
-  }else{
-    document.getElementById('pNome').value=s.nome||'';
-  }
-  document.getElementById('pEmail').value=s.email||'';
-  document.getElementById('pEmail').readOnly=true;
-  document.getElementById('fPerfil').addEventListener('submit',async function(e){
-    e.preventDefault();
-    if(!store){MJ.toast('Nenhuma loja ligada a esta conta. Cadastre a empresa primeiro.');return;}
-    var razao=document.getElementById('pRazao').value.trim();
-    var cnpj=document.getElementById('pCnpj').value.trim();
-    var up=await MJ.sb().from('stores').update({
-      name:document.getElementById('pNome').value.trim(),
-      description:'Razão social: '+razao+(cnpj?' · CNPJ: '+cnpj:''),
-      phone:document.getElementById('pTel').value.trim(),
-      address:document.getElementById('pEnd').value.trim(),
-      lat:MJ.num(document.getElementById('pLat').value)||null,
-      lng:MJ.num(document.getElementById('pLng').value)||null
-    }).eq('id',store.id);
-    if(up.error){MJ.toast('Não foi possível salvar: '+MJ.errMsg(up.error));return;}
-    await MJ.sb().from('profiles').update({phone:document.getElementById('pTel').value.trim()}).eq('id',s.user.id);
-    MJ.toast('Perfil da loja atualizado!');
-  });
-  document.getElementById('fSenha').addEventListener('submit',async function(e){
-    e.preventDefault();
-    var check=await MJ.signInPassword(s.email,document.getElementById('sAtual').value);
-    if(check.error){MJ.toast('Senha atual incorreta.');return;}
-    var r2=await MJ.sb().auth.updateUser({password:document.getElementById('sNova').value});
-    if(r2.error){MJ.toast('Não foi possível alterar: '+MJ.errMsg(r2.error));return;}
-    MJ.toast('Senha alterada!'); e.target.reset();
-  });
-})();
-
-</script>
+<script src="app.js?v=22"></script>
+<script src="js/perfil.js?v=22"></script>
 </body>
 </html>

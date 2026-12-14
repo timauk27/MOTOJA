@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,8 +18,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=21" defer></script>
-<script src="cookies.js?v=21" defer></script>
+<script src="pwa.js?v=22" defer></script>
+<script src="cookies.js?v=22" defer></script>
 </head>
 <body>
 <header class="top">
@@ -45,13 +45,13 @@
         <button class="btn-auth" type="button" id="btnPhone"><span class="dot" style="background:#128C4B">W</span> Entrar com telefone (código por SMS)</button>
       </div>
       <p class="note">Entre do jeito mais rápido pra você. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois. Com pressa, peça sem conta.</p>
-      <form id="fOtp" hidden><label for="otpTel">Telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
+      <form id="fOtp" hidden><label for="otpTel">Telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000" maxlength="20"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos" maxlength="6"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
       <div class="auth-sep">ou com e-mail</div>
     <form id="fLogin">
       <label for="email">E-mail</label>
-      <input id="email" type="email" required autocomplete="email" placeholder="voce@empresa.com.br">
+      <input id="email" type="email" required autocomplete="email" placeholder="voce@empresa.com.br" maxlength="254">
       <label for="senha">Senha</label>
-      <input id="senha" type="password" required autocomplete="current-password" placeholder="Sua senha">
+      <input id="senha" type="password" required autocomplete="current-password" placeholder="Sua senha" maxlength="128">
       <p style="margin-top:14px"><button class="btn" style="width:100%">Entrar</button></p>
       <p class="small" style="text-align:center"><a href="recuperar-senha.html">Esqueci minha senha</a></p>
     </form>
@@ -66,40 +66,11 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" onclick="if(window.MJCookies){MJCookies.rever();}return false;">Cookies</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=21"></script>
-<script>
-
-document.getElementById('btnGoogle').addEventListener('click',function(){ MJ.signInWithOAuth('google'); });
-document.getElementById('btnFacebook').addEventListener('click',function(){ MJ.signInWithOAuth('facebook'); });
-document.getElementById('btnPhone').addEventListener('click',function(){
-  document.getElementById('fOtp').hidden=false;
-  document.getElementById('otpTel').focus();
-});
-function otpPhone(){ var d=document.getElementById('otpTel').value.replace(/\D/g,''); return d.indexOf('55')===0?'+'+d:'+55'+d; }
-document.getElementById('btnSendOtp').addEventListener('click',function(){ MJ.signInWithOtp(otpPhone()); });
-document.getElementById('fOtp').addEventListener('submit',function(e){
-  e.preventDefault();
-  MJ.verifyOtp(otpPhone(), document.getElementById('otpCode').value.trim()).then(function(r){
-    if(r.error){ MJ.toast('Código não aceito: '+MJ.errMsg(r.error)); return; }
-    return MJ.currentProfile(true).then(function(s){ location.href=MJ.afterLoginUrl(s); });
-  });
-});
-document.getElementById('fLogin').addEventListener('submit',function(e){
-  e.preventDefault();
-  var email=document.getElementById('email').value.trim().toLowerCase();
-  var senha=document.getElementById('senha').value;
-  MJ.signInPassword(email,senha).then(function(r){
-    if(r.error){ MJ.toast('Não foi possível entrar: '+MJ.errMsg(r.error)); return; }
-    return MJ.currentProfile(true).then(function(s){ MJ.toast('Bem-vindo'+(s&&s.nome?', '+s.nome:'')+'!'); location.href=MJ.afterLoginUrl(s); });
-  });
-});
-/* Retorno de Google/Facebook ou sessão já aberta: segue para o painel. */
-MJ.currentProfile().then(function(s){ if(s&&s.user) location.href=MJ.afterLoginUrl(s); });
-
-</script>
+<script src="app.js?v=22"></script>
+<script src="js/login.js?v=22"></script>
 </body>
 </html>

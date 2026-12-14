@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,8 +18,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=21" defer></script>
-<script src="cookies.js?v=21" defer></script>
+<script src="pwa.js?v=22" defer></script>
+<script src="cookies.js?v=22" defer></script>
 </head>
 <body>
 <header class="top">
@@ -52,15 +52,15 @@
     </div>
     <form class="card" id="fMot">
       <h3>Seus dados</h3>
-      <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva">
-      <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div></div>
+      <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva" maxlength="80">
+      <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com" maxlength="254"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128"></div></div>
       <div class="row2">
         <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
-        <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
+        <div><label for="mTel">Telefone / WhatsApp</label><input id="mTel" required inputmode="tel" placeholder="(31) 90000-0000" maxlength="20"></div>
       </div>
       <div class="row2">
-        <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00"></div>
-        <div><label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH"></div>
+        <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00" maxlength="18"></div>
+        <div><label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH" maxlength="20"></div>
       </div>
       <div class="row2">
         <div><label for="mCat">Categoria da CNH</label><select id="mCat" required><option value="">Selecione</option><option value="A">A</option><option value="AB">A e B</option><option value="ACC">ACC (ciclomotor)</option></select></div>
@@ -70,16 +70,16 @@
       <h3 style="margin-top:20px">Curso, moto e equipamentos</h3>
       <div class="row2">
         <div><label for="mCurso">Curso especializado</label><select id="mCurso" required><option value="">Selecione</option><option value="motofrete">Motofrete concluído</option><option value="mototaxi">Mototáxi concluído</option><option value="ambos">Motofrete e mototáxi</option><option value="nao">Ainda não fiz</option></select></div>
-        <div><label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase"></div>
+        <div><label for="mPlaca">Placa da moto</label><input id="mPlaca" required placeholder="ABC1D23" style="text-transform:uppercase" maxlength="8"></div>
       </div>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mAluguel" style="width:auto;margin-top:4px"> A moto está registrada na categoria <strong>aluguel</strong> e com a inspeção semestral em dia.</label></p>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
       <h3 style="margin-top:20px">Documentos (upload)</h3>
       <p class="note">Os arquivos ficam guardados de forma privada, vistos só por você e por quem confere a aprovação. Nunca ficam em link público.</p>
-      <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" placeholder="Ex.: Honda CG 160"></div><div><label for="mCor">Cor</label><input id="mCor" placeholder="Ex.: vermelha"></div></div><label for="mAno">Ano da moto</label><input id="mAno" inputmode="numeric" placeholder="Ex.: 2022">
-      <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/*" required>
-      <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/*,application/pdf" required>
-      <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/*,application/pdf">
+      <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" placeholder="Ex.: Honda CG 160" maxlength="80"></div><div><label for="mCor">Cor</label><input id="mCor" placeholder="Ex.: vermelha" maxlength="30"></div></div><label for="mAno">Ano da moto</label><input id="mAno" inputmode="numeric" placeholder="Ex.: 2022" maxlength="30">
+      <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/jpeg,image/png,image/webp" required>
+      <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+      <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá. Entendo que a aprovação depende de conferência pessoal e documental.</label></p>
       <p style="margin-top:14px"><button class="btn" style="width:100%">Enviar cadastro para conferência</button></p>
     </form>
@@ -93,72 +93,11 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" onclick="if(window.MJCookies){MJCookies.rever();}return false;">Cookies</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=21"></script>
-<script>
-
-(function () {
-  function ext(file){ var m=/\.([a-z0-9]+)$/i.exec(file.name||''); return m?m[1].toLowerCase():'jpg'; }
-  function uploadDoc(user, inputId, docType){
-    var input=document.getElementById(inputId);
-    var file=input.files && input.files[0];
-    if(!file) return Promise.resolve(null);
-    var path=user.id+'/'+docType+'.'+ext(file);
-    return MJ.sb().storage.from('driver-documents').upload(path,file,{upsert:true,contentType:file.type||undefined})
-      .then(function(r){ if(r.error) throw r.error;
-        return MJ.registerDriverDocument(docType,path);
-      }).then(function(r){ if(r && r.error) throw r.error; return path; });
-  }
-  document.getElementById('fMot').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var nasc=new Date(document.getElementById('mNasc').value);
-    var idade=Math.floor((Date.now()-nasc.getTime())/(365.25*24*3600*1000));
-    if(!(idade>=21)){ MJ.toast('É preciso ter 21 anos completos para motofrete e mototáxi.'); return; }
-    var desde=new Date(document.getElementById('mCnhDesde').value);
-    var anosA=(Date.now()-desde.getTime())/(365.25*24*3600*1000);
-    if(!(anosA>=2)){ MJ.toast('É preciso ter CNH categoria A há pelo menos 2 anos.'); return; }
-    if(document.getElementById('mCurso').value==='nao'){ MJ.toast('O curso especializado é obrigatório. Faça o curso e volte para se cadastrar.'); return; }
-    var cat=document.getElementById('mCat').value;
-    if(cat!=='A'&&cat!=='AB'){ MJ.toast('É preciso CNH categoria A para motofrete e mototáxi.'); return; }
-    var nome=document.getElementById('mNome').value.trim();
-    var tel=document.getElementById('mTel').value.trim();
-    var email=document.getElementById('mEmail').value.trim().toLowerCase();
-    MJ.currentUser().then(function(user){
-      if(user) return user;
-      return MJ.signUp(email,document.getElementById('mSenha').value,nome,tel).then(function(r){
-        if(r.error) throw r.error;
-        if(!r.data.session) throw new Error('Conta criada! Confirme o e-mail, entre e envie o cadastro de novo para gravar documentos.');
-        return r.data.user;
-      });
-    }).then(function(user){
-      return MJ.registerDriver({
-            nome:nome, tel:tel,
-            cpf:document.getElementById('mCpf').value,
-            cnh:document.getElementById('mCnh').value.trim(),
-            placa:document.getElementById('mPlaca').value,
-            modelo:document.getElementById('mModelo').value.trim()||null,
-            cor:document.getElementById('mCor').value.trim()||null,
-            ano:parseInt(document.getElementById('mAno').value,10)||null,
-            nascimento:document.getElementById('mNasc').value,
-            categoria:cat, cnhDesde:document.getElementById('mCnhDesde').value,
-            ear:document.getElementById('mEar').checked, curso:true,
-            colete:document.getElementById('mColete').checked,
-            aluguel:document.getElementById('mAluguel').checked
-          }).then(function(r){ if(r.error) throw r.error; return user; });
-    }).then(function(user){
-      return uploadDoc(user,'mFoto','photo')
-        .then(function(){ return uploadDoc(user,'mCnhFile','cnh'); })
-        .then(function(){ return uploadDoc(user,'mCursoFile','course_certificate'); });
-    }).then(function(){
-      MJ.toast('Cadastro enviado para conferência pessoal e documental. Aguarde a aprovação.');
-      location.href='login.html';
-    }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
-  });
-})();
-
-</script>
+<script src="app.js?v=22"></script>
+<script src="js/cadastro-motorista.js?v=22"></script>
 </body>
 </html>

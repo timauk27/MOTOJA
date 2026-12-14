@@ -81,6 +81,20 @@ async function rpcAntiga(nome, params, token) {
   return Array.isArray(dados) ? dados[0] : dados;
 }
 
+/* Limites de tamanho espelhando os maxlength das telas: texto gigante
+   é recusado aqui também, não só no navegador. */
+var LIMITES = { nome: 80, tel: 20, origem: 200, destino: 200, obs: 300 };
+function validaTamanhos(corpo) {
+  for (var campo in LIMITES) {
+    var v = corpo[campo];
+    if (v == null) continue;
+    if (typeof v !== 'string') throw rota.erroUsuario('Dados do pedido inválidos.');
+    if (v.length > LIMITES[campo]) {
+      throw rota.erroUsuario('Um dos campos passou do tamanho máximo. Encurte e tente de novo.');
+    }
+  }
+}
+
 function erroPublico(e) {
   if (e && e.publica) return { status: e.status || 400, error: e.message };
   /* Erros de regra do banco (raise exception) são mensagens em PT
@@ -106,6 +120,7 @@ module.exports = async function handler(req, res) {
     if (['mototaxi', 'entrega', 'entrega-loja'].indexOf(tipo) === -1) {
       throw rota.erroUsuario('Tipo de pedido inválido.');
     }
+    validaTamanhos(corpo);
     var pagamento = corpo.pagamento === 'card' ? 'card' : 'pix';
     var r = await rota.calcularRota(corpo.origem, corpo.destino);
     var ipHash = hashIp(ip);

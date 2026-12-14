@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=21"></script>
+<script src="config.js?v=22"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,8 +18,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
-<script src="pwa.js?v=21" defer></script>
-<script src="cookies.js?v=21" defer></script>
+<script src="pwa.js?v=22" defer></script>
+<script src="cookies.js?v=22" defer></script>
 </head>
 <body>
 <header class="top">
@@ -42,22 +42,22 @@
       <h3>Dados da loja</h3>
       <label for="docTipo">Documento</label>
       <select id="docTipo"><option value="cnpj">CNPJ</option><option value="cpf">CPF (loja informal, no piloto)</option></select>
-      <label for="cnpj" id="docLabel">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00">
+      <label for="cnpj" id="docLabel">CNPJ</label><input id="cnpj" required inputmode="numeric" placeholder="00.000.000/0001-00" maxlength="18">
       <p class="note">Confira os dados da loja: eles são conferidos pela administração do MotoJá.</p>
-      <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável">
-      <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente">
+      <label for="razao">Razão social ou nome do responsável</label><input id="razao" required placeholder="Ex.: Padaria Pão Quente LTDA ou nome do responsável" maxlength="80">
+      <label for="nome">Nome fantasia da loja</label><input id="nome" required placeholder="Ex.: Padaria Pão Quente" maxlength="80">
       <label for="segmento">Segmento</label><select id="segmento"><option value="food">Comida</option><option value="market">Mercado</option><option value="pharmacy">Farmácia</option><option value="other">Outro</option></select>
       <div class="row2">
-        <div><label for="tel">Telefone / WhatsApp da loja</label><input id="tel" required inputmode="tel" placeholder="(31) 90000-0000"></div>
-        <div><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="loja@empresa.com.br"></div>
+        <div><label for="tel">Telefone / WhatsApp da loja</label><input id="tel" required inputmode="tel" placeholder="(31) 90000-0000" maxlength="20"></div>
+        <div><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="loja@empresa.com.br" maxlength="254"></div>
       </div>
-      <label for="senha">Senha de acesso ao painel</label><input id="senha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+      <label for="senha">Senha de acesso ao painel</label><input id="senha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128">
       <h3 style="margin-top:20px">Endereço da loja</h3>
       <div class="row2">
-        <div><label for="cep">CEP</label><input id="cep" inputmode="numeric" placeholder="00000-000"></div>
-        <div><label for="cidade">Cidade / UF</label><input id="cidade" value="Entre Rios de Minas - MG" required></div>
+        <div><label for="cep">CEP</label><input id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9"></div>
+        <div><label for="cidade">Cidade / UF</label><input id="cidade" value="Entre Rios de Minas - MG" required maxlength="80"></div>
       </div>
-      <label for="end">Rua, número e bairro</label><input id="end" required placeholder="Rua, número, bairro — Entre Rios de Minas - MG">
+      <label for="end">Rua, número e bairro</label><input id="end" required placeholder="Rua, número, bairro — Entre Rios de Minas - MG" maxlength="200">
       <h3 style="margin-top:20px">Pino da loja no mapa</h3>
       <p class="small mute">Você não precisa digitar latitude e longitude. Confira o endereço no mapa e ajuste o pino na confirmação do cadastro — as coordenadas são preenchidas automaticamente a partir do endereço.</p>
       <div class="map-ph"><strong>📍 Confira o endereço da loja</strong><span class="small">Abra o endereço no Google Maps para conferir se está certo. A coordenada exata é registrada na conferência do cadastro.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
@@ -75,73 +75,11 @@
     <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" onclick="if(window.MJCookies){MJCookies.rever();}return false;">Cookies</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=21"></script>
-<script>
-
-(function () {
-  var docTipo = document.getElementById('docTipo');
-  docTipo.addEventListener('change', function () {
-    var cpf = docTipo.value === 'cpf';
-    document.getElementById('docLabel').textContent = cpf ? 'CPF do responsável' : 'CNPJ';
-    document.getElementById('cnpj').placeholder = cpf ? '000.000.000-00' : '00.000.000/0001-00';
-  });
-  document.getElementById('end').addEventListener('input', function () {
-    document.getElementById('mapaLoja').href = 'https://www.google.com/maps/search/' + encodeURIComponent(this.value + ', Entre Rios de Minas - MG');
-  });
-  function formData(){
-    return { nome:document.getElementById('nome').value.trim(), razao:document.getElementById('razao').value.trim(),
-      docTipo:docTipo.value, doc:document.getElementById('cnpj').value.trim(), cep:document.getElementById('cep').value.trim(),
-      segmento:document.getElementById('segmento').value, tel:document.getElementById('tel').value.trim(),
-      email:document.getElementById('email').value.trim().toLowerCase(),
-      endereco:document.getElementById('end').value.trim(), cidade:document.getElementById('cidade').value.trim() };
-  }
-  function saveStore(user,d){
-    /* CPF não vai para a descrição da loja (dado sensível); CNPJ e razão social sim. */
-    var desc='Razão social: '+d.razao+(d.docTipo==='cnpj'?' · CNPJ: '+d.doc:' · Documento: CPF do responsável (conferência presencial)')+(d.cep?' · CEP: '+d.cep:'');
-    return MJ.sb().from('profiles').update({role:'store_owner',full_name:d.razao,phone:d.tel}).eq('id',user.id)
-      .then(function(r){ if(r.error) throw r.error;
-        return MJ.sb().from('stores').insert({owner_id:user.id,name:d.nome,segment:d.segmento,description:desc,
-          address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false}).select('id').single();
-      });
-  }
-  document.getElementById('fCad').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var d=formData();
-    MJ.currentUser().then(function(user){
-      if(user) return saveStore(user,d);
-      return MJ.signUp(d.email, document.getElementById('senha').value, d.razao, d.tel).then(function(r){
-        if(r.error) throw r.error;
-        if(!r.data.session){
-          /* Confirmação de e-mail ligada no painel: rascunho só nesta aba,
-             para concluir o cadastro da loja ao voltar logado. */
-          try{ sessionStorage.setItem('mj_pending_store', JSON.stringify(d)); }catch(err){}
-          MJ.toast('Conta criada! Confirme o e-mail e volte a esta página logado para concluir o cadastro da loja.');
-          location.href='login.html?next=cadastro.html'; return null;
-        }
-        return saveStore(r.data.user,d);
-      });
-    }).then(function(r){
-      if(!r) return;
-      if(r.error) throw r.error;
-      try{ sessionStorage.removeItem('mj_pending_store'); }catch(err){}
-      MJ.toast('Empresa cadastrada! Bem-vindo ao painel.');
-      location.href='dashboard.html';
-    }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
-  });
-  /* Volta logado após confirmar e-mail: repõe o rascunho desta aba. */
-  try{
-    var draft=JSON.parse(sessionStorage.getItem('mj_pending_store')||'null');
-    if(draft){ document.getElementById('nome').value=draft.nome||''; document.getElementById('razao').value=draft.razao||'';
-      document.getElementById('tel').value=draft.tel||''; document.getElementById('email').value=draft.email||'';
-      document.getElementById('end').value=draft.endereco||''; document.getElementById('segmento').value=draft.segmento||'other';
-      MJ.toast('Você voltou logado: confira os dados e toque em Cadastrar para gravar a loja.'); }
-  }catch(err){}
-})();
-
-</script>
+<script src="app.js?v=22"></script>
+<script src="js/cadastro.js?v=22"></script>
 </body>
 </html>

@@ -40,6 +40,9 @@
   });
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-mj-reload]').forEach(function (el) {
+      el.addEventListener('click', function () { window.location.reload(); });
+    });
     mostrarBotao();
     var btn = document.getElementById('installAppBtn');
     if (!btn) return;

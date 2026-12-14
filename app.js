@@ -110,7 +110,17 @@
   function logout() {
     profileCache = null;
     var c = sb();
-    var done = function () { location.href = basePath() + 'login.html'; };
+    var done = function () {
+      /* Limpa o que ficou no aparelho: sessão do Supabase, rascunhos
+         e token antigo. A escolha de cookies fica (não é dado pessoal). */
+      try {
+        Object.keys(localStorage).forEach(function (k) {
+          if (/^sb-|mj_guest_token|supabase/.test(k)) localStorage.removeItem(k);
+        });
+        sessionStorage.clear();
+      } catch (e) {}
+      location.href = basePath() + 'login.html';
+    };
     if (!c) { done(); return Promise.resolve(); }
     return c.auth.signOut().then(done).catch(done);
   }
