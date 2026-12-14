@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && location.hostname !== 'admin.motoja.eaclique.com.br') {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/sw.js').catch(function () { /* site segue normal */ });
     });

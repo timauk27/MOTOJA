@@ -30,7 +30,10 @@
     return client;
   }
   function supabaseReady() { return !!sb(); }
-  function basePath() { return location.pathname.indexOf('/admin/') !== -1 ? '../' : ''; }
+  var ADMIN_HOST = 'admin.motoja.eaclique.com.br';
+  var PUBLIC_ORIGIN = 'https://motoja.eaclique.com.br';
+  function isAdminHost() { return location.hostname === ADMIN_HOST; }
+  function basePath() { return (!isAdminHost() && location.pathname.indexOf('/admin/') !== -1) ? '../' : ''; }
 
   /* ---------- Preço: estimativa na tela; quem manda é o servidor ---------- */
   function priceFor(km) {
@@ -101,7 +104,7 @@
       }
       if (role === 'admin' && s.role !== 'admin') {
         toast('Esta área é só do administrador do MotoJá.');
-        location.href = basePath() + 'dashboard.html';
+        location.href = isAdminHost() ? PUBLIC_ORIGIN + '/dashboard.html' : basePath() + 'dashboard.html';
         return null;
       }
       return s;
@@ -127,7 +130,7 @@
   function afterLoginUrl(s) {
     var next = new URLSearchParams(location.search).get('next');
     if (next && /^[a-z0-9._-]+\.html(\?.*)?$/i.test(next)) return next;
-    if (s && s.role === 'admin') return 'admin/motoristas.html';
+    if (s && s.role === 'admin') return isAdminHost() ? 'motoristas.html' : 'https://' + ADMIN_HOST + '/motoristas.html';
     if (s && s.role === 'driver') return 'motorista.html';
     return 'dashboard.html';
   }

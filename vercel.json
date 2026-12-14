@@ -156,9 +156,50 @@
     }
    ],
    "source": "/(.*)\\.html"
+  },
+  {
+   "source": "/(motoristas|entregas|financeiro|banners|usuarios).html",
+   "has": [
+    {
+     "type": "host",
+     "value": "admin.motoja.eaclique.com.br"
+    }
+   ],
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store"
+    },
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
   }
  ],
  "redirects": [
+  {
+   "source": "/admin/:path*",
+   "destination": "https://admin.motoja.eaclique.com.br/:path*",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/admin/:path*",
+   "destination": "/:path*",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "admin.motoja.eaclique.com.br"
+    }
+   ]
+  },
   {
    "destination": "/",
    "permanent": false,
@@ -170,5 +211,27 @@
    "source": "/inicio"
   }
  ],
- "trailingSlash": false
+ "trailingSlash": false,
+ "rewrites": [
+  {
+   "source": "/",
+   "destination": "/admin/motoristas.html",
+   "has": [
+    {
+     "type": "host",
+     "value": "admin.motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/:page(motoristas|entregas|financeiro|banners|usuarios).html",
+   "destination": "/admin/:page.html",
+   "has": [
+    {
+     "type": "host",
+     "value": "admin.motoja.eaclique.com.br"
+    }
+   ]
+  }
+ ]
 }
