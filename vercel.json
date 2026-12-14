@@ -179,6 +179,17 @@
  ],
  "redirects": [
   {
+   "source": "/",
+   "destination": "/motoristas.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "admin.motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
    "source": "/admin/:path*",
    "destination": "https://admin.motoja.eaclique.com.br/:path*",
    "permanent": false,
@@ -213,16 +224,6 @@
  ],
  "trailingSlash": false,
  "rewrites": [
-  {
-   "source": "/",
-   "destination": "/admin/motoristas.html",
-   "has": [
-    {
-     "type": "host",
-     "value": "admin.motoja.eaclique.com.br"
-    }
-   ]
-  },
   {
    "source": "/:page(motoristas|entregas|financeiro|banners|usuarios).html",
    "destination": "/admin/:page.html",
