@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin — Usuários — MotoJá</title>
+<meta name="description" content="Cadastro de usuários e níveis de acesso do MotoJá.">
+<link rel="icon" href="../assets/icons/icon-192.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=23">
+<script src="../config.js?v=22"></script>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MotoJá">
+<link rel="apple-touch-icon" href="../api/icon?tam=180">
+<script src="../pwa.js?v=22" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="../index.html" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="motoristas.html">Motoristas <span class="nav-badge" id="badgeMotoristas" hidden></span></a>
+      <a href="entregas.html">Entregas</a>
+      <a href="financeiro.html">Financeiro</a>
+      <a href="banners.html">Banners da home</a>
+      <a href="usuarios.html" class="on">Usuários</a>
+      <a href="../dashboard.html">Painel da empresa</a>
+      <a href="../index.html">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Usuários e níveis</h1>
+    <p class="mute">Quem tem conta no MotoJá e qual é o nível de cada um: cliente, motorista, loja/empresa ou admin. Trocar o nível aqui muda a permissão no banco — a trava de verdade é o RLS e o guard de perfil no servidor, esta tela só pede. Atenção: mudar o nível <strong>não</strong> cria cadastro de motorista nem de loja; motorista continua precisando do cadastro com documentos e aprovação na tela de Motoristas.</p>
+    <div class="stat-grid">
+      <div class="stat"><b id="nTotal">—</b><span>Usuários</span></div>
+      <div class="stat"><b id="nClientes">—</b><span>Clientes</span></div>
+      <div class="stat"><b id="nMotoristas">—</b><span>Motoristas</span></div>
+      <div class="stat"><b id="nAdmins">—</b><span>Admins</span></div>
+    </div>
+    <div class="filters">
+      <label>Buscar por nome ou e-mail
+        <input id="busca" type="search" maxlength="80" placeholder="Ex.: Maria ou maria@email.com" autocomplete="off">
+      </label>
+      <label>Nível
+        <select id="filtroNivel">
+          <option value="">Todos os níveis</option>
+          <option value="customer">Cliente</option>
+          <option value="driver">Motorista</option>
+          <option value="store_owner">Loja/empresa</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+    </div>
+    <div id="list"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="../app.js?v=23"></script>
+<script src="../js/admin-alertas.js?v=23"></script>
+<script src="../js/admin-usuarios.js?v=23"></script>
+</body>
+</html>

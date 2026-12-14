@@ -43,7 +43,17 @@
   function mask(v,keep){ v=String(v||''); return v.length>keep?'***'+v.slice(-keep):'***'; }
   function render(){
     document.getElementById('nAprovados').textContent=drivers.filter(function(d){return d.status==='approved';}).length;
-    document.getElementById('nPendentes').textContent=drivers.filter(function(d){return d.status==='pending';}).length;
+    var pendentes=drivers.filter(function(d){return d.status==='pending';}).length;
+    document.getElementById('nPendentes').textContent=pendentes;
+    var alerta=document.getElementById('alertaPendentes');
+    if(alerta){
+      alerta.hidden=pendentes===0;
+      alerta.textContent=pendentes===1
+        ?'⚠ 1 cadastro de motorista aguardando sua conferência e aprovação.'
+        :'⚠ '+pendentes+' cadastros de motorista aguardando sua conferência e aprovação.';
+    }
+    var stat=document.getElementById('statPendentes');
+    if(stat)stat.classList.toggle('alert',pendentes>0);
     document.getElementById('nOnline').textContent=drivers.filter(function(d){return d.status==='approved'&&MJ.driverIsFresh(d);}).length;
     document.getElementById('nBloqueados').textContent=drivers.filter(function(d){return d.status==='suspended';}).length;
     document.getElementById('list').innerHTML=drivers.length?'<table><tr><th>Motorista</th><th>Documentos</th><th>Requisitos</th><th>Status</th><th>Entregas</th><th>Ações</th></tr>'+
@@ -56,7 +66,7 @@
           d.specialized_course_completed?'curso ok':'sem curso',
           d.reflective_vest?'colete ok':'sem colete',
           d.vehicle_rental_category?'moto aluguel':'moto não aluguel'].filter(Boolean).join(' · ');
-        return '<tr><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(MJ.driverIsFresh(d)?'Online agora (chamável)':d.is_online?'Online sem sinal — fora da fila':'Offline')+(d.last_seen_at?'<br>Último sinal: '+MJ.when(d.last_seen_at):'')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
+        return '<tr'+(d.status==='pending'?' class="pending-row"':'')+'><td><strong>'+MJ.esc(d._nome)+'</strong><br><span class="small mute">Placa '+MJ.esc(d.plate)+(d.vehicle_model?' · '+MJ.esc(d.vehicle_model):'')+' · '+(MJ.driverIsFresh(d)?'Online agora (chamável)':d.is_online?'Online sem sinal — fora da fila':'Offline')+(d.last_seen_at?'<br>Último sinal: '+MJ.when(d.last_seen_at):'')+(d._tel?'<br>'+MJ.esc(d._tel):'')+'</span></td>'
           +'<td class="small">CPF '+mask(d.cpf,2)+'<br>CNH '+mask(d.cnh_number,2)+'<br>'+docsHtml(d)+'</td>'
           +'<td class="small">'+MJ.esc(req)+'</td><td>'+MJ.statusBadge(d.status)+'</td>'
           +'<td>'+(d.total_deliveries||0)+'</td><td>'+acts+'</td></tr>';

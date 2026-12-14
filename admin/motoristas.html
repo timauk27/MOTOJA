@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=21">
+<link rel="stylesheet" href="../styles.css?v=23">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -29,10 +29,11 @@
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
     </a>
     <nav>
-      <a href="motoristas.html" class="on">Motoristas</a>
+      <a href="motoristas.html" class="on">Motoristas <span class="nav-badge" id="badgeMotoristas" hidden></span></a>
       <a href="entregas.html">Entregas</a>
       <a href="financeiro.html">Financeiro</a>
       <a href="banners.html">Banners da home</a>
+      <a href="usuarios.html">Usuários</a>
       <a href="../dashboard.html">Painel da empresa</a>
       <a href="../index.html">Ver site público</a>
       <a href="#" id="logoutLink">Sair</a>
@@ -43,9 +44,10 @@
     <h1>Gestão de Motoristas</h1>
     <p class="mute">Nenhum cadastro é liberado automaticamente: confira idade (21+), CNH categoria A há 2 anos com EAR, curso especializado, colete refletivo, moto categoria aluguel/inspeção e documentos antes de aprovar — conferência pessoal e documental. Abra cada arquivo (foto, CNH, certificado), aprove documento por documento e só então aprove o motorista — o servidor recusa aprovação sem o checklist completo.</p>
     
+    <div id="alertaPendentes" class="alert-card" hidden></div>
     <div class="stat-grid">
       <div class="stat"><b id="nAprovados">—</b><span>Aprovados</span></div>
-      <div class="stat"><b id="nPendentes">—</b><span>Aguardando aprovação</span></div>
+      <div class="stat" id="statPendentes"><b id="nPendentes">—</b><span>Aguardando aprovação</span></div>
       <div class="stat"><b id="nOnline">—</b><span>Online agora</span></div>
       <div class="stat"><b id="nBloqueados">—</b><span>Bloqueados</span></div>
     </div>
@@ -54,7 +56,8 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=22"></script>
-<script src="../js/admin-motoristas.js?v=22"></script>
+<script src="../app.js?v=23"></script>
+<script src="../js/admin-alertas.js?v=23"></script>
+<script src="../js/admin-motoristas.js?v=23"></script>
 </body>
 </html>
