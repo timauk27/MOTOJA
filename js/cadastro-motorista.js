@@ -66,6 +66,12 @@
             aluguel:document.getElementById('mAluguel').checked
           }).then(function(r){ if(r.error) throw r.error; return user; });
     }).then(function(user){
+      /* Escolha mototáxi/entregador/os dois: grava se a coluna já
+         existir (migration-subdominios-publico.sql); sem ela, o
+         cadastro segue e a escolha é refeita no painel. */
+      var modo=document.getElementById('mServico').value;
+      return MJ.setDriverServiceMode(modo).catch(function(){ return null; }).then(function(){ return user; });
+    }).then(function(user){
       return uploadDoc(user,'mFoto','photo')
         .then(function(){ return uploadDoc(user,'mCnhFile','cnh'); })
         .then(function(){ return uploadDoc(user,'mCursoFile','course_certificate'); });

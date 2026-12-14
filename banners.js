@@ -30,11 +30,11 @@
     { id: 'empresa', image: 'assets/banners/banner-1-empresa-v15.svg', audience: 'empresa', eyebrow: 'Para empresas e lojistas',
       title: 'Tem uma loja? A loja chama a moto.',
       subtitle: 'Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.',
-      ctaText: 'Cadastrar minha loja', ctaHref: 'cadastro.html', theme: 'amarelo', active: true, order: 5 },
+      ctaText: 'Cadastrar minha loja', ctaHref: 'https://empresas.motoja.eaclique.com.br/cadastro.html', theme: 'amarelo', active: true, order: 5 },
     { id: 'motorista', image: 'assets/banners/banner-2-motorista-v15.svg', audience: 'motorista', eyebrow: 'Para motoristas',
       title: 'Quer ganhar por corrida e entrega?',
       subtitle: 'Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.',
-      ctaText: 'Cadastrar como motorista', ctaHref: 'cadastro-motorista.html', theme: 'branco', active: true, order: 6 }
+      ctaText: 'Cadastrar como motorista', ctaHref: 'https://motorista.motoja.eaclique.com.br/cadastro-motorista.html', theme: 'branco', active: true, order: 6 }
   ];
   function clone(list) { return JSON.parse(JSON.stringify(list)); }
   function audienceLabel(slug, audience) {

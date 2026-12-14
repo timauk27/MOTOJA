@@ -24,12 +24,12 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html" aria-label="MotoJá — início">
+    <a class="brand" href="https://motoja.eaclique.com.br/index.html" aria-label="MotoJá — início">
       <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
       <span class="brand-city">Entre Rios de Minas</span>
     </a>
-    <nav class="nav"><a href="index.html#como-funciona">Como funciona</a><a href="index.html#precos">Preços</a><a href="cadastro.html">Para empresas</a></nav>
+    <nav class="nav"><a href="https://motoja.eaclique.com.br/index.html#como-funciona">Como funciona</a><a href="https://motoja.eaclique.com.br/index.html#precos">Preços</a><a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Para empresas</a></nav>
     <a class="btn btn-sm" href="login.html">Entrar</a>
   </div>
 </header>
@@ -51,7 +51,16 @@
       <p class="small mute"><strong>A aprovação só acontece após conferência pessoal e documental</strong> — nenhum cadastro é liberado automaticamente. Seus documentos vão para área privada, vista só na aprovação.</p>
     </div>
     <form class="card" id="fMot">
-      <h3>Seus dados</h3>
+      <h3>Como você quer trabalhar?</h3>
+      <label for="mServico">Escolha o tipo de serviço</label>
+      <select id="mServico" required>
+        <option value="">Selecione</option>
+        <option value="entregador">Entregador (entregas de lojas e encomendas)</option>
+        <option value="mototaxi">Mototaxista (levar passageiro)</option>
+        <option value="ambos">Os dois — entregador e mototaxista</option>
+      </select>
+      <p class="small mute"><strong>Mototáxi depende de autorização municipal</strong> da Prefeitura de Entre Rios de Minas. Escolher mototaxista aqui não libera corrida com passageiro: a aprovação do cadastro e a autorização do município são conferidas separadamente, e nenhum passageiro roda antes disso.</p>
+      <h3 style="margin-top:20px">Seus dados</h3>
       <label for="mNome">Seu nome completo</label><input id="mNome" required autocomplete="name" placeholder="Ex.: João Silva" maxlength="80">
       <div class="row2"><div><label for="mEmail">E-mail de acesso</label><input id="mEmail" type="email" required autocomplete="email" placeholder="voce@email.com" maxlength="254"></div><div><label for="mSenha">Senha de acesso</label><input id="mSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" maxlength="128"></div></div>
       <div class="row2">
@@ -90,14 +99,14 @@
 <footer class="foot">
   <div class="wrap foot-grid">
     <div><img src="assets/motoja-logo-escuro.svg" alt="MotoJá" class="foot-logo"><p class="small">Mototáxi e entregas em Entre Rios de Minas - MG.</p></div>
-    <div><h4>Empresa</h4><p><a href="cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
+    <div><h4>Empresa</h4><p><a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
   <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=24"></script>
-<script src="js/cadastro-motorista.js?v=22"></script>
+<script src="app.js?v=26"></script>
+<script src="js/cadastro-motorista.js?v=23"></script>
 </body>
 </html>

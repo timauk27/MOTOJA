@@ -31,8 +31,14 @@
   }
   function supabaseReady() { return !!sb(); }
   var ADMIN_HOST = 'admin.motoja.eaclique.com.br';
+  var EMPRESAS_HOST = 'empresas.motoja.eaclique.com.br';
+  var MOTORISTA_HOST = 'motorista.motoja.eaclique.com.br';
   var PUBLIC_ORIGIN = 'https://motoja.eaclique.com.br';
+  var EMPRESAS_ORIGIN = 'https://' + EMPRESAS_HOST;
+  var MOTORISTA_ORIGIN = 'https://' + MOTORISTA_HOST;
   function isAdminHost() { return location.hostname === ADMIN_HOST; }
+  function isEmpresasHost() { return location.hostname === EMPRESAS_HOST; }
+  function isMotoristaHost() { return location.hostname === MOTORISTA_HOST; }
   function basePath() { return (!isAdminHost() && location.pathname.indexOf('/admin/') !== -1) ? '../' : ''; }
 
   /* ---------- Preço: estimativa na tela; quem manda é o servidor ---------- */
@@ -104,7 +110,7 @@
       }
       if (role === 'admin' && s.role !== 'admin') {
         toast('Esta área é só do administrador do MotoJá.');
-        location.href = isAdminHost() ? PUBLIC_ORIGIN + '/dashboard.html' : basePath() + 'dashboard.html';
+        location.href = isEmpresasHost() ? 'dashboard.html' : EMPRESAS_ORIGIN + '/dashboard.html';
         return null;
       }
       return s;
@@ -131,8 +137,8 @@
     var next = new URLSearchParams(location.search).get('next');
     if (next && /^[a-z0-9._-]+\.html(\?.*)?$/i.test(next)) return next;
     if (s && s.role === 'admin') return isAdminHost() ? 'motoristas.html' : 'https://' + ADMIN_HOST + '/motoristas.html';
-    if (s && s.role === 'driver') return 'motorista.html';
-    return 'dashboard.html';
+    if (s && s.role === 'driver') return isMotoristaHost() ? 'motorista.html' : MOTORISTA_ORIGIN + '/motorista.html';
+    return isEmpresasHost() ? 'dashboard.html' : EMPRESAS_ORIGIN + '/dashboard.html';
   }
 
   /* ---------- Login real (Supabase Auth) ---------- */
@@ -261,6 +267,12 @@
       p_reflective_vest: !!d.colete, p_vehicle_rental_category: !!d.aluguel
     });
   }
+  function setDriverServiceMode(mode) {
+    return currentUser().then(function (user) {
+      if (!user) return { error: { message: 'sem sessão' } };
+      return sb().from('drivers').update({ service_mode: mode }).eq('id', user.id);
+    });
+  }
   function registerDriverDocument(docType, filePath) {
     return sb().rpc('register_driver_document',
       { p_doc_type: docType, p_file_path: filePath });
@@ -329,7 +341,7 @@
     guestTracking: guestTracking,
     driverAdvanceOrder: driverAdvanceOrder, driverAdvanceRide: driverAdvanceRide,
     cancelOrder: cancelOrder, cancelRide: cancelRide, cancelGuestJob: cancelGuestJob,
-    registerDriver: registerDriver, registerDriverDocument: registerDriverDocument,
+    registerDriver: registerDriver, registerDriverDocument: registerDriverDocument, setDriverServiceMode: setDriverServiceMode,
     adminSetDriverStatus: adminSetDriverStatus,
     adminReviewDocument: adminReviewDocument,
     adminReleaseCounterOffer: adminReleaseCounterOffer,

@@ -37,7 +37,17 @@
     try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
   }
 
+  var modeSel = document.getElementById('serviceMode');
+  if (modeSel) {
+    document.getElementById('saveServiceMode').addEventListener('click', async function () {
+      var r = await MJ.setDriverServiceMode(modeSel.value);
+      if (r && r.error) { MJ.toast('Não foi possível salvar a escolha agora. Tente de novo.'); return; }
+      if (driver) driver.service_mode = modeSel.value;
+      MJ.toast('Escolha salva: ' + modeSel.options[modeSel.selectedIndex].text + '.');
+    });
+  }
   function renderState() {
+    if (modeSel && driver && driver.service_mode) modeSel.value = driver.service_mode;
     if (!driver) {
       stateBox.innerHTML = '<p><strong>Você ainda não tem cadastro de motorista nesta conta.</strong></p>'
         + '<p class="small mute">O motorista precisa de conta, documentos conferidos e aprovação do admin antes de receber chamadas.</p>'
@@ -267,8 +277,13 @@
 
   /* Estado inicial: cadastro, online salvo e trabalho ativo. */
   var dr = await MJ.sb().from('drivers')
-    .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at')
+    .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at,service_mode')
     .eq('id', s.user.id).maybeSingle();
+  if (dr.error) { /* coluna service_mode ainda não migrada */
+    dr = await MJ.sb().from('drivers')
+      .select('id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at')
+      .eq('id', s.user.id).maybeSingle();
+  }
   driver = dr.data || null;
   online = !!(driver && driver.status === 'approved' && MJ.driverIsFresh(driver));
   renderState();

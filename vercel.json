@@ -178,9 +178,124 @@
      "value": "noindex, nofollow"
     }
    ]
+  },
+  {
+   "source": "/(dashboard|entrega|historico|perfil|cadastro).html",
+   "has": [
+    {
+     "type": "host",
+     "value": "empresas.motoja.eaclique.com.br"
+    }
+   ],
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store"
+    },
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
+  },
+  {
+   "source": "/(motorista|cadastro-motorista|historico|perfil).html",
+   "has": [
+    {
+     "type": "host",
+     "value": "motorista.motoja.eaclique.com.br"
+    }
+   ],
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store"
+    },
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    }
+   ]
   }
  ],
  "redirects": [
+  {
+   "source": "/",
+   "destination": "/dashboard.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "empresas.motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/",
+   "destination": "/motorista.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motorista.motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/cadastro.html",
+   "destination": "https://empresas.motoja.eaclique.com.br/cadastro.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/dashboard.html",
+   "destination": "https://empresas.motoja.eaclique.com.br/dashboard.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/entrega.html",
+   "destination": "https://empresas.motoja.eaclique.com.br/entrega.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/cadastro-motorista.html",
+   "destination": "https://motorista.motoja.eaclique.com.br/cadastro-motorista.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
+  {
+   "source": "/motorista.html",
+   "destination": "https://motorista.motoja.eaclique.com.br/motorista.html",
+   "permanent": false,
+   "has": [
+    {
+     "type": "host",
+     "value": "motoja.eaclique.com.br"
+    }
+   ]
+  },
   {
    "source": "/",
    "destination": "/motoristas.html",

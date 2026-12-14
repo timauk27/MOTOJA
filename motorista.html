@@ -26,17 +26,17 @@
 <body>
 <div class="shell">
   <aside class="side">
-    <a class="brand" href="index.html" aria-label="MotoJá — início">
+    <a class="brand" href="https://motoja.eaclique.com.br/index.html" aria-label="MotoJá — início">
       <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
     </a>
     <nav>
       <a href="motorista.html" class="on">Painel do motorista</a>
-      <a href="dashboard.html">Dashboard</a>
+      <a href="https://empresas.motoja.eaclique.com.br/dashboard.html">Painel da empresa</a>
       <a href="historico.html">Histórico e financeiro</a>
-      <a href="pedir.html">Pedir sem conta (passageiro)</a>
+      <a href="https://motoja.eaclique.com.br/pedir.html">Pedir sem conta (passageiro)</a>
       <a href="ajuda.html">Ajuda</a>
-      <a href="index.html">Ver site público</a>
+      <a href="https://motoja.eaclique.com.br/index.html">Ver site público</a>
       <a href="#" id="logoutLink">Sair</a>
     </nav>
     <div class="who" id="who"></div>
@@ -46,6 +46,17 @@
     <p class="mute">Fique online para o sistema te chamar automaticamente quando entrar entrega ou mototáxi. Você tem <strong>30 segundos</strong> para aceitar cada chamada; se recusar ou não responder, o sistema chama o próximo motorista.</p>
 
     <div id="driverState" class="card"><p>Carregando seu cadastro…</p></div>
+    <div class="card" id="serviceModeCard">
+      <h3>Como você quer trabalhar?</h3>
+      <label for="serviceMode">Tipo de serviço</label>
+      <select id="serviceMode">
+        <option value="entregador">Entregador (entregas de lojas e encomendas)</option>
+        <option value="mototaxi">Mototaxista (levar passageiro)</option>
+        <option value="ambos">Os dois — entregador e mototaxista</option>
+      </select>
+      <p class="small mute"><strong>Mototáxi depende de autorização municipal</strong> da Prefeitura de Entre Rios de Minas. Escolher mototaxista aqui não libera corrida com passageiro antes da aprovação e da autorização.</p>
+      <p><button class="btn" type="button" id="saveServiceMode">Salvar escolha</button></p>
+    </div>
 
     <div id="offerBox" aria-live="assertive"></div>
 
@@ -61,7 +72,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=22"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=24"></script>
-<script src="js/motorista.js?v=22"></script>
+<script src="app.js?v=26"></script>
+<script src="js/motorista.js?v=23"></script>
 </body>
 </html>
