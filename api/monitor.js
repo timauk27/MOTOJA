@@ -13,6 +13,7 @@
 
 var crypto = require('crypto');
 var rota = require('./_rota');
+var expansao = require('./_expansao');
 
 var EVENTOS = ['page_view', 'pedido_inicio', 'pedido_criado'];
 var TIPOS = ['mototaxi', 'entrega', 'entrega-loja'];
@@ -127,6 +128,11 @@ async function gravar(cliente, dado, ipHash, userAgent) {
 }
 
 async function handler(req, res) {
+  /* Hobby limita 12 funções: /api/expansao chega aqui por rewrite
+     do vercel.json e é despachado pro módulo de leads. */
+  if (String(req.url || '').split('?')[0].endsWith('/expansao')) {
+    return expansao(req, res);
+  }
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');

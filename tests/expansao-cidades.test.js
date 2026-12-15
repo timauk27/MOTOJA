@@ -11,7 +11,7 @@ const ler = (p) => fs.readFileSync(path.join(raiz, p), 'utf8');
 const index = ler('index.html');
 const styles = ler('styles.css');
 const js = ler('js/expansao.js');
-const api = require('../api/expansao.js');
+const api = require('../api/_expansao.js');
 const sql = ler('supabase/migration-expansao-cidades-2026-12-15.sql');
 const app = ler('app.js');
 const adminHtml = ler('admin/expansao.html');
