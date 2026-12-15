@@ -345,6 +345,17 @@
           || nav.querySelector('a[href="usuarios.html"]')
           || document.getElementById('logoutLink'));
       }
+      /* Expansão (leads de cidade): mesma permissão de Ocorrências. */
+      if (nav && s.permissoes.ocorrencias !== 'nenhum' &&
+          !nav.querySelector('a[href="expansao.html"]')) {
+        var exLink = document.createElement('a');
+        exLink.href = 'expansao.html';
+        exLink.textContent = 'Expansão';
+        if (/\/expansao\.html$/.test(location.pathname)) exLink.className = 'on';
+        nav.insertBefore(exLink, nav.querySelector('a[href="relatorios.html"]')
+          || nav.querySelector('a[href="usuarios.html"]')
+          || document.getElementById('logoutLink'));
+      }
       [['lojas.html', 'Lojas'], ['relatorios.html', 'Relatórios']].forEach(function (par) {
         if (!nav || nav.querySelector('a[href="' + par[0] + '"]')) return;
         var link = document.createElement('a');

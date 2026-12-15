@@ -148,7 +148,20 @@ body.home{background:#fff}
 .home-top-in{max-width:1180px;gap:18px}
 .home-top .brand{color:var(--navy)}
 .home-top .brand-ja{color:var(--blue)}
-.loc-pill{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--mute);background:var(--bg);border:1px solid var(--line);padding:7px 12px;border-radius:999px;white-space:nowrap}
+.loc-pill{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;color:var(--mute);background:var(--bg);border:1px solid var(--line);padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+button.hero4-badge{font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+/* Modal de expansão: chip da cidade clicável, mesmo layout */
+.exp-overlay{position:fixed;inset:0;background:rgba(11,42,74,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+.exp-overlay[hidden]{display:none}
+.exp-modal{position:relative;background:var(--surface);border-radius:22px;padding:28px 26px 24px;max-width:440px;width:100%;box-shadow:0 24px 60px rgba(11,42,74,.35);border-top:6px solid var(--cta)}
+.exp-modal h2{color:var(--navy);font-size:26px}
+.exp-eyebrow{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;color:var(--blue);margin:0 0 8px}
+.exp-fechar{position:absolute;top:10px;right:14px;border:0;background:transparent;font-size:28px;line-height:1;color:var(--mute);cursor:pointer;padding:6px}
+.exp-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.exp-acoes .btn{flex:1}
+.exp-enviar{width:100%;margin-top:16px}
+.exp-erro{color:var(--bad);font-weight:600;font-size:14px;min-height:20px;margin:10px 0 0}
+.exp-honeypot{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .loc-pill svg{width:16px;height:16px;color:var(--blue)}
 .loc-pill strong{color:var(--navy)}
 .home-nav{margin-left:auto}

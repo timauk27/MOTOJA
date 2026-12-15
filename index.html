@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=31">
 <script src="config.js?v=22"></script>
 <script src="banners.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
@@ -49,10 +49,10 @@
       <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#0B2A4A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="#FFC400" stroke="#0B2A4A" stroke-width="2.5"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
     </a>
-    <span class="loc-pill" title="Cidade do piloto">
+    <button type="button" class="loc-pill" data-mj-expansao aria-haspopup="dialog" title="Quer levar o MotoJá pra sua cidade?">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
       Entre Rios de Minas&nbsp;<strong>MG</strong>
-    </span>
+    </button>
     <nav class="nav home-nav" aria-label="Navegação principal">
       <a href="#leva-e-traz">Leva e traz</a>
       <a href="#mototaxi">Mototáxi</a>
@@ -71,7 +71,7 @@
   <section class="hero4">
     <div class="wrap hero4-grid">
       <div class="hero4-copy">
-        <p class="hero4-badge"><span class="dot"></span> Entre Rios de Minas - MG</p>
+        <button type="button" class="hero4-badge" data-mj-expansao aria-haspopup="dialog" title="Quer levar o MotoJá pra sua cidade?"><span class="dot"></span> Entre Rios de Minas - MG</button>
         <h1>Chama a moto.<br><span class="hl-mark">Chega já.</span></h1>
         <p class="lead4">Mototáxi, entrega e leva-e-traz em Entre Rios de Minas: <strong>R$ 10,00 até 2,5 km</strong>, preço mostrado antes de sair e <strong>sem cadastro</strong> — só nome, telefone e endereço.</p>
         <p class="hero-ctas"><a class="btn btn-hero" href="pedir.html?tipo=mototaxi">Chamar mototáxi</a>
@@ -397,6 +397,45 @@
   <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 
+<div class="exp-overlay" id="expansaoOverlay" hidden>
+  <div class="exp-modal" role="dialog" aria-modal="true" aria-labelledby="expTitulo">
+    <button type="button" class="exp-fechar" data-exp-fechar aria-label="Fechar">&times;</button>
+    <div id="expPassoPergunta">
+      <p class="exp-eyebrow">MotoJá em Entre Rios de Minas - MG</p>
+      <h2 id="expTitulo">Quer levar o MotoJá pra sua cidade?</h2>
+      <p class="mute">Entrega e mototáxi com preço claro, sem cadastro pro cliente. Conta pra gente onde você está que a gente conversa.</p>
+      <div class="exp-acoes">
+        <button type="button" class="btn" id="expSim">Sim, quero!</button>
+        <button type="button" class="btn btn-line" id="expNao">Agora não</button>
+      </div>
+    </div>
+    <div id="expPassoForm" hidden>
+      <p class="exp-eyebrow">Levar o MotoJá pra sua cidade</p>
+      <h2>Deixa seu contato</h2>
+      <form id="expForm" novalidate>
+        <label for="expNome">Seu nome</label>
+        <input id="expNome" name="nome" autocomplete="name" maxlength="80" placeholder="Ex.: Maria Silva" required>
+        <label for="expTelefone">Telefone (WhatsApp)</label>
+        <input id="expTelefone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(31) 99999-9999" required>
+        <label for="expCidade">Sua cidade</label>
+        <input id="expCidade" name="cidade" autocomplete="address-level2" maxlength="80" placeholder="Ex.: Conselheiro Lafaiete - MG" required>
+        <input id="expSite" name="site" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="exp-honeypot">
+        <p class="exp-erro" id="expErro" role="alert"></p>
+        <button type="submit" class="btn exp-enviar" id="expEnviar">Quero o MotoJá na minha cidade</button>
+        <p class="note">Só usamos pra conversar sobre levar o MotoJá pra sua cidade. Sem spam.</p>
+      </form>
+    </div>
+    <div id="expPassoObrigado" hidden>
+      <p class="exp-eyebrow">Recebido!</p>
+      <h2>Obrigado pelo interesse</h2>
+      <p class="mute">Guardamos seu contato. Quando formos expandir pra sua cidade, a gente te chama.</p>
+      <div class="exp-acoes">
+        <button type="button" class="btn" data-exp-fechar>Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=27"></script>
@@ -404,5 +443,6 @@
 
 <script src="js/index-2.js?v=22"></script>
 <script src="js/monitor.js?v=1" defer></script>
+<script src="js/expansao.js?v=1" defer></script>
 </body>
 </html>

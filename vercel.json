@@ -26,6 +26,9 @@
   "api/monitor.js": {
    "maxDuration": 10
   },
+  "api/expansao.js": {
+   "maxDuration": 10
+  },
   "api/instagram-webhook.js": {
    "maxDuration": 30
   },
