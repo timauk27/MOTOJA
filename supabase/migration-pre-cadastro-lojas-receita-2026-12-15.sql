@@ -9,9 +9,14 @@
 -- Pré-requisitos: migration-admin-permissoes-mfa (admin_can),
 -- migration-p0-auditoria (audit_write), migration-gestao-admin
 -- (stores.cnpj/approval_status).
--- Depois desta migration, rode o seed:
---   supabase/seed-pre-cadastro-lojas-entre-rios-2026-12-15.sql
--- (ou importe o CSV pela tela Admin > Lojas).
+-- Depois desta migration, importe o CSV pela tela Admin > Lojas
+-- (em lotes). O CSV/seed dos 1.709 NUNCA vai pro GitHub (repo público;
+-- telefone/e-mail de MEI é dado de pessoa) — arquivo fora do Git.
+-- MINIMIZAÇÃO LGPD: guarda só CNPJ/razão/fantasia/atividade/endereço.
+-- Telefone e e-mail da base são descartados. Base legal indicada:
+-- legítimo interesse (art. 7º, IX) sobre dado público, PENDENTE de
+-- validação do advogado/controlador. Exclusão: função
+-- admin_delete_store_pre_registration + política de privacidade.
 begin;
 
 do $$ begin
@@ -40,8 +45,6 @@ create table if not exists public.store_pre_registrations (
   cep text,
   city text not null default 'Entre Rios de Minas',
   state text not null default 'MG',
-  phone text,
-  email text,
   -- Só ativa entra (02). Baixada/inapta/suspensa/nula não é importada.
   registration_status text not null default '02'
     check (registration_status = '02'),
@@ -115,8 +118,6 @@ begin
       nullif(btrim(coalesce(r->>'cep', '')), '') as cep,
       coalesce(nullif(btrim(coalesce(r->>'city', '')), ''), 'Entre Rios de Minas') as city,
       coalesce(nullif(btrim(coalesce(r->>'state', '')), ''), 'MG') as state,
-      nullif(btrim(coalesce(r->>'phone', '')), '') as phone,
-      nullif(btrim(coalesce(r->>'email', '')), '') as email,
       nullif(btrim(coalesce(r->>'registration_status', '')), '') as registration_status,
       nullif(btrim(coalesce(r->>'registration_status_label', '')), '') as registration_status_label,
       nullif(btrim(coalesce(r->>'status_date', '')), '')::date as status_date,
@@ -130,12 +131,12 @@ begin
     insert into public.store_pre_registrations as t
       (cnpj, legal_name, trade_name, cnae_primary, cnae_description,
        cnae_secondary, category, segment, address, district, cep, city,
-       state, phone, email, registration_status,
+       state, registration_status,
        registration_status_label, status_date, opened_at, matriz_filial,
        source, source_date, imported_by)
     select cnpj, legal_name, trade_name, cnae_primary, cnae_description,
        cnae_secondary, category, segment, address, district, cep, city,
-       state, phone, email, registration_status,
+       state, registration_status,
        registration_status_label, status_date, opened_at, matriz_filial,
        coalesce(nullif(btrim(coalesce(p_source,'')), ''),
                 'Receita Federal — Dados Abertos CNPJ'),
@@ -154,8 +155,6 @@ begin
       cep = excluded.cep,
       city = excluded.city,
       state = excluded.state,
-      phone = excluded.phone,
-      email = excluded.email,
       registration_status = excluded.registration_status,
       registration_status_label = excluded.registration_status_label,
       status_date = excluded.status_date,
@@ -188,7 +187,7 @@ create or replace function public.lookup_store_pre_registration(p_cnpj text)
 returns table (
   cnpj text, legal_name text, trade_name text, cnae_primary text,
   cnae_description text, category text, segment text, address text,
-  district text, cep text, city text, state text, phone text, email text,
+  district text, cep text, city text, state text,
   registration_status text, registration_status_label text,
   claim_status text, source text, source_date date
 )
@@ -199,7 +198,7 @@ stable
 as $$
   select t.cnpj, t.legal_name, t.trade_name, t.cnae_primary,
          t.cnae_description, t.category, t.segment, t.address,
-         t.district, t.cep, t.city, t.state, t.phone, t.email,
+         t.district, t.cep, t.city, t.state,
          t.registration_status, t.registration_status_label,
          t.claim_status, t.source, t.source_date
     from public.store_pre_registrations t
@@ -371,9 +370,43 @@ $$;
 revoke all on function public.store_order_driver_info(uuid) from public, anon;
 grant execute on function public.store_order_driver_info(uuid) to authenticated;
 
+-- Exclusão do pré-cadastro a pedido do titular/empresa (LGPD):
+-- só admin com motoristas/mexer, motivo obrigatório, com auditoria.
+-- Pré-cadastro já reivindicado não é excluído por aqui (é loja).
+create or replace function public.admin_delete_store_pre_registration(
+  p_cnpj text, p_reason text
+) returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare v_id uuid; v_cnpj text;
+begin
+  if not public.admin_can('motoristas', 'mexer') then
+    raise exception 'sem permissão para excluir pré-cadastro';
+  end if;
+  if coalesce(btrim(p_reason), '') = '' then
+    raise exception 'motivo obrigatório';
+  end if;
+  v_cnpj := upper(regexp_replace(coalesce(p_cnpj, ''), '[^0-9A-Za-z]', '', 'g'));
+  delete from public.store_pre_registrations
+   where cnpj = v_cnpj and claim_status = 'pre_cadastro'
+  returning id into v_id;
+  if v_id is null then return false; end if;
+  perform public.audit_write(auth.uid(), 'store_pre_registration_deleted',
+    'store_pre_registrations', v_id, null,
+    jsonb_build_object('cnpj', v_cnpj, 'motivo', p_reason));
+  return true;
+end;
+$$;
+revoke all on function public.admin_delete_store_pre_registration(text, text)
+  from public, anon;
+grant execute on function public.admin_delete_store_pre_registration(text, text)
+  to authenticated;
+
 commit;
 
--- Verificação (depois do seed):
+-- Verificação (depois da importação pelo admin):
 --   select claim_status, registration_status_label, count(*)
 --     from public.store_pre_registrations group by 1, 2 order by 1, 2;
 --   select * from public.lookup_store_pre_registration('00000000000000');

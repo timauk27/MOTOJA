@@ -1,6 +1,7 @@
 /* MotoJá — consulta pública de CNPJ pra adiantar o cadastro da empresa:
    GET /api/cnpj?cnpj=00000000000000
    Fonte: BrasilAPI (base pública da Receita Federal). Não grava nada,
+   não devolve telefone/e-mail (minimização LGPD),
    não cria loja. Serve de reserva quando o CNPJ não está no
    pré-cadastro da cidade (store_pre_registrations). */
 'use strict';
@@ -50,8 +51,6 @@ module.exports = async function handler(req, res) {
         cep: limpa(d.cep, 12),
         city: limpa(d.municipio, 80),
         state: limpa(d.uf, 2),
-        phone: limpa(d.ddd_telefone_1, 20),
-        email: limpa(d.email, 160),
         registration_status_label: limpa(d.descricao_situacao_cadastral, 40)
       }
     });
@@ -78,9 +77,6 @@ module.exports = async function handler(req, res) {
             cep: limpa(a.zip, 12),
             city: limpa(a.city, 80),
             state: limpa(a.state, 2),
-            phone: d2.phones && d2.phones[0]
-              ? limpa(String(d2.phones[0].area || '') + String(d2.phones[0].number || ''), 20) : null,
-            email: d2.emails && d2.emails[0] ? limpa(d2.emails[0].address, 160) : null,
             registration_status_label: limpa(d2.status && d2.status.text, 40)
           }
         });

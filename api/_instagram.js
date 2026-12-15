@@ -67,7 +67,8 @@ function brl(v) {
 }
 
 function saudacao() {
-  return 'Oi! Aqui é o atendimento do MotoJá 🏍️\n' +
+  return 'Oi! Eu sou o assistente virtual do MotoJá 🤖🏍️\n' +
+    'Se preferir falar com uma pessoa, é só escrever "atendente" a qualquer momento.\n' +
     'Posso te ajudar a chamar um mototáxi aqui em Entre Rios de Minas, ' +
     'sem cadastro e sem baixar aplicativo.\n\n' +
     'Pra onde você vai? Me passa rua, número e bairro do destino ' +

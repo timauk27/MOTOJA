@@ -30,18 +30,36 @@ function fetchTimeout(url, ms, headers) {
 var UA = { 'User-Agent': 'MotoJa/1.0 (motoja.eaclique.com.br; entrega e mototaxi Entre Rios de Minas MG)' };
 
 async function nominatim(busca) {
-  var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1' +
-    '&countrycodes=br&viewbox=-44.45,-20.40,-43.75,-20.95&bounded=0&q=' +
+  /* Patch auditoria 2026-12-15: até 5 candidatos, escolhe o melhor —
+     endereço específico (não município/estado), dentro do raio da
+     cidade, número da casa batendo com o pedido e mais perto do
+     centro. Antes pegava o 1º resultado, que podia ser rua homônima
+     longe ou o centro da cidade disfarçado de endereço. */
+  var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5' +
+    '&addressdetails=1&countrycodes=br' +
+    '&viewbox=-44.45,-20.40,-43.75,-20.95&bounded=0&q=' +
     encodeURIComponent(busca);
   var r = await fetchTimeout(url, 8000, UA);
   if (!r.ok) throw erroServidor('Serviço de localização indisponível agora. Tente de novo em instantes.');
   var dados = await r.json();
   if (!dados || !dados.length) return null;
-  var d = dados[0];
-  /* Resultado genérico (município/estado) não é endereço: rejeita. */
-  if (d.addresstype === 'municipality' || d.addresstype === 'state' ||
-      (d.place_rank && d.place_rank < 20)) return null;
-  return { lat: parseFloat(d.lat), lng: parseFloat(d.lon) };
+  var numeroPedido = (String(busca).match(/\b(\d{1,6})\b/) || [])[1] || null;
+  var melhor = null;
+  dados.forEach(function (d) {
+    if (d.addresstype === 'municipality' || d.addresstype === 'state' ||
+        (d.place_rank && d.place_rank < 20)) return;
+    var ponto = { lat: parseFloat(d.lat), lng: parseFloat(d.lon) };
+    if (!isFinite(ponto.lat) || !isFinite(ponto.lng)) return;
+    var dist = haversineKm(CENTRO, ponto);
+    if (dist > RAIO_MAX_KM) return;
+    var nota = -dist;
+    if (d.address && d.address.house_number) nota += 50;
+    if (numeroPedido && d.address &&
+        String(d.address.house_number) === numeroPedido) nota += 100;
+    if (d.addresstype === 'house' || d.addresstype === 'building') nota += 20;
+    if (!melhor || nota > melhor.nota) melhor = { ponto: ponto, nota: nota };
+  });
+  return melhor ? melhor.ponto : null;
 }
 
 async function geocodificar(endereco) {

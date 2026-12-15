@@ -364,6 +364,15 @@
         nav.insertBefore(link, nav.querySelector('a[href="usuarios.html"]')
           || document.getElementById('logoutLink'));
       });
+      /* Auditoria geral: só admin total (RLS do audit_log também). */
+      if (nav && s.adminTotal && !nav.querySelector('a[href="auditoria.html"]')) {
+        var auLink = document.createElement('a');
+        auLink.href = 'auditoria.html';
+        auLink.textContent = 'Auditoria';
+        if (/\/auditoria\.html$/.test(location.pathname)) auLink.className = 'on';
+        nav.insertBefore(auLink, nav.querySelector('a[href="usuarios.html"]')
+          || document.getElementById('logoutLink'));
+      }
       if (nav && !nav.querySelector('a[href="mfa.html"]')) {
         var mfaLink = document.createElement('a');
         mfaLink.href = 'mfa.html';

@@ -25,3 +25,10 @@ Thumbs.db
 *.log
 tmp/
 *.tmp
+
+# Base pública Receita / pré-cadastros: NUNCA subir (telefone/e-mail de MEI
+# são dado de pessoa; repo é público). Importação só pelo admin, em lotes.
+supabase/seed-pre-cadastro-*.sql
+*lojas-entre-rios-receita*.csv
+*pre-cadastro*.csv
+dados-receita/

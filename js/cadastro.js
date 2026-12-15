@@ -14,9 +14,8 @@
     setVal('razao', e.legal_name);
     setVal('nome', e.trade_name || e.legal_name);
     if (e.segment) document.getElementById('segmento').value = e.segment;
-    setVal('tel', e.phone);
-    setVal('telResp', e.phone);
-    setVal('email', e.email);
+    /* Telefone/e-mail da base pública NÃO são guardados nem
+       preenchidos (minimização LGPD): lojista informa os dele. */
     setVal('cep', e.cep);
     var end = [e.address, e.district].filter(Boolean).join(' - ');
     setVal('end', end);
@@ -25,7 +24,7 @@
     receitaConferido = true;
   }
   /* Fluxo do Tiago: lojista digita o CNPJ, janela "Consultando..." de
-     ~1 segundo e "Os dados conferem?" — sem revelar pré-cadastro.
+     ~1 segundo e "Os dados conferem?" — mostrando a fonte (dados públicos da Receita), sem revelar pré-cadastro.
      O que importa confirmar/corrigir: endereço + referência,
      responsável pela operação e telefone. */
   var modal = document.getElementById('cnpjModal');
@@ -66,7 +65,8 @@
       }
       var end = [e.address, e.district, e.city, e.state].filter(Boolean).join(' - ');
       abrirModal('Os dados conferem?',
-        '<p><strong>' + MJ.esc(e.trade_name || e.legal_name || '') + '</strong>'
+        '<p class="small mute">Dados públicos da Receita Federal.</p>'
+        + '<p><strong>' + MJ.esc(e.trade_name || e.legal_name || '') + '</strong>'
         + (e.legal_name && e.trade_name ? '<br><span class="small mute">' + MJ.esc(e.legal_name) + '</span>' : '')
         + '</p><p><strong>Endereço:</strong> ' + MJ.esc(end || '—')
         + (e.cnae_description ? '<br><strong>Atividade:</strong> ' + MJ.esc(e.cnae_description) : '')

@@ -151,12 +151,11 @@
             + ' · CNPJ ' + MJ.esc(p.cnpj)
             + (p.cnae_description ? ' · ' + MJ.esc(p.cnae_description) : '')
             + '<br>' + MJ.esc([p.address, p.district].filter(Boolean).join(' - ') || 'sem endereço')
-            + (p.phone ? ' · ' + MJ.esc(p.phone) : '')
             + ' · Situação: ' + MJ.esc(p.registration_status_label || 'Ativa')
             + '</span></p></div>';
         }).join('')
       : '<div class="card"><p><strong>Nenhum pré-cadastro neste filtro.</strong> '
-        + 'Se a lista estiver vazia, rode a migration de pré-cadastro e o seed, ou importe o CSV abaixo.</p></div>';
+        + 'Se a lista estiver vazia, rode a migration de pré-cadastro e importe o CSV abaixo (o arquivo fica fora do GitHub).</p></div>';
   }
   function parseCsv(texto) {
     var linhas = texto.replace(/\r\n/g, '\n').split('\n').filter(function (l) { return l.trim(); });
@@ -197,7 +196,8 @@
       if (!rows.length) { MJ.toast('CSV sem linhas de CNPJ.'); return; }
       var novos = 0, atualizados = 0;
       for (var i = 0; i < rows.length; i += 500) {
-        var r = await MJ.adminImportStorePreRegistrations(rows.slice(i, i + 500),
+        var lote = rows.slice(i, i + 500).map(function (o) { var c = Object.assign({}, o); delete c.phone; delete c.email; delete c.telefone; return c; });
+        var r = await MJ.adminImportStorePreRegistrations(lote,
           'Receita Federal — Dados Abertos CNPJ', null);
         if (r.error) { MJ.toast('Importação parou: ' + MJ.errMsg(r.error)); return; }
         var d = r.data && r.data[0];
