@@ -246,7 +246,8 @@ async function handler(req, res) {
     }
     /* Migration ainda não rodada (tabela/coluna não existe):
        sistema em ativação, não erro da cliente. */
-    if (e && (e.code === '42P01' || e.code === '42703')) {
+    if (e && (e.code === '42P01' || e.code === '42703' ||
+        /loc_token|instagram_conversations/.test(e.message || ''))) {
       return responder(res, 503, { ok: false,
         error: 'Estamos ativando este atendimento agora. Volta no direct do @motojaapp que uma pessoa te ajuda por lá.' });
     }
