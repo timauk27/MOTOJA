@@ -10,7 +10,7 @@ window.MOTOJA_CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_IjRgU67XjupS0essS5suqA_4NHj_HFg",
   CITY: "Entre Rios de Minas",
   STATE: "MG",
-  MAP_CENTER: [-20.6700, -44.0600], // centro aproximado de Entre Rios de Minas - MG
+  MAP_CENTER: [-20.6708, -44.0658], // centro de Entre Rios de Minas - MG
   AUTH: {
     google: { provider: "google" },
     facebook: { provider: "facebook" },

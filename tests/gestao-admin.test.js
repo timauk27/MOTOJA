@@ -35,6 +35,13 @@ test('item 2: mapa ao vivo Leaflet local com motoristas e pedidos', () => {
   for (const trecho of ['circleMarker', 'driverIsFresh', 'current_lat', 'pickup_lat']) {
     assert.ok(js.includes(trecho), 'mapa sem: ' + trecho);
   }
+  /* Centro errado já abriu o mapa em área rural sem cidade. */
+  assert.ok(js.includes('MAP_CENTER'), 'Agora não usa o centro da config');
+  assert.ok(js.includes('setView(CENTRO_CIDADE, 15)'), 'Agora sem zoom urbano 15');
+  assert.ok(!js.includes('-44.3103'), 'centro rural antigo voltou');
+  assert.ok(ler('config.js').includes('MAP_CENTER: [-20.6708, -44.0658]'),
+    'config sem centro de Entre Rios de Minas');
+  assert.ok(ler('mapa.js').includes('[-20.6708, -44.0658]'), 'mapa público fora da cidade');
 });
 
 test('item 3: detalhe com timeline, reatribuir, cancelar com motivo, Zap, busca', () => {

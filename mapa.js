@@ -5,7 +5,7 @@
    posição inventada. */
 (function () {
   'use strict';
-  var CENTER = [-20.6700, -44.0600]; // Entre Rios de Minas - MG (aprox.)
+  var CENTER = [-20.6708, -44.0658]; // Entre Rios de Minas - MG
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -32,7 +32,7 @@
     if (!window.L) { fallback(el, labels); return null; }
     try {
       if (el._mjMap) { el._mjMap.remove(); el._mjMap = null; }
-      var map = L.map(elId, { scrollWheelZoom: false }).setView(CENTER, 14);
+      var map = L.map(elId, { scrollWheelZoom: false }).setView(CENTER, 15);
       el._mjMap = map;
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
@@ -50,7 +50,7 @@
         L.polyline(motorista ? [origem, motorista, destino] : [origem, destino],
           { color: '#0B2A4A', weight: 4, dashArray: '6 6' }).addTo(map);
       }
-      if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30] });
+      if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 16 });
       else if (pts.length === 1) map.setView(pts[0], 15);
       setTimeout(function () { map.invalidateSize(); }, 200);
       return map;

@@ -10,6 +10,10 @@
   var SEM_MOTORISTA_MIN = 5;
   var somAtivo = false, audioCtx = null, ultimoAlerta = 0;
   var mapa = null, camada = null;
+  /* Centro de Entre Rios de Minas-MG. Não trocar por coordenada
+     solta: o mapa já abriu em área rural por centro errado. */
+  var CENTRO_CIDADE = (window.MOTOJA_CONFIG && window.MOTOJA_CONFIG.MAP_CENTER)
+    || [-20.6708, -44.0658];
   var pausa = null, pausaErro = false;
 
   function minutosDesde(t) { return Math.floor((Date.now() - Date.parse(t)) / 60000); }
@@ -72,7 +76,7 @@
     var el = document.getElementById('mapaAgora');
     if (!window.L) { el.innerHTML = '<div class="map-ph"><strong>Mapa não carregou.</strong><span>Os números e a lista abaixo seguem valendo.</span></div>'; return; }
     if (!mapa) {
-      mapa = L.map('mapaAgora', { scrollWheelZoom: false }).setView([-20.7486, -44.3103], 14);
+      mapa = L.map('mapaAgora', { scrollWheelZoom: false }).setView(CENTRO_CIDADE, 15);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
       }).addTo(mapa);
@@ -97,8 +101,10 @@
           + MJ.esc(MJ.shortId(x.d.id)) + '</strong><br>' + MJ.esc(x.d.pickup_address || x.d.origin_address || '')
           + '<br>' + (x.d.driver_id ? 'Com motorista' : 'SEM motorista há ' + minutosDesde(x.d.created_at) + ' min'));
     });
-    if (pts.length > 1) mapa.fitBounds(pts, { padding: [30, 30] });
-    else if (pts.length === 1) mapa.setView(pts[0], 15);
+    /* Enquadra marcadores junto com o centro: nunca perde a cidade
+       de vista, e maxZoom evita aproximar até sumir a rua. */
+    if (pts.length > 1) mapa.fitBounds(pts.concat([CENTRO_CIDADE]), { padding: [30, 30], maxZoom: 16 });
+    else if (pts.length === 1) mapa.fitBounds([pts[0], CENTRO_CIDADE], { padding: [30, 30], maxZoom: 15 });
     setTimeout(function () { mapa.invalidateSize(); }, 150);
   }
 
