@@ -611,3 +611,31 @@ tr.pending-row td{background:#FFFBEB}
   .ag-grid2{grid-template-columns:1fr}
   .ag-toolbar{flex-direction:column;align-items:stretch}
 }
+
+/* Poderes manuais do admin — Pacote 1 motoristas (2026-12-15) */
+.gm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gm-btn-cadastrar{flex:none;margin-top:6px}
+.gm-badge-suspenso-prazo{background:#FFEDD5;color:#9A3412;border:1px solid #FDBA74}
+.gm-badge-arquivado{background:#E2E8F0;color:#475569;border:1px solid #94A3B8}
+.gm-badge-anonimizado{background:#1E293B;color:#E2E8F0;border:1px solid #1E293B}
+.gm-badge-cnh-vencida{background:#FEE2E2;color:#991B1B;border:1px solid #DC2626}
+.gm-badge-cnh-vencendo{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B}
+.gm-manual-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.gm-btn-perigo{color:#991B1B;border-color:#FCA5A5}
+.gm-btn-perigo:hover{background:#FEF2F2}
+.gm-manual-suspender{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}
+.gm-manual-suspender label,.gm-trocar-doc label,.gm-nota-form label,.gm-form-campo{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700;color:var(--navy);margin:0 0 12px}
+.gm-manual-suspender input,.gm-trocar-doc input,.gm-trocar-doc select,.gm-nota-form input,.gm-nota-form select,.gm-nota-form textarea,.gm-form-campo input,.gm-form-campo select,.gm-form-campo textarea{font:inherit;font-weight:500;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;width:100%}
+.gm-manual-suspender label{flex:1;min-width:210px;margin:0}
+.gm-trocar-doc{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.gm-notas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gm-notas li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);font-size:14.5px}
+.gm-notas li.gm-nota-advertencia{border-color:#F59E0B;background:#FFFBEB}
+.gm-nota-form{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.gm-overlay-form{z-index:80}
+.gm-ficha-form{width:min(560px,100%)}
+.gm-form-req{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.gm-form-req legend{font-size:13.5px;font-weight:700;color:var(--navy);padding:0 6px}
+.gm-form-req label{display:flex;gap:10px;align-items:center;font-size:14.5px;font-weight:600;color:var(--ink);margin:0}
+.gm-form-req input{width:20px;height:20px;flex:none}
+@media (max-width:640px){.gm-btn-cadastrar{width:100%}.gm-badge-cnh-vencida,.gm-badge-cnh-vencendo{display:none}}

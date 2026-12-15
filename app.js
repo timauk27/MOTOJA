@@ -267,6 +267,7 @@
     if (!profile || profile.role !== 'admin' || profile.is_active === false) return out;
     if (adminTotal(profile)) {
       ADMIN_AREAS.forEach(function (a) { out[a[0]] = 'mexer'; });
+      out.documentos = 'mexer';
       return out;
     }
     var base = (ADMIN_CARGOS[profile.admin_role] || ADMIN_CARGOS.assistente).permissoes;
@@ -291,6 +292,9 @@
     out.lojas = nome[Math.min(nivel[out.lojas], nivel[out.motoristas])];
     var tetoRel = Math.max(nivel[out.financeiro], nivel[out.entregas] === 2 ? 1 : 0);
     out.relatorios = nome[Math.min(nivel[out.relatorios], tetoRel)];
+    /* Documentos deriva de motoristas só para operador, igual ao
+       servidor (admin_can): suporte/assistente nunca veem documento. */
+    out.documentos = profile.admin_role === 'operador' ? out.motoristas : 'nenhum';
     return out;
   }
   function canAdmin(s, area, acao) {
@@ -568,6 +572,73 @@
       });
   }
 
+  /* ---------- Poderes manuais: motoristas (Pacote 1, 2026-12-15) ----------
+     RPCs da migration-poderes-motoristas-2026-12-15.sql. Sem a
+     migration rodada, o servidor recusa e a tela mostra o erro
+     honesto (nada grava pela metade, sem fallback silencioso). */
+  function adminDriverManualParams(d) {
+    return {
+      p_full_name: d.nome, p_phone: d.tel, p_cpf: d.cpf,
+      p_cnh_number: d.cnh, p_cnh_category: d.categoria,
+      p_cnh_category_a_since: d.cnhDesde || null,
+      p_cnh_expires_at: d.cnhValidade || null,
+      p_birth_date: d.nascimento || null,
+      p_service_mode: d.modo, p_plate: d.placa,
+      p_vehicle_model: d.modelo || null, p_vehicle_color: d.cor || null,
+      p_vehicle_year: d.ano || null,
+      p_cnh_ear: !!d.ear, p_specialized_course: !!d.curso,
+      p_reflective_vest: !!d.colete,
+      p_vehicle_rental_category: !!d.aluguel,
+      p_reason: d.motivo
+    };
+  }
+  function adminCreateDriverManual(d) {
+    var params = adminDriverManualParams(d);
+    params.p_account = d.conta;
+    return sb().rpc('admin_create_driver_manual', params);
+  }
+  function adminUpdateDriverManual(id, d) {
+    var params = adminDriverManualParams(d);
+    params.p_driver_id = id;
+    return sb().rpc('admin_update_driver_manual', params);
+  }
+  function adminReplaceDriverDocument(id, docType, filePath, reason) {
+    return sb().rpc('admin_replace_driver_document', {
+      p_driver_id: id, p_doc_type: docType,
+      p_file_path: filePath, p_reason: reason
+    });
+  }
+  function adminSuspendDriverUntil(id, untilIso, reason) {
+    return sb().rpc('admin_suspend_driver_until', {
+      p_driver_id: id, p_until: untilIso || null, p_reason: reason
+    });
+  }
+  function adminAddDriverNote(id, kind, body, reason) {
+    return sb().rpc('admin_add_driver_note', {
+      p_driver_id: id, p_kind: kind, p_body: body,
+      p_reason: reason || null
+    });
+  }
+  function adminForceDriverOffline(id, reason) {
+    return sb().rpc('admin_force_driver_offline',
+      { p_driver_id: id, p_reason: reason });
+  }
+  function adminArchiveDriver(id, archive, reason) {
+    return sb().rpc('admin_archive_driver', {
+      p_driver_id: id, p_archive: !!archive, p_reason: reason
+    });
+  }
+  function adminAnonymizeDriver(id, reason, confirmation) {
+    return sb().rpc('admin_anonymize_driver', {
+      p_driver_id: id, p_reason: reason, p_confirmation: confirmation
+    });
+  }
+  function adminDeleteDriverNoHistory(id, reason, confirmation) {
+    return sb().rpc('admin_delete_driver_no_history', {
+      p_driver_id: id, p_reason: reason, p_confirmation: confirmation
+    });
+  }
+
   /* ---------- Gestão de usuários (RPCs; migration-usuarios-niveis) ---------- */
   function adminSetUserAccess(id, role, level, cargo, permissions) {
     return sb().rpc('admin_set_user_access', {
@@ -720,6 +791,15 @@
     cancelOrder: cancelOrder, cancelRide: cancelRide, cancelGuestJob: cancelGuestJob,
     registerDriver: registerDriver, registerDriverDocument: registerDriverDocument, setDriverServiceMode: setDriverServiceMode,
     adminSetDriverStatus: adminSetDriverStatus, adminReviewDriver: adminReviewDriver,
+    adminCreateDriverManual: adminCreateDriverManual,
+    adminUpdateDriverManual: adminUpdateDriverManual,
+    adminReplaceDriverDocument: adminReplaceDriverDocument,
+    adminSuspendDriverUntil: adminSuspendDriverUntil,
+    adminAddDriverNote: adminAddDriverNote,
+    adminForceDriverOffline: adminForceDriverOffline,
+    adminArchiveDriver: adminArchiveDriver,
+    adminAnonymizeDriver: adminAnonymizeDriver,
+    adminDeleteDriverNoHistory: adminDeleteDriverNoHistory,
     telefoneValido: telefoneValido, telefoneE164: telefoneE164, cpfValido: cpfValido,
     placaValida: placaValida, cnhValida: cnhValida, anosDesde: anosDesde,
     driverMissing: driverMissing, driverQueue: driverQueue,

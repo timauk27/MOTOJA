@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=27">
+<link rel="stylesheet" href="../styles.css?v=28">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -49,7 +49,10 @@
         <h1>Gestão de Motoristas</h1>
         <p class="mute">Clique num motorista para abrir a ficha completa. Dado pessoal e documento só aparecem dentro da ficha — a lista mostra só nome, modalidade, status e presença.</p>
       </div>
+      <button type="button" class="btn gm-btn-cadastrar" id="btnCadastrarPresencial" hidden>Cadastrar motorista presencial</button>
     </div>
+    <div id="gmAvisoMigration" class="alert-card" hidden></div>
+    <div id="gmAlertaCnh" class="alert-card" hidden></div>
     <div id="alertaPendentes" class="alert-card" hidden></div>
     <div class="stat-grid gm-stats">
       <div class="stat" id="statPendentes"><b id="nPendentes">—</b><span>Prontos pra conferir</span></div>
@@ -71,6 +74,10 @@
           <option value="bloqueado">Bloqueados</option>
           <option value="recusado">Recusados</option>
           <option value="expirado">Expirados</option>
+          <option value="suspenso-prazo">Suspensos por prazo</option>
+          <option value="arquivado">Arquivados</option>
+          <option value="cnh-vencida">CNH vencida</option>
+          <option value="cnh-vencendo">CNH vencendo em 30 dias</option>
         </select>
       </label>
       <label>Modalidade
@@ -85,13 +92,13 @@
     </div>
     <p class="small mute" id="gmContagem" aria-live="polite"></p>
     <div id="list"></div>
-    <p class="small mute gm-rodape">Regra da aprovação: nenhum cadastro é liberado automaticamente. Confira na ficha idade (21+), CNH A há 2 anos com EAR, curso, colete, moto aluguel/inspeção e aprove documento por documento antes de aprovar — o servidor recusa sem o checklist completo. Incompleto não acende o alerta e parado há mais de 15 dias expira das filas. Recusar e pedir correção exigem motivo, que o motorista vê no painel dele.</p>
+    <p class="small mute gm-rodape">Regra da aprovação: nenhum cadastro é liberado automaticamente. Confira na ficha idade (21+), CNH A há 2 anos com EAR, curso, colete, moto aluguel/inspeção e aprove documento por documento antes de aprovar — o servidor recusa sem o checklist completo. Incompleto não acende o alerta e parado há mais de 15 dias expira das filas. Recusar e pedir correção exigem motivo, que o motorista vê no painel dele. Cadastro presencial vincula uma conta já existente (e-mail ou UUID) e nasce pendente/incompleto — nunca aprovado automático. Editar dado sensível, trocar documento, suspender, arquivar, anonimizar e excluir ficam dentro da ficha, sempre com motivo registrado.</p>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=31"></script>
+<script src="../app.js?v=32"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-motoristas.js?v=26"></script>
+<script src="../js/admin-motoristas.js?v=27"></script>
 </body>
 </html>
