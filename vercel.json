@@ -25,6 +25,12 @@
   },
   "api/monitor.js": {
    "maxDuration": 10
+  },
+  "api/instagram-webhook.js": {
+   "maxDuration": 30
+  },
+  "api/instagram-status.js": {
+   "maxDuration": 30
   }
  },
  "headers": [
@@ -167,7 +173,7 @@
    "source": "/(.*)\\.html"
   },
   {
-   "source": "/(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|relatorios|usuarios|mfa).html",
+   "source": "/(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|instagram|relatorios|usuarios|mfa).html",
    "has": [
     {
      "type": "host",
@@ -349,7 +355,7 @@
  "trailingSlash": false,
  "rewrites": [
   {
-   "source": "/:page(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|relatorios|usuarios|mfa).html",
+   "source": "/:page(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|instagram|relatorios|usuarios|mfa).html",
    "destination": "/admin/:page.html",
    "has": [
     {

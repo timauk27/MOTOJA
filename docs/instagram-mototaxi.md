@@ -1,0 +1,61 @@
+# Atendente de mototáxi no Instagram (@motojaapp)
+
+Criado em 2026-12-15. Cliente chama no direct, sem cadastro, identificado
+pelo canal. O robô pergunta origem, destino, referência, nome e telefone,
+mostra o preço da tabela e só então confirma. Resposta sempre pelo mesmo
+direct. "atendente"/"humano" transfere pra pessoa e pausa a automação
+(painel admin → Instagram → Retomar automação).
+
+## Trava legal (não remover)
+
+Enquanto `public.mototaxi_authorized()` for `false` (sem autorização da
+Prefeitura), o robô **não cria corrida, não chama motorista e não promete
+corrida paga**: coleta o trajeto, registra o interesse como
+`aguardando_autorizacao`, avisa com honestidade e oferece atendente.
+Com a autorização em mãos e a função virando `true`, o mesmo fluxo passa a
+criar a corrida guest (`create_guest_ride_internal`) e o dispatch existente
+aciona os motoristas de mototáxi/ambos. Status (procurando, aceitou com
+nome/placa, a caminho, concluída, cancelada) volta pelo direct via
+`/api/instagram-status`.
+
+## Peças
+
+- `api/_instagram.js` — máquina de estados da conversa.
+- `api/_instagram-server.js` — banco, envio oficial, assinatura, status.
+- `api/instagram-webhook.js` — webhook da Meta (verificação + HMAC +
+  idempotência pelo `mid`).
+- `api/instagram-status.js` — cron de status (CRON_SECRET).
+- `supabase/migration-instagram-mototaxi-2026-12-15.sql` — tabelas
+  `instagram_conversations`/`instagram_messages` com RLS
+  `admin_can('suporte')`. **Precisa rodar no SQL Editor.**
+- `admin/instagram.html` — fila de conversas/humano no painel.
+
+## Ativação (pendências, nesta ordem)
+
+1. Rodar a migration no Supabase.
+2. Recuperar o acesso ao @motojaapp (senha ainda não funcionava em
+   2026-12-14) e ligar a conta ao app Meta `2229540071323502`
+   (Instagram Messaging). A conta precisa ser profissional e estar ligada
+   a uma Página do Facebook (fluxo Facebook Login) ou usar Instagram Login.
+3. Permissão `instagram_manage_messages` (+ `pages_manage_metadata`/
+   `pages_messaging` no fluxo com Página) e **App Review** da Meta pra
+   atender o público; antes da aprovação, só contas com papel no app
+   (admin/desenvolvedor/testador) conseguem conversar com o robô.
+4. Envs na Vercel (Production), nunca no repo:
+   - `META_APP_SECRET` — segredo do app (assinatura do webhook)
+   - `INSTAGRAM_VERIFY_TOKEN` — inventar um valor e usar o mesmo na Meta
+   - `INSTAGRAM_ACCESS_TOKEN` — token da conta/Página
+   - `INSTAGRAM_GRAPH_BASE` — só se usar Instagram Login:
+     `https://graph.instagram.com/v21.0` (padrão é graph.facebook.com)
+5. Cadastrar o webhook no app Meta:
+   `https://motoja.eaclique.com.br/api/instagram-webhook`,
+   campo `messages` assinado.
+6. Agendar no pg_cron (1 min) a chamada a
+   `POST https://motoja.eaclique.com.br/api/instagram-status`
+   com `Authorization: Bearer <CRON_SECRET>` (mesmo segredo do push).
+7. Testar com uma conta testadora do app: "oi" no direct e percorrer a
+   conversa; conferir a fila em admin → Instagram.
+
+Sem token/env, nada é enviado e o webhook recusa assinatura (fail closed):
+nenhuma DM real sai daqui sem a ativação completa. Só respondemos quem
+chamou — sem DM em massa, sem automação não oficial.
