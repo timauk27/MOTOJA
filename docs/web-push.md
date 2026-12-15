@@ -108,3 +108,6 @@ Production (Preview só com o par de teste), depois **novo deploy**:
 - Todo push mostra notificação visível (o `sw.js` sempre mostra).
 - Sem conta Apple Developer nem certificado: é o Web Push padrão com
   VAPID, entregue via APNs.
+
+## Cron de dispatch (2026-12-15)
+A conta Vercel Hobby só aceita cron diário; o cron de 1 minuto derrubou o deploy e foi removido do vercel.json. O disparo periódico das ofertas deve vir do pg_cron do Supabase chamando /api/push?action=dispatch com o CRON_SECRET, junto da migration de bastidores.

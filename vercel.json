@@ -358,11 +358,5 @@
     }
    ]
   }
- ],
- "crons": [
-  {
-   "path": "/api/push?action=dispatch",
-   "schedule": "* * * * *"
-  }
  ]
 }
