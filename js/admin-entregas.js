@@ -1,9 +1,9 @@
 (async function () {
-  var s = await MJ.guard('admin');
+  var s = await MJ.guardAdmin('entregas');
   if (!s) return;
-  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+    document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
   var orders=[], rides=[], payments={};
+  var podeMexer = MJ.canAdmin(s, 'entregas', 'mexer');
   async function load(){
     var rs=await Promise.all([
       MJ.sb().from('orders').select('id,status,pickup_address,dropoff_address,driver_id,price_total,counter_offer_required,created_at,delivered_at').order('created_at',{ascending:false}).limit(200),
@@ -16,11 +16,11 @@
   }
   function row(kind,d){
     var acts='<a href="../entrega.html?id='+MJ.esc(d.id)+'">Ver</a>';
-    if(d.counter_offer_required&&!d.driver_id&&['created','requested','waiting_driver'].indexOf(d.status)>=0)
+    if(podeMexer&&d.counter_offer_required&&!d.driver_id&&['created','requested','waiting_driver'].indexOf(d.status)>=0)
       acts+=' · <button class="btn btn-sm" data-act="liberar" data-kind="'+kind+'" data-id="'+MJ.esc(d.id)+'">Liberar pelo valor da tabela</button>';
-    if(kind==='order'&&d.status!=='delivered'&&d.status!=='cancelled')
+    if(podeMexer&&kind==='order'&&d.status!=='delivered'&&d.status!=='cancelled')
       acts+=' · <button class="btn btn-line btn-sm" data-act="cancelar" data-kind="order" data-id="'+MJ.esc(d.id)+'">Cancelar</button>';
-    if(kind==='ride'&&d.status!=='completed'&&d.status!=='cancelled')
+    if(podeMexer&&kind==='ride'&&d.status!=='completed'&&d.status!=='cancelled')
       acts+=' · <button class="btn btn-line btn-sm" data-act="cancelar" data-kind="ride" data-id="'+MJ.esc(d.id)+'">Cancelar</button>';
     var destino=d.dropoff_address||d.destination_address;
     var origem=d.pickup_address||d.origin_address;

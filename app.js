@@ -191,8 +191,13 @@
     if (profileCache && !force) return Promise.resolve(profileCache);
     return currentUser().then(function (user) {
       if (!user) return null;
-      return sb().from('profiles').select('id,email,full_name,phone,role,is_active')
+      return sb().from('profiles')
+        .select('id,email,full_name,phone,role,is_active,admin_level,admin_role,admin_permissions,blocked_reason,blocked_at,last_activity_at')
         .eq('id', user.id).maybeSingle().then(function (r) {
+          if (r.error) return sb().from('profiles').select('id,email,full_name,phone,role,is_active')
+            .eq('id', user.id).maybeSingle();
+          return r;
+        }).then(function (r) {
           if (r.error || !r.data) return { user: user, profile: null, role: null,
             nome: (user.user_metadata && user.user_metadata.full_name) || user.email || 'Conta MotoJá',
             email: user.email || '' };
@@ -219,6 +224,93 @@
       return s;
     });
   }
+
+  /* ---------- Escalabilidade de poder no admin (2026-12-14) ----------
+     Admin TOTAL: quem já era admin (admin_level 'total' ou, antes da
+     migration, sem cargo limitado). Só ele cria admin e mexe em
+     permissão. Admin LIMITADO tem cargo (operador, suporte,
+     financeiro, assistente) e permissão ver/mexer por aba.
+     A trava de verdade é o servidor (migration-usuarios-niveis);
+     aqui o menu some e o acesso direto é barrado na tela. */
+  var ADMIN_AREAS = [
+    ['motoristas', 'Motoristas', 'motoristas.html'],
+    ['entregas', 'Entregas', 'entregas.html'],
+    ['financeiro', 'Financeiro', 'financeiro.html'],
+    ['banners', 'Banners da home', 'banners.html'],
+    ['usuarios', 'Usuários', 'usuarios.html']
+  ];
+  var ADMIN_CARGOS = {
+    operador: { rotulo: 'Operador', descricao: 'Entregas e motoristas: aprova cadastro e fala com motorista. Sem financeiro nem usuários.',
+      permissoes: { motoristas: 'mexer', entregas: 'mexer', financeiro: 'nenhum', banners: 'nenhum', usuarios: 'nenhum' } },
+    suporte: { rotulo: 'Suporte', descricao: 'Pedidos e contato para atender. Não aprova, não bloqueia, não vê dinheiro.',
+      permissoes: { motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'nenhum', usuarios: 'nenhum' } },
+    financeiro: { rotulo: 'Financeiro', descricao: 'Repasses e extrato. Não mexe em cadastro nem usuário.',
+      permissoes: { motoristas: 'nenhum', entregas: 'ver', financeiro: 'mexer', banners: 'nenhum', usuarios: 'nenhum' } },
+    assistente: { rotulo: 'Assistente', descricao: 'Permissão montada pelo admin total, aba por aba: ver ou mexer.',
+      permissoes: { motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'ver', usuarios: 'nenhum' } }
+  };
+  function adminTotal(profile) {
+    if (!profile || profile.role !== 'admin') return false;
+    if (profile.admin_level === 'limitado') return false;
+    if (profile.admin_level === 'total') return true;
+    return !profile.admin_role; /* antes da migration: admin atual é total */
+  }
+  function adminPermissions(profile) {
+    var out = {};
+    ADMIN_AREAS.forEach(function (a) { out[a[0]] = 'nenhum'; });
+    if (!profile || profile.role !== 'admin' || profile.is_active === false) return out;
+    if (adminTotal(profile)) {
+      ADMIN_AREAS.forEach(function (a) { out[a[0]] = 'mexer'; });
+      return out;
+    }
+    var base = (ADMIN_CARGOS[profile.admin_role] || ADMIN_CARGOS.assistente).permissoes;
+    var custom = profile.admin_permissions || {};
+    ADMIN_AREAS.forEach(function (a) {
+      var v = custom[a[0]] || base[a[0]] || 'nenhum';
+      out[a[0]] = ['ver', 'mexer'].indexOf(v) !== -1 ? v : 'nenhum';
+    });
+    /* Admin limitado nunca gerencia usuários/permissões, nem se o
+       JSON customizado disser o contrário. */
+    out.usuarios = 'nenhum';
+    return out;
+  }
+  function canAdmin(s, area, acao) {
+    if (!s || !s.profile) return false;
+    var nivel = adminPermissions(s.profile)[area] || 'nenhum';
+    return acao === 'mexer' ? nivel === 'mexer' : nivel !== 'nenhum';
+  }
+  function adminCargoRotulo(profile) {
+    if (!profile || profile.role !== 'admin') return '';
+    if (adminTotal(profile)) return 'Admin total';
+    var c = ADMIN_CARGOS[profile.admin_role];
+    return 'Admin · ' + (c ? c.rotulo : 'Assistente');
+  }
+  /* Esconde do menu as abas sem permissão e barra acesso direto. */
+  function guardAdmin(area) {
+    return guard('admin').then(function (s) {
+      if (!s) return null;
+      s.permissoes = adminPermissions(s.profile);
+      s.adminTotal = adminTotal(s.profile);
+      ADMIN_AREAS.forEach(function (a) {
+        if (s.permissoes[a[0]] !== 'nenhum') return;
+        $$('.side nav a').forEach(function (link) {
+          if ((link.getAttribute('href') || '').split('/').pop() === a[2]) link.remove();
+        });
+      });
+      var who = document.getElementById('who');
+      if (who) who.textContent = s.nome + ' · ' + s.email + ' (' + adminCargoRotulo(s.profile) + ')';
+      if (area && !canAdmin(s, area, 'ver')) {
+        toast('Seu cargo não tem acesso a esta área do painel.');
+        var primeira = ADMIN_AREAS.filter(function (a) {
+          return s.permissoes[a[0]] !== 'nenhum';
+        })[0];
+        location.href = primeira ? primeira[2] : PUBLIC_ORIGIN + '/';
+        return null;
+      }
+      return s;
+    });
+  }
+
   function logout() {
     profileCache = null;
     var c = sb();
@@ -415,6 +507,32 @@
         return r;
       });
   }
+
+  /* ---------- Gestão de usuários (RPCs; migration-usuarios-niveis) ---------- */
+  function adminSetUserAccess(id, role, level, cargo, permissions) {
+    return sb().rpc('admin_set_user_access', {
+      p_user_id: id, p_role: role, p_admin_level: level || null,
+      p_admin_role: cargo || null, p_permissions: permissions || null
+    });
+  }
+  function adminSetUserBlocked(id, blocked, reason) {
+    return sb().rpc('admin_set_user_blocked', {
+      p_user_id: id, p_blocked: !!blocked, p_reason: reason || null
+    }).then(function (r) {
+      if (!r.error) return r;
+      /* Migration ainda não rodada: bloquear/desbloquear cai no
+         is_active direto (motivo não grava). */
+      return sb().from('profiles').update({ is_active: !blocked }).eq('id', id)
+        .then(function (r2) { r2._semMotivo = !r2.error; return r2; });
+    });
+  }
+  function adminForceLogout(id) {
+    return sb().rpc('admin_force_logout', { p_user_id: id });
+  }
+  function adminAddUserNote(id, note) {
+    return sb().rpc('admin_add_user_note', { p_user_id: id, p_note: note });
+  }
+
   function adminReleaseCounterOffer(kind, id) {
     return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
@@ -463,7 +581,11 @@
 
   window.MJ = { $, $$, esc, brl, num, toast, errMsg, priceFor, statusBadge, payBadge, when, shortId,
     CFG: CFG, sb: sb, supabaseReady: supabaseReady, currentUser: currentUser,
-    currentProfile: currentProfile, guard: guard, logout: logout, afterLoginUrl: afterLoginUrl,
+    currentProfile: currentProfile, guard: guard, guardAdmin: guardAdmin, logout: logout,
+    ADMIN_AREAS: ADMIN_AREAS, ADMIN_CARGOS: ADMIN_CARGOS, adminTotal: adminTotal,
+    adminPermissions: adminPermissions, canAdmin: canAdmin, adminCargoRotulo: adminCargoRotulo,
+    adminSetUserAccess: adminSetUserAccess, adminSetUserBlocked: adminSetUserBlocked,
+    adminForceLogout: adminForceLogout, adminAddUserNote: adminAddUserNote, afterLoginUrl: afterLoginUrl,
     signInWithOAuth: signInWithOAuth, signInWithOtp: signInWithOtp, verifyOtp: verifyOtp,
     signInPassword: signInPassword, signUp: signUp,
     waLink: waLink, waMototaxi: waMototaxi, waEntrega: waEntrega,

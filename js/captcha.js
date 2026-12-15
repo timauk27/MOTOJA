@@ -102,7 +102,16 @@
     });
   }
 
-  window.MJCaptcha = { token: token, require: require, reset: reset };
+  /* Monta widget em elemento criado depois (ex.: ficha do admin). */
+  function mount(el) {
+    if (!el) return;
+    var wrap = el.parentElement;
+    widgets.push({ el: el,
+      statusEl: wrap ? wrap.querySelector('.mj-turnstile-status') : null,
+      widgetId: null, token: null });
+    carregar(false); renderizar();
+  }
+  window.MJCaptcha = { token: token, require: require, reset: reset, mount: mount };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', iniciar);
   } else {

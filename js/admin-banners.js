@@ -1,15 +1,28 @@
 (async function () {
   'use strict';
-  var s = await MJ.guard('admin');
+  var s = await MJ.guardAdmin('banners');
   if (!s) return;
-  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+    document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
 
   var AUDIENCE = { empresa: 'Empresa / lojista', motorista: 'Motorista', cliente: 'Cliente (aviso)', 'cliente como funciona 1/3': 'Cliente como funciona 1/3', 'cliente como funciona 2/3': 'Cliente como funciona 2/3', 'cliente como funciona 3/3': 'Cliente como funciona 3/3' };
   var fieldsBox = document.getElementById('bannerFields');
   var previewBox = document.getElementById('bannerPreview');
   var note = document.getElementById('saveNote');
   var banners = MJBanners.DEFAULTS;
+  var podeMexer = MJ.canAdmin(s, 'banners', 'mexer');
+  if (!podeMexer) {
+    /* Cargo só de ver: campos travados, sem salvar/restaurar. */
+    var travar = function () {
+      document.querySelectorAll('#bannerFields input, #bannerFields textarea, #bannerFields select')
+        .forEach(function (el) { el.disabled = true; });
+      ['saveBtn', 'restoreBtn'].forEach(function (id) {
+        var b = document.getElementById(id); if (b) b.remove();
+      });
+      if (note) note.textContent = 'Seu cargo só vê os banners: editar fica com quem tem permissão de mexer.';
+    };
+    travar();
+    new MutationObserver(travar).observe(fieldsBox, { childList: true });
+  }
 
   function imgSrc(src) {
     if (!src) return '';

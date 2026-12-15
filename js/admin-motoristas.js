@@ -6,14 +6,14 @@
    expiram), aprovados/bloqueados/recusados. A régua de completo é
    MJ.driverMissing/driverQueue (app.js), repetida no servidor. */
 (async function () {
-  var s = await MJ.guard('admin');
+  var s = await MJ.guardAdmin('motoristas');
   if (!s) return;
-  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+    document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
 
   var drivers = [], docsByDriver = {};
   var filtro = { q: '', status: 'todos', modo: 'todos' };
   var fichaAbertaId = null;
+  var podeMexer = MJ.canAdmin(s, 'motoristas', 'mexer');
 
   var DOC_LABEL = { photo: 'Foto', cnh: 'CNH', cpf: 'CPF', plate: 'Placa', course_certificate: 'Certificado do curso', vehicle_document: 'Documento da moto (CRLV)', inspection: 'Inspeção/Detran' };
   var MODO_LABEL = { entregador: 'Entregador', mototaxi: 'Mototaxista', ambos: 'Entregador e mototaxista' };
@@ -151,8 +151,8 @@
         + '<span class="gm-doc-status gm-doc-' + st[1] + '">' + st[0] + '</span></div>'
         + '<div class="gm-doc-acoes">'
         + '<button class="btn btn-line btn-sm" data-doc-ver="' + MJ.esc(x.id) + '" data-path="' + MJ.esc(x.file_path) + '">Ver arquivo</button>'
-        + (x.status !== 'approved' ? '<button class="btn btn-sm" data-doc-ok="' + MJ.esc(x.id) + '">Aprovar</button>' : '')
-        + (x.status !== 'rejected' ? '<button class="btn btn-line btn-sm" data-doc-no="' + MJ.esc(x.id) + '">Rejeitar</button>' : '')
+        + (podeMexer && x.status !== 'approved' ? '<button class="btn btn-sm" data-doc-ok="' + MJ.esc(x.id) + '">Aprovar</button>' : '')
+        + (podeMexer && x.status !== 'rejected' ? '<button class="btn btn-line btn-sm" data-doc-no="' + MJ.esc(x.id) + '">Rejeitar</button>' : '')
         + '</div></div>';
     }).join('');
   }
@@ -186,6 +186,8 @@
         + '?text=' + encodeURIComponent('Olá, ' + d._nome + '! Aqui é do MotoJá.') + '">Mandar mensagem no Zap</a></div>';
     }
     var acoes = '';
+    if (!podeMexer) acoes = '<p class="small mute">Seu cargo só vê esta área: aprovar, recusar e bloquear ficam com quem tem permissão de mexer.</p>';
+    else {
     if (d._fila === 'pronto') acoes += '<button class="btn" data-act="aprovar" data-id="' + MJ.esc(d.id) + '">Aprovar motorista</button>';
     if (['pronto', 'incompleto', 'expirado'].indexOf(d._fila) !== -1) {
       acoes += '<button class="btn btn-line" data-act="correcao" data-id="' + MJ.esc(d.id) + '">Pedir correção</button>'
@@ -194,6 +196,7 @@
     if (d.status === 'approved') acoes += '<button class="btn btn-line" data-act="bloquear" data-id="' + MJ.esc(d.id) + '">Bloquear</button>';
     if (d.status === 'suspended') acoes += '<button class="btn" data-act="ativar" data-id="' + MJ.esc(d.id) + '">Desbloquear</button>';
     if (d.status === 'rejected') acoes += '<button class="btn" data-act="ativar" data-id="' + MJ.esc(d.id) + '">Reativar para conferência</button>';
+    }
 
     var overlay = document.createElement('div');
     overlay.id = 'fichaMotorista';

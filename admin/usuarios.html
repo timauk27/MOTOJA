@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Admin — Usuários — MotoJá</title>
-<meta name="description" content="Cadastro de usuários e níveis de acesso do MotoJá.">
+<meta name="description" content="Usuários, níveis e cargos do painel MotoJá.">
 <link rel="icon" href="../assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=23">
+<link rel="stylesheet" href="../styles.css?v=26">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -41,20 +41,26 @@
     <div class="who" id="who"></div>
   </aside>
   <main class="main">
-    <h1>Usuários e níveis</h1>
-    <p class="mute">Quem tem conta no MotoJá e qual é o nível de cada um: cliente, motorista, loja/empresa ou admin. Trocar o nível aqui muda a permissão no banco — a trava de verdade é o RLS e o guard de perfil no servidor, esta tela só pede. Atenção: mudar o nível <strong>não</strong> cria cadastro de motorista nem de loja; motorista continua precisando do cadastro com documentos e aprovação na tela de Motoristas.</p>
-    <div class="stat-grid">
+    <div class="gm-head">
+      <div>
+        <h1>Usuários e níveis</h1>
+        <p class="mute">Clique numa pessoa para abrir a ficha: contato, vínculo, nível, cargo e ferramentas de gestão. A lista mostra só nome, nível/cargo e status — e-mail e telefone só dentro da ficha. Admin total cria admin limitado por cargo: operador, suporte, financeiro ou assistente com permissão aba por aba.</p>
+      </div>
+    </div>
+    <div id="avisoMigration" class="alert-card" hidden></div>
+    <div class="stat-grid gm-stats">
       <div class="stat"><b id="nTotal">—</b><span>Usuários</span></div>
       <div class="stat"><b id="nClientes">—</b><span>Clientes</span></div>
       <div class="stat"><b id="nMotoristas">—</b><span>Motoristas</span></div>
+      <div class="stat"><b id="nLojas">—</b><span>Lojas</span></div>
       <div class="stat"><b id="nAdmins">—</b><span>Admins</span></div>
     </div>
-    <div class="filters">
-      <label>Buscar por nome ou e-mail
-        <input id="busca" type="search" maxlength="80" placeholder="Ex.: Maria ou maria@email.com" autocomplete="off">
+    <div class="gm-toolbar" role="search">
+      <label class="gm-busca">Buscar por nome
+        <input id="unBusca" type="search" maxlength="80" placeholder="Ex.: Maria" autocomplete="off">
       </label>
       <label>Nível
-        <select id="filtroNivel">
+        <select id="unFiltroNivel">
           <option value="">Todos os níveis</option>
           <option value="customer">Cliente</option>
           <option value="driver">Motorista</option>
@@ -62,14 +68,24 @@
           <option value="admin">Admin</option>
         </select>
       </label>
+      <label>Status
+        <select id="unFiltroStatus">
+          <option value="">Todos</option>
+          <option value="ativo">Ativos</option>
+          <option value="bloqueado">Bloqueados</option>
+        </select>
+      </label>
     </div>
+    <p class="small mute" id="unContagem" aria-live="polite"></p>
     <div id="list"></div>
+    <p class="small mute gm-rodape">Regra do poder: só admin total cria admin, muda cargo/permissão e bloqueia. Admin limitado nunca gerencia usuários. Promover a admin total pede confirmação digitada. Toda ação de gestão fica registrada no histórico da ficha. Mudar nível não cria cadastro de motorista nem de loja.</p>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=27"></script>
+<script src="../app.js?v=29"></script>
+<script src="../js/captcha.js?v=1"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-usuarios.js?v=23"></script>
+<script src="../js/admin-usuarios.js?v=26"></script>
 </body>
 </html>

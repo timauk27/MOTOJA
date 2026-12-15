@@ -1,8 +1,7 @@
 (async function () {
-  var s = await MJ.guard('admin');
+  var s = await MJ.guardAdmin('financeiro');
   if (!s) return;
-  document.getElementById('who').textContent = s.nome + ' · ' + s.email + ' (admin)';
-  document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
+    document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
   var r=await MJ.sb().from('payments')
     .select('id,order_id,ride_id,driver_id,amount,driver_amount,company_amount,method,status,created_at')
     .eq('status','paid').order('created_at',{ascending:false}).limit(500);
