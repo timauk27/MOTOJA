@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmar corrida — MotoJá</title>
+<meta name="description" content="Confirme onde você está pelo GPS e chame seu mototáxi do MotoJá em Entre Rios de Minas.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/icons/icon-192.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=27">
+<meta name="theme-color" content="#0B2A4A">
+<style>
+body{background:linear-gradient(180deg,#0B2A4A 0,#0B2A4A 240px,#F7F8FA 240px)}
+.cc-wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+.cc-brand{display:flex;align-items:center;gap:10px;color:#fff;padding:6px 2px 18px}
+.cc-brand svg{width:38px;height:38px}
+.cc-brand .nome{font:800 24px Sora,sans-serif}
+.cc-brand .nome b{color:#FFC400}
+.cc-brand .cidade{display:block;font:600 12px Inter,sans-serif;color:#C7D6E8;letter-spacing:.04em}
+.cc-card{background:#fff;border-radius:22px;box-shadow:0 18px 40px rgba(11,42,74,.22);padding:24px 20px}
+.cc-card h1{font:800 26px/1.2 Sora,sans-serif;color:#0B2A4A;margin:0 0 8px}
+.cc-card h1 .hl{color:#B8860B}
+.cc-sub{color:#5B6470;margin:0 0 18px}
+.cc-passos{display:flex;gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.cc-passos li{flex:1;text-align:center;font:600 11px Inter,sans-serif;color:#8A94A3}
+.cc-passos .bolha{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:0 auto 5px;border-radius:50%;background:#EAF0F7;color:#0B2A4A;font:800 14px Sora,sans-serif}
+.cc-passos li.ativo{color:#0B2A4A}
+.cc-passos li.ativo .bolha{background:#FFC400}
+.cc-passos li.feito .bolha{background:#0B2A4A;color:#FFC400}
+.cc-rota{background:#F7F8FA;border:1.5px solid #E3E7EC;border-radius:16px;padding:14px 16px;margin-bottom:16px}
+.cc-rota .linha{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.cc-rota .ponto{flex:0 0 auto;width:14px;height:14px;border-radius:50%;margin-top:4px}
+.cc-rota .ponto.saida{background:#FFC400;box-shadow:0 0 0 3px #FFF3C4}
+.cc-rota .ponto.destino{background:#0B2A4A;box-shadow:0 0 0 3px #DCE7F3}
+.cc-rota small{display:block;font:700 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8A94A3}
+.cc-rota strong{color:#1A1D21}
+.cc-preco{display:flex;align-items:center;justify-content:space-between;background:#0B2A4A;color:#fff;border-radius:16px;padding:16px;margin-bottom:16px}
+.cc-preco small{display:block;color:#C7D6E8;font-size:12px}
+.cc-preco .valor{font:800 32px Sora,sans-serif;color:#FFC400;white-space:nowrap}
+.cc-btn{width:100%;min-height:58px;font-size:18px;border-radius:16px}
+.cc-btn + .cc-btn{margin-top:10px}
+.cc-manual{margin-top:16px}
+.cc-manual label{font-weight:600;color:#0B2A4A;display:block;margin-bottom:6px}
+.cc-link{background:none;border:0;color:#1B4F9C;font:600 15px Inter,sans-serif;cursor:pointer;padding:10px 0;text-decoration:underline}
+.cc-status{border-radius:14px;padding:13px 15px;margin-bottom:14px;font-weight:600}
+.cc-status.erro{background:#FDECEC;color:#8C1D18}
+.cc-status.info{background:#FFF6D6;color:#6B5300}
+.cc-ok{text-align:center;padding:12px 4px}
+.cc-ok .selo{display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0 auto 16px;border-radius:50%;background:#FFC400;color:#0B2A4A;font-size:38px;font-weight:800}
+.cc-ok h2{font:800 24px Sora,sans-serif;color:#0B2A4A;margin:0 0 8px}
+.cc-priv{font-size:13px;color:#5B6470;margin-top:16px;text-align:center}
+[hidden]{display:none !important}
+</style>
+</head><body>
+<main class="cc-wrap">
+  <div class="cc-brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+    <span><span class="nome">Moto<b>Já</b></span><span class="cidade">ENTRE RIOS DE MINAS · MOTOTÁXI</span></span>
+  </div>
+
+  <section class="cc-card" aria-labelledby="ccTitulo">
+    <ol class="cc-passos" id="ccPassos">
+      <li class="ativo" data-passo="1"><span class="bolha">1</span>Onde você está</li>
+      <li data-passo="2"><span class="bolha">2</span>Confira o valor</li>
+      <li data-passo="3"><span class="bolha">3</span>Motorista a caminho</li>
+    </ol>
+
+    <div id="ccErro" class="cc-status erro" role="alert" hidden></div>
+    <div id="ccInfo" class="cc-status info" role="status" aria-live="polite" hidden></div>
+
+    <div id="ccEtapaGps">
+      <h1 id="ccTitulo">Onde você <span class="hl">está?</span></h1>
+      <p class="cc-sub" id="ccSaudacao">Um toque e a gente confirma seu ponto de saída pelo GPS — sem digitar endereço.</p>
+      <div class="cc-rota">
+        <div class="linha"><span class="ponto destino" aria-hidden="true"></span>
+          <span><small>Destino</small><strong id="ccDestino">Carregando…</strong></span></div>
+      </div>
+      <button class="btn cc-btn" type="button" id="ccUsarGps">📍 Usar minha localização</button>
+      <p class="cc-priv">Sua localização é usada só pra esta corrida, pra o motorista te encontrar. Não rastreamos você depois.</p>
+      <div class="cc-manual">
+        <button class="cc-link" type="button" id="ccMostrarManual">Prefiro digitar o endereço de saída</button>
+        <div id="ccManual" hidden>
+          <label for="ccEndereco">Endereço de saída (rua, número, bairro)</label>
+          <input id="ccEndereco" type="text" autocomplete="street-address" maxlength="200" placeholder="Ex.: Rua Padre Vitor, 120, Centro">
+          <p style="margin-top:10px"><button class="btn btn-dark cc-btn" type="button" id="ccCotarManual">Ver valor aproximado</button></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="ccEtapaConfirma" hidden>
+      <h1>Confere <span class="hl">pra mim?</span></h1>
+      <p class="cc-sub">Se estiver tudo certo, confirma que eu já chamo seu motorista.</p>
+      <div class="cc-rota">
+        <div class="linha"><span class="ponto saida" aria-hidden="true"></span>
+          <span><small>Saída</small><strong id="ccOrigem"></strong>
+          <span id="ccReferencia" class="small mute"></span></span></div>
+        <div class="linha"><span class="ponto destino" aria-hidden="true"></span>
+          <span><small>Destino</small><strong id="ccDestino2"></strong></span></div>
+      </div>
+      <div class="cc-preco">
+        <span>Valor aproximado<small id="ccDistancia"></small><small>Pagamento combinado na confirmação, por Pix ou cartão.</small></span>
+        <span class="valor" id="ccValor">—</span>
+      </div>
+      <button class="btn cc-btn" type="button" id="ccConfirmar">Confirmar e chamar motorista</button>
+      <button class="btn btn-line cc-btn" type="button" id="ccCorrigir">Corrigir o ponto de saída</button>
+    </div>
+
+    <div id="ccEtapaFim" class="cc-ok" hidden>
+      <div class="selo" aria-hidden="true">✓</div>
+      <h2 id="ccFimTitulo">Pronto!</h2>
+      <p class="cc-sub" id="ccFimTexto"></p>
+      <p class="cc-priv">Pode fechar esta janela e voltar pro Instagram. 💛</p>
+    </div>
+  </section>
+</main>
+<script src="js/confirmar-corrida.js?v=1" defer></script>
+</body></html>

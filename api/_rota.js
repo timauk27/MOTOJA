@@ -182,6 +182,23 @@ async function calcularRota(origemEndereco, destinoEndereco, destinoPonto) {
   return { origem: origem, destino: destino, distance_km: rota.km, fonte: rota.fonte };
 }
 
+/* Origem já é coordenada (GPS do aparelho, conferida no raio da
+   cidade): só o destino é geocodificado. Usado pelo link de
+   localização do Instagram. */
+async function calcularRotaDoPonto(origemPonto, destinoEndereco) {
+  var origem = pontoValido(origemPonto);
+  if (!origem) {
+    throw erroUsuario('Sua localização ficou fora da região de Entre Rios de Minas. Confira onde você está ou digite o endereço de saída.');
+  }
+  var destino = await geocodificar(destinoEndereco);
+  var rota = await distanciaRota(origem, destino);
+  if (rota.km > 50) {
+    throw erroUsuario('Distância de ' + rota.km.toFixed(1).replace('.', ',') +
+      ' km: fora da área de atendimento do piloto (até 50 km).');
+  }
+  return { origem: origem, destino: destino, distance_km: rota.km, fonte: rota.fonte };
+}
+
 function erroUsuario(msg) { var e = new Error(msg); e.status = 400; e.publica = true; return e; }
 function erroServidor(msg) { var e = new Error(msg); e.status = 502; e.publica = true; return e; }
 
@@ -214,6 +231,10 @@ function ipDoPedido(req) {
 
 module.exports = {
   calcularRota: calcularRota,
+  calcularRotaDoPonto: calcularRotaDoPonto,
+  pontoValido: pontoValido,
+  haversineKm: haversineKm,
+  CENTRO: CENTRO,
   buscarEnderecos: buscarEnderecos,
   enderecoDoPonto: enderecoDoPonto,
   estimativaPreco: estimativaPreco,

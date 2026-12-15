@@ -70,7 +70,7 @@ async function processar(cliente, msg) {
     humano: !!row.humano, ride_id: row.ride_id
   };
   var resultado = await ig.processarMensagem(
-    conv, msg.texto, srv.depsReais(cliente));
+    conv, msg.texto, srv.depsReais(cliente, { conversaId: row.id }));
   conv = resultado.conv;
 
   await cliente.query(

@@ -15,6 +15,7 @@
     destino: ['Pedindo destino', 'pending'],
     referencia: ['Pedindo referência', 'pending'],
     nome: ['Pedindo nome', 'pending'], telefone: ['Pedindo telefone', 'pending'],
+    aguardando_gps: ['Aguardando GPS no link', 'transit'],
     confirmacao: ['Confirmando preço', 'transit'],
     buscando: ['Procurando motorista', 'transit'],
     humano: ['Esperando humano', 'blocked'],

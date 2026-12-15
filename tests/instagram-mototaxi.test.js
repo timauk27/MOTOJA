@@ -15,6 +15,10 @@ const webhook = require('../api/instagram-webhook');
 function deps(autorizado, registro) {
   return {
     cotar: async () => ({ price_total: 10, distance_km: 2.1 }),
+    gerarLinkLocalizacao: async () => {
+      registro.links = (registro.links || 0) + 1;
+      return 'https://motoja.eaclique.com.br/confirmar-corrida.html?t=TOKEN_TESTE';
+    },
     autorizado: async () => autorizado,
     criarCorrida: async (dados) => {
       registro.criadas.push(dados);
@@ -25,18 +29,16 @@ function deps(autorizado, registro) {
 }
 
 async function conversa(autorizado) {
-  const registro = { criadas: [], canceladas: [] };
+  const registro = { criadas: [], canceladas: [], links: 0 };
   const d = deps(autorizado, registro);
   let conv = ig.novaConversa();
   const falas = [];
   for (const texto of [
     'oi, quero um mototáxi',
-    'Rua Padre Vitor, 120, Centro',
     'Avenida Tiradentes, 500, Centro',
     'casa amarela do lado da padaria',
     'Zé Cliente',
-    '31 99999-8888',
-    'sim'
+    '31 99999-8888'
   ]) {
     const r = await ig.processarMensagem(conv, texto, d);
     conv = r.conv;
@@ -45,23 +47,70 @@ async function conversa(autorizado) {
   return { conv, falas, registro };
 }
 
-test('conversa completa sem autorização: registra interesse, NÃO cria corrida', async () => {
+test('direct coleta destino/referência/telefone e manda link GPS', async () => {
   const { conv, falas, registro } = await conversa(false);
+  assert.equal(conv.estado, 'aguardando_gps');
+  assert.equal(conv.dados.destino, 'Avenida Tiradentes, 500, Centro');
+  assert.equal(conv.dados.referencia, 'casa amarela do lado da padaria');
+  assert.equal(conv.dados.nome, 'Zé Cliente');
+  assert.equal(conv.dados.telefone, '31999998888');
+  assert.equal(registro.links, 1);
   assert.equal(registro.criadas.length, 0);
-  assert.equal(conv.estado, 'aguardando_autorizacao');
-  assert.equal(conv.ride_id, null);
-  assert.match(falas[0], /sem cadastro/);
-  assert.match(falas.join('\n'), /R\$ 10,00/);
-  assert.match(falas[falas.length - 1], /autorização da Prefeitura/);
-  assert.match(falas[falas.length - 1], /atendente/);
+  assert.match(falas[0], /Pra onde você vai/);
+  assert.match(falas[0], /GPS/);
+  const ultima = falas[falas.length - 1];
+  assert.match(ultima, /confirmar-corrida\.html\?t=TOKEN_TESTE/);
+  assert.match(ultima, /pode fechar a janela/);
+  assert.match(ultima, /nome e placa/);
 });
 
-test('conversa completa autorizada: cria corrida guest e procura motorista', async () => {
-  const { conv, falas, registro } = await conversa(true);
+test('aguardando GPS: orienta, regenera link, humano e cancelar valem', async () => {
+  const registro = { criadas: [], canceladas: [], links: 0 };
+  const d = deps(true, registro);
+  let conv = { estado: 'aguardando_gps', humano: false, ride_id: null,
+    dados: { destino: 'Av. Tiradentes, 500', nome: 'Zé' } };
+  let r = await ig.processarMensagem(conv, 'e aí?', d);
+  assert.equal(r.conv.estado, 'aguardando_gps');
+  assert.match(r.respostas[0], /tocar no link/);
+  r = await ig.processarMensagem(r.conv, 'link', d);
+  assert.equal(registro.links, 1);
+  assert.match(r.respostas[0], /confirmar-corrida/);
+  r = await ig.processarMensagem(r.conv, 'atendente', d);
+  assert.equal(r.conv.estado, 'humano');
+});
+
+test('sem gerador de link, fallback digita origem e confirma no direct', async () => {
+  const registro = { criadas: [], canceladas: [] };
+  const d = deps(false, registro);
+  delete d.gerarLinkLocalizacao;
+  let conv = ig.novaConversa();
+  const falas = [];
+  for (const texto of ['oi', 'Avenida Tiradentes, 500, Centro',
+    'casa amarela', 'Zé Cliente', '31 99999-8888',
+    'Rua Padre Vitor, 120, Centro', 'sim']) {
+    const r = await ig.processarMensagem(conv, texto, d);
+    conv = r.conv; falas.push(...r.respostas);
+  }
+  assert.match(falas.join('\n'), /R\$ 10,00/);
+  assert.equal(conv.estado, 'aguardando_autorizacao');
+  assert.equal(registro.criadas.length, 0);
+  assert.match(falas[falas.length - 1], /autorização da Prefeitura/);
+});
+
+test('fallback autorizado cria corrida guest e procura motorista', async () => {
+  const registro = { criadas: [], canceladas: [] };
+  const d = deps(true, registro);
+  delete d.gerarLinkLocalizacao;
+  let conv = ig.novaConversa();
+  const falas = [];
+  for (const texto of ['oi', 'Avenida Tiradentes, 500, Centro',
+    'casa amarela do lado da padaria', 'Zé Cliente', '31 99999-8888',
+    'Rua Padre Vitor, 120, Centro', 'sim']) {
+    const r = await ig.processarMensagem(conv, texto, d);
+    conv = r.conv; falas.push(...r.respostas);
+  }
   assert.equal(registro.criadas.length, 1);
-  assert.equal(registro.criadas[0].nome, 'Zé Cliente');
-  assert.equal(registro.criadas[0].telefone, '31999998888');
-  assert.equal(registro.criadas[0].referencia, 'casa amarela do lado da padaria');
+  assert.equal(registro.criadas[0].origem, 'Rua Padre Vitor, 120, Centro');
   assert.equal(conv.estado, 'buscando');
   assert.equal(conv.ride_id, 'ride-teste-1');
   assert.match(falas[falas.length - 1], /procurando um motorista/);
@@ -97,19 +146,48 @@ test('cancelar com corrida chama o cancelamento', async () => {
   assert.equal(r.conv.estado, 'encerrada');
 });
 
-test('telefone inválido e endereço não localizado pedem correção', async () => {
-  const registro = { criadas: [], canceladas: [] };
+test('telefone inválido pede correção e não manda link', async () => {
+  const registro = { criadas: [], canceladas: [], links: 0 };
   const d = deps(true, registro);
-  d.cotar = async () => { throw new Error('não localizado'); };
   let conv = ig.novaConversa();
-  for (const t of ['oi', 'Rua A, 1, Centro', 'Rua B, 2, Centro',
+  for (const t of ['oi', 'Avenida Tiradentes, 500, Centro',
                    'não tem', 'Zé', '123']) {
     conv = (await ig.processarMensagem(conv, t, d)).conv;
   }
   assert.equal(conv.estado, 'telefone');
+  assert.equal(registro.links, 0);
   const r = await ig.processarMensagem(conv, '31 99999-8888', d);
-  assert.equal(r.conv.estado, 'origem');
-  assert.match(r.respostas[0], /Não consegui localizar/);
+  assert.equal(r.conv.estado, 'aguardando_gps');
+  assert.equal(registro.links, 1);
+});
+
+test('token do link: formato, hash e página bonitinha existem', () => {
+  const srv = require('../api/_instagram-server');
+  assert.equal(srv.tokenFormatoValido('a'.repeat(43)), true);
+  assert.equal(srv.tokenFormatoValido('curto'), false);
+  assert.equal(srv.tokenFormatoValido('tem espaço aqui tem espaço aqui!!'), false);
+  assert.match(srv.hashToken('abc'), /^[0-9a-f]{64}$/);
+  assert.notEqual(srv.hashToken('abc'), srv.hashToken('abd'));
+  const raiz = path.join(__dirname, '..');
+  const pagina = fs.readFileSync(
+    path.join(raiz, 'confirmar-corrida.html'), 'utf8');
+  assert.match(pagina, /Usar minha localização/);
+  assert.match(pagina, /Valor aproximado/);
+  assert.match(pagina, /#0B2A4A/);
+  assert.match(pagina, /#FFC400/);
+  assert.match(pagina, /noindex/);
+  assert.doesNotMatch(pagina, /<script>(?!\s*<\/script>)/);
+  const js = fs.readFileSync(
+    path.join(raiz, 'js/confirmar-corrida.js'), 'utf8');
+  assert.match(js, /getCurrentPosition/);
+  assert.match(js, /replaceState/);
+  assert.doesNotMatch(js, /localStorage\./);
+  const api = fs.readFileSync(
+    path.join(raiz, 'api/instagram-localizacao.js'), 'utf8');
+  assert.match(api, /loc_token_used_at is null/);
+  assert.match(api, /mototaxi_authorized/);
+  assert.match(api, /aguardando_autorizacao/);
+  assert.match(api, /pontoValido/);
 });
 
 test('webhook: extrai só mensagem de quem chamou, ignora eco', () => {
@@ -144,9 +222,15 @@ test('migration e painel existem, trava da Prefeitura intacta', () => {
   assert.match(mig, /provider_message_id text unique/);
   assert.match(mig, /admin_can\('suporte'/);
   assert.doesNotMatch(mig, /mototaxi_authorized\(\)\s*returns|select true/);
+  assert.match(mig, /loc_token_hash/);
+  assert.match(mig, /aguardando_gps/);
+  const migGps = fs.readFileSync(path.join(raiz,
+    'supabase/migration-instagram-gps-2026-12-15.sql'), 'utf8');
+  assert.match(migGps, /add column if not exists loc_token_hash/);
   assert.ok(fs.existsSync(path.join(raiz, 'admin/instagram.html')));
   assert.ok(fs.existsSync(path.join(raiz, 'js/admin-instagram.js')));
   const vercel = JSON.parse(fs.readFileSync(
     path.join(raiz, 'vercel.json'), 'utf8'));
   assert.ok(vercel.functions['api/instagram-webhook.js']);
+  assert.ok(vercel.functions['api/instagram-localizacao.js']);
 });

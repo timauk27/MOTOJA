@@ -31,6 +31,9 @@
   },
   "api/instagram-status.js": {
    "maxDuration": 30
+  },
+  "api/instagram-localizacao.js": {
+   "maxDuration": 30
   }
  },
  "headers": [
@@ -226,6 +229,23 @@
     {
      "key": "X-Robots-Tag",
      "value": "noindex, nofollow"
+    }
+   ]
+  },
+  {
+   "source": "/confirmar-corrida.html",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-store"
+    },
+    {
+     "key": "X-Robots-Tag",
+     "value": "noindex, nofollow"
+    },
+    {
+     "key": "Referrer-Policy",
+     "value": "no-referrer"
     }
    ]
   }

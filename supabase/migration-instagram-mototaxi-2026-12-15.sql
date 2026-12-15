@@ -18,8 +18,12 @@ create table if not exists public.instagram_conversations (
   username text,
   estado text not null default 'inicio'
     check (estado in ('inicio','origem','destino','referencia','nome',
-                      'telefone','confirmacao','buscando','humano',
-                      'aguardando_autorizacao','encerrada')),
+                      'telefone','aguardando_gps','confirmacao','buscando',
+                      'humano','aguardando_autorizacao','encerrada')),
+  -- Link de localização (GPS) de uso único: só o hash do token.
+  loc_token_hash text,
+  loc_token_expires_at timestamptz,
+  loc_token_used_at timestamptz,
   dados jsonb not null default '{}'::jsonb,
   humano boolean not null default false,
   ride_id uuid references public.rides (id) on delete set null,
@@ -32,6 +36,9 @@ comment on table public.instagram_conversations is
   'Conversas do direct @motojaapp atendidas pelo robô de mototáxi. Cliente sem cadastro, identificado pelo IGSID; dados = trajeto mínimo (origem/destino/referência/nome/telefone). humano=true pausa a automação.';
 create index if not exists idx_ig_conv_updated
   on public.instagram_conversations (updated_at desc);
+create unique index if not exists idx_ig_conv_loc_token
+  on public.instagram_conversations (loc_token_hash)
+  where loc_token_hash is not null;
 create index if not exists idx_ig_conv_ride
   on public.instagram_conversations (ride_id) where ride_id is not null;
 

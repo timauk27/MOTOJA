@@ -72,25 +72,80 @@ function assinaturaValida(corpoCru, cabecalho) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/* Dependências reais da máquina de estados, ligadas no banco. */
-function depsReais(cliente) {
+/* ---- Link de localização (GPS) de uso único ----
+   O token cru só existe na mensagem do direct e na janela que a
+   cliente abre; no banco fica só o hash SHA-256, com validade de
+   30 minutos e marca de uso. Gerar outro link invalida o anterior. */
+var TOKEN_VALIDADE_MIN = 30;
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token || '')).digest('hex');
+}
+function tokenFormatoValido(token) {
+  return /^[A-Za-z0-9_-]{32,64}$/.test(String(token || ''));
+}
+function basePublica() {
+  return (process.env.PUBLIC_BASE_URL ||
+    'https://motoja.eaclique.com.br').replace(/\/$/, '');
+}
+async function gerarLinkLocalizacao(cliente, conversaId) {
+  var token = crypto.randomBytes(32).toString('base64url');
+  await cliente.query(
+    'update public.instagram_conversations' +
+    ' set loc_token_hash = $2,' +
+    "     loc_token_expires_at = now() + ($3 || ' minutes')::interval," +
+    '     loc_token_used_at = null, updated_at = now()' +
+    ' where id = $1',
+    [conversaId, hashToken(token), String(TOKEN_VALIDADE_MIN)]);
+  return basePublica() + '/confirmar-corrida.html?t=' + token;
+}
+
+/* Preço da tabela no banco (calculate_price); estimativa só se a
+   função não responder. O valor que vale é o da criação da corrida. */
+async function precoTabela(cliente, km) {
+  try {
+    var q = await cliente.query(
+      'select price_total, counter_offer_required' +
+      ' from public.calculate_price($1::numeric)',
+      [Math.round(km * 100) / 100]);
+    if (q.rows[0]) return Number(q.rows[0].price_total);
+  } catch (e) { /* estimativa abaixo */ }
+  return rota.estimativaPreco(km).price_total;
+}
+
+/* Cria a corrida guest com origem já em coordenada (GPS ou endereço
+   geocodificado). SÓ chamar com mototaxi_authorized() true: quem
+   chama confere a trava antes. O trigger de dispatch aciona os
+   motoristas cadastrados (mototáxi/ambos). */
+async function criarCorridaComRota(cliente, dados, r, origemLabel) {
+  var obs = 'Pedido pelo Instagram @motojaapp (link de localização).' +
+    (dados.referencia ? ' Referência da saída: ' + dados.referencia : '');
+  var q = await cliente.query(
+    'select * from public.create_guest_ride_internal' +
+    '($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+    [dados.nome, dados.telefone, origemLabel, dados.destino,
+     r.origem.lat, r.origem.lng, r.destino.lat, r.destino.lng,
+     r.distance_km, r.fonte, 'pix', obs, null]);
+  var g = q.rows[0];
+  return { ride_id: g.ride_id, price_total: Number(g.price_total),
+    tracking_token: g.tracking_token };
+}
+
+/* Dependências reais da máquina de estados, ligadas no banco.
+   ctx: {conversaId} pra amarrar o link GPS à conversa. */
+function depsReais(cliente, ctx) {
   return {
     cotar: async function (origem, destino) {
       var r = await rota.calcularRota(origem, destino);
-      var preco = null;
-      try {
-        var q = await cliente.query(
-          'select price_total, counter_offer_required ' +
-          'from public.calculate_price($1::numeric)',
-          [Math.round(r.distance_km * 100) / 100]);
-        preco = q.rows[0];
-      } catch (e) { preco = null; }
-      var est = rota.estimativaPreco(r.distance_km);
       return {
-        price_total: preco ? Number(preco.price_total) : est.price_total,
+        price_total: await precoTabela(cliente, r.distance_km),
         distance_km: r.distance_km,
         origem: r.origem, destino: r.destino, fonte: r.fonte
       };
+    },
+    gerarLinkLocalizacao: async function () {
+      if (!ctx || !ctx.conversaId) throw new Error('sem conversa');
+      return gerarLinkLocalizacao(cliente, ctx.conversaId);
     },
     autorizado: async function () {
       var q = await cliente.query(
@@ -102,17 +157,7 @@ function depsReais(cliente) {
        motoristas cadastrados (modalidade mototáxi/ambos). */
     criarCorrida: async function (dados) {
       var r = await rota.calcularRota(dados.origem, dados.destino);
-      var obs = 'Pedido pelo Instagram @motojaapp.' +
-        (dados.referencia ? ' Referência da saída: ' + dados.referencia : '');
-      var q = await cliente.query(
-        'select * from public.create_guest_ride_internal' +
-        '($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
-        [dados.nome, dados.telefone, dados.origem, dados.destino,
-         r.origem.lat, r.origem.lng, r.destino.lat, r.destino.lng,
-         r.distance_km, r.fonte, 'pix', obs, null]);
-      var g = q.rows[0];
-      return { ride_id: g.ride_id, price_total: Number(g.price_total),
-        tracking_token: g.tracking_token };
+      return criarCorridaComRota(cliente, dados, r, dados.origem);
     },
     cancelarCorrida: async function (rideId) {
       await cliente.query(
@@ -173,6 +218,12 @@ async function sincronizarStatus(cliente) {
 
 module.exports = {
   db: db,
+  hashToken: hashToken,
+  tokenFormatoValido: tokenFormatoValido,
+  gerarLinkLocalizacao: gerarLinkLocalizacao,
+  precoTabela: precoTabela,
+  criarCorridaComRota: criarCorridaComRota,
+  TOKEN_VALIDADE_MIN: TOKEN_VALIDADE_MIN,
   enviarDirect: enviarDirect,
   assinaturaValida: assinaturaValida,
   depsReais: depsReais,

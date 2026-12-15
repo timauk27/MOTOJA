@@ -1,10 +1,18 @@
 # Atendente de mototáxi no Instagram (@motojaapp)
 
-Criado em 2026-12-15. Cliente chama no direct, sem cadastro, identificado
-pelo canal. O robô pergunta origem, destino, referência, nome e telefone,
-mostra o preço da tabela e só então confirma. Resposta sempre pelo mesmo
-direct. "atendente"/"humano" transfere pra pessoa e pausa a automação
-(painel admin → Instagram → Retomar automação).
+Criado em 2026-12-15, refinado no mesmo dia com o desenho do Tiago.
+Cliente chama no direct, sem cadastro, identificado pelo canal. O robô
+pergunta destino, referência, nome e telefone e manda um **link de uso
+único** (30 min, só o hash no banco) pra capturar o GPS dela — mais
+prático que digitar a origem. Na janela do link
+(`confirmar-corrida.html`, azul marinho/amarelo, mobile-first) ela vê o
+endereço de saída detectado, o destino e o **preço aproximado** da
+tabela, confirma e pode fechar a janela: o servidor cria a corrida
+guest, o dispatch aciona o motorista e o status (procurando, aceitou
+com nome/placa) volta pelo direct. Sem GPS, a página aceita digitar o
+endereço de saída. Escrever "link" no direct gera outro link (invalida
+o anterior). "atendente"/"humano" transfere pra pessoa e pausa a
+automação (painel admin → Instagram → Retomar automação).
 
 ## Trava legal (não remover)
 
@@ -25,6 +33,17 @@ nome/placa, a caminho, concluída, cancelada) volta pelo direct via
 - `api/instagram-webhook.js` — webhook da Meta (verificação + HMAC +
   idempotência pelo `mid`).
 - `api/instagram-status.js` — cron de status (CRON_SECRET).
+- `api/instagram-localizacao.js` — API da janela do link: valida token
+  (hash, expiração, uso único atômico), coordenadas no raio da cidade,
+  cotação com preço do servidor e confirmação que cria a corrida só
+  com a trava liberada.
+- `confirmar-corrida.html` + `js/confirmar-corrida.js` — página bonita
+  de captura de GPS (consentimento, fallback digitado, tela "pode
+  fechar"). Token sai da barra de endereço e nunca é guardado no
+  aparelho.
+- `supabase/migration-instagram-gps-2026-12-15.sql` — colunas do token
+  + estado `aguardando_gps` (idempotente; a migration principal já
+  inclui). **Precisa rodar no SQL Editor junto da principal.**
 - `supabase/migration-instagram-mototaxi-2026-12-15.sql` — tabelas
   `instagram_conversations`/`instagram_messages` com RLS
   `admin_can('suporte')`. **Precisa rodar no SQL Editor.**
@@ -32,7 +51,7 @@ nome/placa, a caminho, concluída, cancelada) volta pelo direct via
 
 ## Ativação (pendências, nesta ordem)
 
-1. Rodar a migration no Supabase.
+1. Rodar as migrations no Supabase (principal + GPS, nesta ordem).
 2. Recuperar o acesso ao @motojaapp (senha ainda não funcionava em
    2026-12-14) e ligar a conta ao app Meta `2229540071323502`
    (Instagram Messaging). A conta precisa ser profissional e estar ligada
