@@ -226,10 +226,12 @@
   }
 
   /* ---------- Escalabilidade de poder no admin (2026-12-14) ----------
-     Admin TOTAL: quem já era admin (admin_level 'total' ou, antes da
-     migration, sem cargo limitado). Só ele cria admin e mexe em
-     permissão. Admin LIMITADO tem cargo (operador, suporte,
-     financeiro, assistente) e permissão ver/mexer por aba.
+     Admin TOTAL: só quem tem admin_level 'total' explícito no banco.
+     Padrão seguro: admin_level vazio/null/desconhecido (inclusive
+     antes da migration, quando a coluna nem existe) é LIMITADO,
+     nunca total. Só o total cria admin e mexe em permissão. Admin
+     LIMITADO tem cargo (operador, suporte, financeiro, assistente;
+     sem cargo cai em assistente) e permissão ver/mexer por aba.
      A trava de verdade é o servidor (migration-usuarios-niveis);
      aqui o menu some e o acesso direto é barrado na tela. */
   var ADMIN_AREAS = [
@@ -250,10 +252,10 @@
       permissoes: { motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'ver', usuarios: 'nenhum' } }
   };
   function adminTotal(profile) {
-    if (!profile || profile.role !== 'admin') return false;
-    if (profile.admin_level === 'limitado') return false;
-    if (profile.admin_level === 'total') return true;
-    return !profile.admin_role; /* antes da migration: admin atual é total */
+    /* Padrão seguro: só 'total' explícito é total. Qualquer outro
+       valor (vazio, null, 'limitado', desconhecido) é limitado. */
+    return !!(profile && profile.role === 'admin' &&
+      profile.admin_level === 'total');
   }
   function adminPermissions(profile) {
     var out = {};
@@ -291,6 +293,24 @@
       if (!s) return null;
       s.permissoes = adminPermissions(s.profile);
       s.adminTotal = adminTotal(s.profile);
+      /* Segurança / MFA é da própria conta: todo admin vê no menu,
+         total ou limitado, fora das áreas por cargo. Injetado aqui
+         para valer em todas as telas do painel sem duplicar o link
+         no HTML de cada uma (na tela de MFA ele já vem no HTML). */
+      var nav = document.querySelector('.side nav');
+      if (nav && !nav.querySelector('a[href="mfa.html"]')) {
+        var mfaLink = document.createElement('a');
+        mfaLink.href = 'mfa.html';
+        mfaLink.textContent = 'Segurança / MFA';
+        if (/\/mfa\.html$/.test(location.pathname)) mfaLink.className = 'on';
+        var usuariosLink = nav.querySelector('a[href="usuarios.html"]');
+        var sairLink = document.getElementById('logoutLink');
+        if (usuariosLink && usuariosLink.nextSibling) {
+          nav.insertBefore(mfaLink, usuariosLink.nextSibling);
+        } else {
+          nav.insertBefore(mfaLink, sairLink || null);
+        }
+      }
       ADMIN_AREAS.forEach(function (a) {
         if (s.permissoes[a[0]] !== 'nenhum') return;
         $$('.side nav a').forEach(function (link) {

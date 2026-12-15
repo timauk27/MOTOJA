@@ -45,7 +45,7 @@
     else usuarios = r.data || [];
     var aviso = document.getElementById('avisoMigration');
     aviso.hidden = migrationOk;
-    if (!migrationOk) aviso.textContent = '⚠ Cargos limitados, nota interna, histórico e forçar logout dependem da migration de usuários no painel do Supabase. Até rodar, admin continua sendo só total e bloquear grava sem o motivo.';
+    if (!migrationOk) aviso.textContent = '⚠ Cargos limitados, nota interna, histórico e forçar logout dependem da migration de usuários no painel do Supabase. Até rodar, pelo padrão seguro todo admin sem admin_level total explícito entra como limitado no painel (sem Usuários nem Financeiro) e bloquear grava sem o motivo.';
     render();
     if (reabrirId) {
       var u = usuarios.filter(function (x) { return x.id === reabrirId; })[0];
