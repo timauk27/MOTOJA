@@ -639,6 +639,62 @@
     });
   }
 
+  /* ---------- Poderes manuais: pedido manual (Pacote 2, 2026-12-15) ----------
+     RPCs da migration-poderes-pedido-manual-2026-12-15.sql, todas com
+     admin_can('entregas','mexer') + motivo obrigatório no servidor.
+     Sem a migration rodada, o servidor recusa e a tela mostra o erro
+     honesto (nada grava pela metade, sem fallback silencioso). */
+  function adminCreateManualJob(d) {
+    return sb().rpc('admin_create_manual_job', {
+      p_kind: d.kind,
+      p_customer_name: d.clienteNome,
+      p_customer_phone: d.clienteTel,
+      p_origin_address: d.origem,
+      p_destination_address: d.destino,
+      p_origin_lat: d.origemLat == null ? null : d.origemLat,
+      p_origin_lng: d.origemLng == null ? null : d.origemLng,
+      p_destination_lat: d.destinoLat == null ? null : d.destinoLat,
+      p_destination_lng: d.destinoLng == null ? null : d.destinoLng,
+      p_distance_km: d.distanciaKm == null ? null : d.distanciaKm,
+      p_manual_total: d.valorManual == null ? null : d.valorManual,
+      p_payment_method: d.pagamento || 'pix',
+      p_notes: d.obs || null,
+      p_manual_source: d.fonte || 'outro',
+      p_reason: d.motivo,
+      p_driver_id: d.motoristaId || null,
+      p_discount_amount: d.desconto || 0
+    });
+  }
+  function adminForceJobStatus(kind, id, targetStatus, reason) {
+    return sb().rpc('admin_force_job_status', {
+      p_kind: kind, p_id: id,
+      p_target_status: targetStatus, p_reason: reason
+    });
+  }
+  function adminCorrectJob(kind, id, d) {
+    return sb().rpc('admin_correct_job', {
+      p_kind: kind, p_id: id,
+      p_origin_address: d.origem || null,
+      p_destination_address: d.destino || null,
+      p_new_total: d.novoTotal == null ? null : d.novoTotal,
+      p_driver_amount: d.parteMotorista == null ? null : d.parteMotorista,
+      p_company_amount: d.parteEmpresa == null ? null : d.parteEmpresa,
+      p_reason: d.motivo
+    });
+  }
+  function adminRegisterJobAdjustment(kind, id, adjustmentKind, amount, reason) {
+    return sb().rpc('admin_register_job_adjustment', {
+      p_kind: kind, p_id: id,
+      p_adjustment_kind: adjustmentKind,
+      p_amount: amount, p_reason: reason
+    });
+  }
+  function adminReassignDriverManual(kind, id, driverId, reason) {
+    return sb().rpc('admin_reassign_driver_manual', {
+      p_kind: kind, p_id: id, p_driver_id: driverId, p_reason: reason
+    });
+  }
+
   /* ---------- Gestão de usuários (RPCs; migration-usuarios-niveis) ---------- */
   function adminSetUserAccess(id, role, level, cargo, permissions) {
     return sb().rpc('admin_set_user_access', {
@@ -800,6 +856,11 @@
     adminArchiveDriver: adminArchiveDriver,
     adminAnonymizeDriver: adminAnonymizeDriver,
     adminDeleteDriverNoHistory: adminDeleteDriverNoHistory,
+    adminCreateManualJob: adminCreateManualJob,
+    adminForceJobStatus: adminForceJobStatus,
+    adminCorrectJob: adminCorrectJob,
+    adminRegisterJobAdjustment: adminRegisterJobAdjustment,
+    adminReassignDriverManual: adminReassignDriverManual,
     telefoneValido: telefoneValido, telefoneE164: telefoneE164, cpfValido: cpfValido,
     placaValida: placaValida, cnhValida: cnhValida, anosDesde: anosDesde,
     driverMissing: driverMissing, driverQueue: driverQueue,

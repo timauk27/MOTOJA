@@ -639,3 +639,13 @@ tr.pending-row td{background:#FFFBEB}
 .gm-form-req label{display:flex;gap:10px;align-items:center;font-size:14.5px;font-weight:600;color:var(--ink);margin:0}
 .gm-form-req input{width:20px;height:20px;flex:none}
 @media (max-width:640px){.gm-btn-cadastrar{width:100%}.gm-badge-cnh-vencida,.gm-badge-cnh-vencendo{display:none}}
+
+/* Poderes manuais do admin — Pacote 2 pedido manual (2026-12-15) */
+.ag-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ag-btn-manual{flex:none;margin-top:6px}
+.badge.manual{background:#E0E7FF;color:#3730A3}
+.ag-manual-card{max-width:760px}
+.ag-coords{margin:0 0 12px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+.ag-coords summary{font-size:13.5px;font-weight:700;color:var(--navy);cursor:pointer}
+.ag-coords .ag-grid2{margin-top:12px}
+@media (max-width:640px){.ag-btn-manual{width:100%}}
