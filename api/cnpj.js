@@ -56,6 +56,36 @@ module.exports = async function handler(req, res) {
       }
     });
   } catch (e) {
+    try {
+      var r2 = await fetch('https://open.cnpja.com/office/' + cnpj, {
+        headers: { accept: 'application/json' }
+      });
+      if (r2.ok) {
+        var d2 = await r2.json();
+        var a = d2.address || {};
+        var endereco2 = [a.street, a.number, a.details].filter(Boolean).join(' ');
+        return res.status(200).json({
+          ok: true,
+          fonte: 'Receita Federal via CNPJá',
+          empresa: {
+            cnpj: cnpj,
+            legal_name: limpa(d2.company && d2.company.name, 160),
+            trade_name: limpa(d2.alias, 160),
+            cnae_primary: d2.mainActivity ? String(d2.mainActivity.id) : null,
+            cnae_description: limpa(d2.mainActivity && d2.mainActivity.text, 200),
+            address: endereco2 || null,
+            district: limpa(a.district, 80),
+            cep: limpa(a.zip, 12),
+            city: limpa(a.city, 80),
+            state: limpa(a.state, 2),
+            phone: d2.phones && d2.phones[0]
+              ? limpa(String(d2.phones[0].area || '') + String(d2.phones[0].number || ''), 20) : null,
+            email: d2.emails && d2.emails[0] ? limpa(d2.emails[0].address, 160) : null,
+            registration_status_label: limpa(d2.status && d2.status.text, 40)
+          }
+        });
+      }
+    } catch (e2) { /* cai no erro honesto abaixo */ }
     return res.status(502).json({
       ok: false,
       error: 'Não foi possível consultar a base da Receita agora. Digite os dados manualmente.'
