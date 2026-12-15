@@ -244,6 +244,12 @@ async function handler(req, res) {
     if (e && e.publica) {
       return responder(res, e.status || 400, { ok: false, error: e.message });
     }
+    /* Migration ainda não rodada (tabela/coluna não existe):
+       sistema em ativação, não erro da cliente. */
+    if (e && (e.code === '42P01' || e.code === '42703')) {
+      return responder(res, 503, { ok: false,
+        error: 'Estamos ativando este atendimento agora. Volta no direct do @motojaapp que uma pessoa te ajuda por lá.' });
+    }
     console.error('instagram-localizacao:', e && e.message);
     return responder(res, 502, { ok: false,
       error: 'Não consegui completar agora. Tenta de novo em instantes ou volta no direct.' });
