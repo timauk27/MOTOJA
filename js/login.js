@@ -5,7 +5,10 @@ document.getElementById('btnPhone').addEventListener('click',function(){
   document.getElementById('otpTel').focus();
 });
 function otpPhone(){ var d=document.getElementById('otpTel').value.replace(/\D/g,''); return d.indexOf('55')===0?'+'+d:'+55'+d; }
-document.getElementById('btnSendOtp').addEventListener('click',function(){ MJ.signInWithOtp(otpPhone()); });
+document.getElementById('btnSendOtp').addEventListener('click',function(){
+  var token=MJCaptcha.require(); if(!token) return;
+  MJ.signInWithOtp(otpPhone(),token).then(function(){ MJCaptcha.reset(); });
+});
 document.getElementById('fOtp').addEventListener('submit',function(e){
   e.preventDefault();
   MJ.verifyOtp(otpPhone(), document.getElementById('otpCode').value.trim()).then(function(r){
@@ -17,7 +20,9 @@ document.getElementById('fLogin').addEventListener('submit',function(e){
   e.preventDefault();
   var email=document.getElementById('email').value.trim().toLowerCase();
   var senha=document.getElementById('senha').value;
-  MJ.signInPassword(email,senha).then(function(r){
+  var token=MJCaptcha.require(); if(!token) return;
+  MJ.signInPassword(email,senha,token).then(function(r){
+    MJCaptcha.reset();
     if(r.error){ MJ.toast('Não foi possível entrar: '+MJ.errMsg(r.error)); return; }
     return MJ.currentProfile(true).then(function(s){ MJ.toast('Bem-vindo'+(s&&s.nome?', '+s.nome:'')+'!'); location.href=MJ.afterLoginUrl(s); });
   });

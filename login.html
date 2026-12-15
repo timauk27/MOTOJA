@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=22"></script>
+<link rel="stylesheet" href="styles.css?v=23">
+<script src="config.js?v=23"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -46,6 +46,7 @@
       </div>
       <p class="note">Entre do jeito mais rápido pra você. Lojista completa CNPJ/CPF e endereço depois; motorista completa documentos e aprovação depois. Com pressa, peça sem conta.</p>
       <form id="fOtp" hidden><label for="otpTel">Telefone com DDD</label><input id="otpTel" inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000" maxlength="20"><label for="otpCode">Código recebido</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Código de 6 dígitos" maxlength="6"><p style="margin-top:14px"><button class="btn btn-dark" type="button" id="btnSendOtp">Enviar código</button> <button class="btn" type="submit">Entrar com código</button></p></form>
+      <div class="mj-turnstile-wrap"><div class="mj-turnstile" data-action="login"></div><p class="small mute mj-turnstile-status" role="status">Carregando verificação de segurança…</p></div>
       <div class="auth-sep">ou com e-mail</div>
     <form id="fLogin">
       <label for="email">E-mail</label>
@@ -70,7 +71,8 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=27"></script>
-<script src="js/login.js?v=22"></script>
+<script src="app.js?v=28"></script>
+<script src="js/captcha.js?v=1"></script>
+<script src="js/login.js?v=23"></script>
 </body>
 </html>

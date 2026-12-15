@@ -155,8 +155,11 @@
     var email = val('mEmail').toLowerCase();
     MJ.currentUser().then(function (user) {
       if (user) return user;
-      return MJ.signUp(email, $('mSenha').value, val('mNome'), val('mTel'))
+      var token = MJCaptcha.require();
+      if (!token) throw new Error('Aguarde a verificação de segurança concluir e envie de novo.');
+      return MJ.signUp(email, $('mSenha').value, val('mNome'), val('mTel'), token)
         .then(function (r) {
+          MJCaptcha.reset();
           if (r.error) throw r.error;
           if (!r.data.session) throw new Error('Conta criada! Confirme o e-mail, entre e envie o cadastro de novo.');
           return r.data.user;

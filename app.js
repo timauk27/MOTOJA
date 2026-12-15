@@ -255,10 +255,12 @@
         return r;
       });
   }
-  function signInWithOtp(phone) {
+  function signInWithOtp(phone, captchaToken) {
     var c = sb();
     if (!c) { toast('Conexão com o banco não carregou. Recarregue a página.'); return Promise.resolve({ error: { message: 'sem cliente' } }); }
-    return c.auth.signInWithOtp({ phone: phone, options: { channel: (CFG.AUTH && CFG.AUTH.phone && CFG.AUTH.phone.channel) || 'whatsapp' } })
+    var options = { channel: (CFG.AUTH && CFG.AUTH.phone && CFG.AUTH.phone.channel) || 'whatsapp' };
+    if (captchaToken) options.captchaToken = captchaToken;
+    return c.auth.signInWithOtp({ phone: phone, options: options })
       .then(function (r) {
         if (r.error) toast('Não foi possível enviar o código: ' + errMsg(r.error));
         else toast('Código enviado. Digite o código recebido para entrar.');
@@ -280,13 +282,16 @@
     return sb().auth.verifyOtp({ phone: telefoneE164(phone),
       token: String(token || '').trim(), type: 'phone_change' });
   }
-  function signInPassword(email, password) {
-    return sb().auth.signInWithPassword({ email: email, password: password });
+  function signInPassword(email, password, captchaToken) {
+    var options = {};
+    if (captchaToken) options.captchaToken = captchaToken;
+    return sb().auth.signInWithPassword({ email: email, password: password, options: options });
   }
-  function signUp(email, password, fullName, phone) {
-    return sb().auth.signUp({ email: email, password: password,
-      options: { data: { full_name: fullName || '', phone: phone || '' },
-                 emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, 'login.html') } });
+  function signUp(email, password, fullName, phone, captchaToken) {
+    var options = { data: { full_name: fullName || '', phone: phone || '' },
+                 emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, 'login.html') };
+    if (captchaToken) options.captchaToken = captchaToken;
+    return sb().auth.signUp({ email: email, password: password, options: options });
   }
 
   /* ---------- WhatsApp (mensagem pronta; número oficial pendente) ---------- */

@@ -16,6 +16,9 @@ window.MOTOJA_CONFIG = {
     facebook: { provider: "facebook" },
     phone: { channel: "sms" }
   },
+  /* Cloudflare Turnstile: site key é pública (vai no navegador).
+     A secret key fica só no painel do Supabase Auth — nunca aqui. */
+  TURNSTILE_SITE_KEY: "0x4AAAAAAGv5CI275EI_n_v-",
   /* Só para estimativa na tela; o valor que vale é calculado no servidor
      a partir de pricing_config. */
   PRICING: {

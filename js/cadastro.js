@@ -29,7 +29,9 @@
     var d=formData();
     MJ.currentUser().then(function(user){
       if(user) return saveStore(user,d);
-      return MJ.signUp(d.email, document.getElementById('senha').value, d.razao, d.tel).then(function(r){
+      var token=MJCaptcha.require(); if(!token) return null;
+      return MJ.signUp(d.email, document.getElementById('senha').value, d.razao, d.tel, token).then(function(r){
+        MJCaptcha.reset();
         if(r.error) throw r.error;
         if(!r.data.session){
           /* Confirmação de e-mail ligada no painel: rascunho só nesta aba,

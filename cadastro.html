@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=22"></script>
+<link rel="stylesheet" href="styles.css?v=23">
+<script src="config.js?v=23"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -63,6 +63,7 @@
       <div class="map-ph"><strong>📍 Confira o endereço da loja</strong><span class="small">Abra o endereço no Google Maps para conferir se está certo. A coordenada exata é registrada na conferência do cadastro.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
       <input type="hidden" id="lat" value=""><input type="hidden" id="lng" value="">
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
+      <div class="mj-turnstile-wrap"><div class="mj-turnstile" data-action="cadastro-empresa"></div><p class="small mute mj-turnstile-status" role="status">Carregando verificação de segurança…</p></div>
       <p style="margin-top:14px"><button class="btn" style="width:100%">Cadastrar minha empresa</button></p>
     </form>
     <p class="small">Já tem conta? <a href="login.html">Entrar no painel</a></p>
@@ -79,7 +80,8 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=27"></script>
-<script src="js/cadastro.js?v=22"></script>
+<script src="app.js?v=28"></script>
+<script src="js/captcha.js?v=1"></script>
+<script src="js/cadastro.js?v=23"></script>
 </body>
 </html>

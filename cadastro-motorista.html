@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=22"></script>
+<link rel="stylesheet" href="styles.css?v=23">
+<script src="config.js?v=23"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -101,6 +101,7 @@
         <p style="margin-top:10px"><button type="button" class="btn" id="btnOtp" style="width:100%">Confirmar código e enviar cadastro</button></p>
         <p class="small"><button type="button" class="btn btn-line btn-sm" id="btnOtpReenviar">Reenviar código</button></p>
       </div>
+      <div class="mj-turnstile-wrap"><div class="mj-turnstile" data-action="cadastro-motorista"></div><p class="small mute mj-turnstile-status" role="status">Carregando verificação de segurança…</p></div>
       <p style="margin-top:14px"><button class="btn" id="btnEnviarCad" style="width:100%">Enviar cadastro para conferência</button></p>
     </form>
     <p class="small">Já se cadastrou? <a href="login.html">Entrar no painel</a></p>
@@ -117,7 +118,8 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=27"></script>
-<script src="js/cadastro-motorista.js?v=24"></script>
+<script src="app.js?v=28"></script>
+<script src="js/captcha.js?v=1"></script>
+<script src="js/cadastro-motorista.js?v=25"></script>
 </body>
 </html>

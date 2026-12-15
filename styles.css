@@ -487,3 +487,8 @@ tr.pending-row td{background:#FFFBEB}
 .ficha-card h2{margin:0 40px 8px 0}.ficha-card h3{margin:18px 0 6px}
 .ficha-fechar{float:right}.ficha-lista{margin:6px 0;padding-left:18px}
 .ficha-acoes{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Cloudflare Turnstile nas telas de autenticação */
+.mj-turnstile-wrap{margin:14px 0}
+.mj-turnstile{min-height:65px}
+.mj-turnstile-status{margin-top:6px}

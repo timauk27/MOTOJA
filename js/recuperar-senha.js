@@ -16,7 +16,9 @@
   document.getElementById('fRec').addEventListener('submit', function (e) {
     e.preventDefault();
     var email = document.getElementById('email').value.trim();
-    MJ.sb().auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?type=recovery'}).then(function(r){
+    var token = MJCaptcha.require(); if(!token) return;
+    MJ.sb().auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?type=recovery',captchaToken:token}).then(function(r){
+      MJCaptcha.reset();
       if(r.error){ MJ.toast('Não foi possível enviar: '+MJ.errMsg(r.error)); return; }
       document.getElementById('okEmail').textContent = email;
       document.getElementById('okBox').hidden = false;
