@@ -334,6 +334,17 @@
         var usuariosL = nav.querySelector('a[href="usuarios.html"]');
         nav.insertBefore(ocLink, usuariosL || document.getElementById('logoutLink'));
       }
+      /* Instagram: mesma permissão de Ocorrências (suporte). */
+      if (nav && s.permissoes.ocorrencias !== 'nenhum' &&
+          !nav.querySelector('a[href="instagram.html"]')) {
+        var igLink = document.createElement('a');
+        igLink.href = 'instagram.html';
+        igLink.textContent = 'Instagram';
+        if (/\/instagram\.html$/.test(location.pathname)) igLink.className = 'on';
+        nav.insertBefore(igLink, nav.querySelector('a[href="relatorios.html"]')
+          || nav.querySelector('a[href="usuarios.html"]')
+          || document.getElementById('logoutLink'));
+      }
       [['lojas.html', 'Lojas'], ['relatorios.html', 'Relatórios']].forEach(function (par) {
         if (!nav || nav.querySelector('a[href="' + par[0] + '"]')) return;
         var link = document.createElement('a');
@@ -830,6 +841,25 @@
     return sb().rpc('admin_set_store_active',
       { p_store_id: id, p_active: !!active });
   }
+  /* Pré-cadastro Receita: base pública da cidade inteira, inativo,
+     sem dono. Busca por CNPJ adianta o cadastro; dono confirma e a
+     loja só ativa pela aprovação normal. */
+  function lookupStorePreRegistration(cnpj) {
+    return sb().rpc('lookup_store_pre_registration', { p_cnpj: cnpj });
+  }
+  function claimStorePreRegistration(cnpj, storeId) {
+    return sb().rpc('claim_store_pre_registration',
+      { p_cnpj: cnpj, p_store_id: storeId });
+  }
+  function storeOrderDriverInfo(orderId) {
+    return sb().rpc('store_order_driver_info', { p_order_id: orderId });
+  }
+  function adminImportStorePreRegistrations(rows, source, sourceDate) {
+    return sb().rpc('admin_import_store_pre_registrations', {
+      p_rows: rows, p_source: source || null,
+      p_source_date: sourceDate || null
+    });
+  }
   function adminReleaseCounterOffer(kind, id) {
     return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
@@ -928,6 +958,10 @@
     adminCreateTicket: adminCreateTicket, adminUpdateTicket: adminUpdateTicket,
     adminCreateStore: adminCreateStore, adminReviewStore: adminReviewStore,
     adminSetStoreActive: adminSetStoreActive,
+    lookupStorePreRegistration: lookupStorePreRegistration,
+    claimStorePreRegistration: claimStorePreRegistration,
+    adminImportStorePreRegistrations: adminImportStorePreRegistrations,
+    storeOrderDriverInfo: storeOrderDriverInfo,
     adminReleaseCounterOffer: adminReleaseCounterOffer,
     expireOffers: expireOffers, driverSetOnline: driverSetOnline,
     driverHeartbeat: driverHeartbeat, driverMyOffer: driverMyOffer,

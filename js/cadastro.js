@@ -8,12 +8,96 @@
   document.getElementById('end').addEventListener('input', function () {
     document.getElementById('mapaLoja').href = 'https://www.google.com/maps/search/' + encodeURIComponent(this.value + ', Entre Rios de Minas - MG');
   });
+  var receitaConferido = false;
+  function setVal(id, v) { if (v) document.getElementById(id).value = v; }
+  function preencher(e) {
+    setVal('razao', e.legal_name);
+    setVal('nome', e.trade_name || e.legal_name);
+    if (e.segment) document.getElementById('segmento').value = e.segment;
+    setVal('tel', e.phone);
+    setVal('telResp', e.phone);
+    setVal('email', e.email);
+    setVal('cep', e.cep);
+    var end = [e.address, e.district].filter(Boolean).join(' - ');
+    setVal('end', end);
+    if (end) document.getElementById('mapaLoja').href =
+      'https://www.google.com/maps/search/' + encodeURIComponent(end + ', Entre Rios de Minas - MG');
+    receitaConferido = true;
+  }
+  /* Fluxo do Tiago: lojista digita o CNPJ, janela "Consultando..." de
+     ~1 segundo e "Os dados conferem?" — sem revelar pré-cadastro.
+     O que importa confirmar/corrigir: endereço + referência,
+     responsável pela operação e telefone. */
+  var modal = document.getElementById('cnpjModal');
+  function abrirModal(titulo, corpoHtml, acoesHtml) {
+    document.getElementById('cnpjModalTitulo').textContent = titulo;
+    document.getElementById('cnpjModalCorpo').innerHTML = corpoHtml;
+    document.getElementById('cnpjModalAcoes').innerHTML = acoesHtml || '';
+    modal.hidden = false; modal.style.display = 'flex';
+  }
+  function fecharModal() { modal.hidden = true; modal.style.display = 'none'; }
+  document.getElementById('btnBuscarCnpj').addEventListener('click', function () {
+    if (docTipo.value !== 'cnpj') { MJ.toast('Consulta é só para CNPJ.'); return; }
+    var cnpj = document.getElementById('cnpj').value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    if (cnpj.length !== 14) { MJ.toast('Digite o CNPJ completo (14 caracteres).'); return; }
+    abrirModal('Consultando…', '<p class="mute">Um instante, conferindo os dados oficiais da empresa.</p>');
+    var inicio = Date.now();
+    function espera() {
+      var falta = 1000 - (Date.now() - inicio);
+      return falta > 0
+        ? new Promise(function (res) { setTimeout(res, falta); })
+        : Promise.resolve();
+    }
+    MJ.lookupStorePreRegistration(cnpj).then(function (r) {
+      var row = !r.error && r.data && r.data[0];
+      if (row) return row;
+      return fetch('api/cnpj?cnpj=' + encodeURIComponent(cnpj))
+        .then(function (resp) { return resp.json(); })
+        .then(function (j) { return j && j.ok ? j.empresa : null; });
+    }).catch(function () { return null; }).then(function (e) {
+      return espera().then(function () { return e; });
+    }).then(function (e) {
+      if (!e) {
+        abrirModal('Não encontramos esse CNPJ',
+          '<p>Confira os números ou preencha os dados da loja manualmente aqui embaixo.</p>',
+          '<button type="button" class="btn" id="cnpjModalOk">Preencher manualmente</button>');
+        document.getElementById('cnpjModalOk').addEventListener('click', fecharModal);
+        return;
+      }
+      var end = [e.address, e.district, e.city, e.state].filter(Boolean).join(' - ');
+      abrirModal('Os dados conferem?',
+        '<p><strong>' + MJ.esc(e.trade_name || e.legal_name || '') + '</strong>'
+        + (e.legal_name && e.trade_name ? '<br><span class="small mute">' + MJ.esc(e.legal_name) + '</span>' : '')
+        + '</p><p><strong>Endereço:</strong> ' + MJ.esc(end || '—')
+        + (e.cnae_description ? '<br><strong>Atividade:</strong> ' + MJ.esc(e.cnae_description) : '')
+        + '</p><p class="small mute">Ao confirmar, a gente preenche o cadastro. '
+        + 'Você ainda confere o endereço e informa ponto de referência, '
+        + 'responsável pela operação e telefone — é o que o entregador usa pra te achar.</p>',
+        '<button type="button" class="btn" id="cnpjModalSim">Sim, conferem</button>'
+        + '<button type="button" class="btn btn-line" id="cnpjModalNao">Corrigir manualmente</button>');
+      document.getElementById('cnpjModalSim').addEventListener('click', function () {
+        preencher(e); fecharModal();
+        document.getElementById('cnpjStatus').textContent =
+          'Dados preenchidos. Confira o endereço e complete referência, responsável e telefone.';
+        document.getElementById('referencia').focus();
+      });
+      document.getElementById('cnpjModalNao').addEventListener('click', function () {
+        preencher(e); fecharModal();
+        document.getElementById('cnpjStatus').textContent =
+          'Preenchemos o que encontramos — corrija o que estiver diferente.';
+        document.getElementById('end').focus();
+      });
+    });
+  });
   function formData(){
     return { nome:document.getElementById('nome').value.trim(), razao:document.getElementById('razao').value.trim(),
       docTipo:docTipo.value, doc:document.getElementById('cnpj').value.trim(), cep:document.getElementById('cep').value.trim(),
       segmento:document.getElementById('segmento').value, tel:document.getElementById('tel').value.trim(),
       email:document.getElementById('email').value.trim().toLowerCase(),
-      endereco:document.getElementById('end').value.trim(), cidade:document.getElementById('cidade').value.trim() };
+      endereco:document.getElementById('end').value.trim(), cidade:document.getElementById('cidade').value.trim(),
+      referencia:document.getElementById('referencia').value.trim(),
+      responsavel:document.getElementById('responsavel').value.trim(),
+      telResp:document.getElementById('telResp').value.trim() };
   }
   function saveStore(user,d){
     /* CPF não vai para a descrição da loja (dado sensível); CNPJ e razão social sim. */
@@ -21,7 +105,17 @@
     return MJ.sb().from('profiles').update({role:'store_owner',full_name:d.razao,phone:d.tel}).eq('id',user.id)
       .then(function(r){ if(r.error) throw r.error;
         return MJ.sb().from('stores').insert({owner_id:user.id,name:d.nome,segment:d.segmento,description:desc,
-          address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false}).select('id').single();
+          address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false,
+          reference_point:d.referencia||null,responsible_name:d.responsavel||null,
+          responsible_phone:d.telResp||d.tel,
+          cnpj:d.docTipo==='cnpj'?d.doc.replace(/[^0-9A-Za-z]/g,'').toUpperCase():null,
+          approval_status:'pending',is_active:false,is_open:false}).select('id').single();
+      }).then(function(r){
+        if(r.error || !r.data || d.docTipo!=='cnpj' || !receitaConferido) return r;
+        /* Liga ao pré-cadastro da Receita; se já reivindicado, a loja
+           segue aguardando aprovação e o admin confere. */
+        return MJ.claimStorePreRegistration(d.doc, r.data.id)
+          .then(function(){ return r; }, function(){ return r; });
       });
   }
   document.getElementById('fCad').addEventListener('submit', function (e) {
@@ -46,7 +140,7 @@
       if(!r) return;
       if(r.error) throw r.error;
       try{ sessionStorage.removeItem('mj_pending_store'); }catch(err){}
-      MJ.toast('Empresa cadastrada! Bem-vindo ao painel.');
+      MJ.toast('Empresa cadastrada! Aguardando aprovação do MotoJá para ativar.');
       location.href='dashboard.html';
     }).catch(function(err){ MJ.toast('Não foi possível cadastrar: '+MJ.errMsg(err)); });
   });

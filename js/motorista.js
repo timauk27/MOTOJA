@@ -192,7 +192,11 @@
       + '<h2>' + kindLabel + '</h2>'
       + '<div class="offer-count" id="offerCount">30</div>'
       + '<p class="small">segundos para aceitar — depois o sistema chama o próximo</p>'
+      + (o.store_name ? '<p><strong>Loja:</strong> ' + MJ.esc(o.store_name) + '</p>' : '')
       + '<p><strong>De:</strong> ' + MJ.esc(o.pickup_address) + '<br>'
+      + (o.pickup_reference ? '<strong>Referência:</strong> ' + MJ.esc(o.pickup_reference) + '<br>' : '')
+      + (o.pickup_responsible_name ? '<strong>Responsável:</strong> ' + MJ.esc(o.pickup_responsible_name)
+          + (o.pickup_responsible_phone ? ' · ' + MJ.esc(o.pickup_responsible_phone) : '') + '<br>' : '')
       + '<strong>Para:</strong> ' + MJ.esc(o.dropoff_address) + '<br>'
       + (o.customer_name ? '<strong>Cliente:</strong> ' + MJ.esc(o.customer_name) + '<br>' : '')
       + '<strong>Distância:</strong> ' + MJ.esc(String(o.distance_km == null ? '—' : o.distance_km).replace('.', ',')) + ' km'
@@ -241,7 +245,7 @@
   async function renderJob() {
     var results = await Promise.all([
       MJ.sb().from('orders')
-        .select('id,status,pickup_address,dropoff_address,price_total,driver_amount,created_at,guest_name,notes')
+        .select('id,status,pickup_address,dropoff_address,price_total,driver_amount,created_at,guest_name,notes,store_name,pickup_reference,pickup_responsible_name,pickup_responsible_phone')
         .eq('driver_id', s.user.id)
         .in('status', ['accepted', 'preparing', 'picked_up', 'on_way'])
         .order('created_at', { ascending: false }).limit(1),
@@ -261,7 +265,11 @@
     if (order) {
       jobBox.innerHTML = '<div class="card"><p>' + MJ.statusBadge(order.status)
         + ' <strong>Entrega ' + MJ.esc(MJ.shortId(order.id)) + '</strong></p>'
+        + (order.store_name ? '<p><strong>Loja:</strong> ' + MJ.esc(order.store_name) + '</p>' : '')
         + '<p><strong>Coleta:</strong> ' + MJ.esc(order.pickup_address) + '<br>'
+        + (order.pickup_reference ? '<strong>Referência:</strong> ' + MJ.esc(order.pickup_reference) + '<br>' : '')
+        + (order.pickup_responsible_name ? '<strong>Responsável:</strong> ' + MJ.esc(order.pickup_responsible_name)
+            + (order.pickup_responsible_phone ? ' · ' + MJ.esc(order.pickup_responsible_phone) : '') + '<br>' : '')
         + '<strong>Entrega:</strong> ' + MJ.esc(order.dropoff_address) + '<br>'
         + '<strong>Você recebe:</strong> ' + MJ.brl(order.driver_amount) + '</p>'
         + '<div class="map-actions">'

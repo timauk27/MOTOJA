@@ -116,18 +116,116 @@
     if (r.error) { MJ.toast('Não fez: ' + MJ.errMsg(r.error)); return; }
     MJ.toast('Loja atualizada.'); load();
   });
+  var preCadastros = [];
+  function renderPre() {
+    var cats = {};
+    preCadastros.forEach(function (p) { cats[p.category || 'Outros'] = (cats[p.category || 'Outros'] || 0) + 1; });
+    document.getElementById('nPreTotal').textContent = preCadastros.length;
+    document.getElementById('nPreAguardando').textContent =
+      preCadastros.filter(function (p) { return p.claim_status === 'pre_cadastro'; }).length;
+    document.getElementById('nPreReivindicadas').textContent =
+      preCadastros.filter(function (p) { return p.claim_status === 'claimed'; }).length;
+    document.getElementById('nPreCategorias').textContent = Object.keys(cats).length;
+    var sel = document.getElementById('filtroPre');
+    var atual = sel.value;
+    sel.innerHTML = '<option value="">Todas</option>' + Object.keys(cats).sort()
+      .map(function (c) { return '<option value="' + MJ.esc(c) + '">' + MJ.esc(c) + ' (' + cats[c] + ')</option>'; }).join('');
+    sel.value = atual;
+    var q = normaliza(document.getElementById('buscaPre').value);
+    var lista = preCadastros.filter(function (p) {
+      if (sel.value && p.category !== sel.value) return false;
+      if (q && normaliza([p.trade_name, p.legal_name, p.cnpj, p.address, p.district,
+        p.category, p.cnae_description].join(' ')).indexOf(q) === -1) return false;
+      return true;
+    });
+    document.getElementById('listPre').innerHTML = lista.length
+      ? '<p class="small mute">Mostrando ' + Math.min(lista.length, 100) + ' de ' + lista.length
+        + ' — refine pela busca ou categoria.</p>'
+        + lista.slice(0, 100).map(function (p) {
+          return '<div class="card"><p><strong>' + MJ.esc(p.trade_name || p.legal_name || p.cnpj) + '</strong> '
+            + '<span class="badge">' + MJ.esc(p.category || 'Outros') + '</span> '
+            + (p.claim_status === 'claimed'
+              ? '<span class="badge approved">reivindicada</span>'
+              : '<span class="badge pending">aguardando dono</span>')
+            + '<br><span class="small mute">' + MJ.esc(p.legal_name || '')
+            + ' · CNPJ ' + MJ.esc(p.cnpj)
+            + (p.cnae_description ? ' · ' + MJ.esc(p.cnae_description) : '')
+            + '<br>' + MJ.esc([p.address, p.district].filter(Boolean).join(' - ') || 'sem endereço')
+            + (p.phone ? ' · ' + MJ.esc(p.phone) : '')
+            + ' · Situação: ' + MJ.esc(p.registration_status_label || 'Ativa')
+            + '</span></p></div>';
+        }).join('')
+      : '<div class="card"><p><strong>Nenhum pré-cadastro neste filtro.</strong> '
+        + 'Se a lista estiver vazia, rode a migration de pré-cadastro e o seed, ou importe o CSV abaixo.</p></div>';
+  }
+  function parseCsv(texto) {
+    var linhas = texto.replace(/\r\n/g, '\n').split('\n').filter(function (l) { return l.trim(); });
+    if (linhas.length < 2) return [];
+    function campos(l) {
+      var out = [], cur = '', aspas = false;
+      for (var i = 0; i < l.length; i++) {
+        var ch = l[i];
+        if (aspas) {
+          if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') aspas = false;
+          else cur += ch;
+        } else if (ch === '"') aspas = true;
+        else if (ch === ';') { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur); return out;
+    }
+    var cab = campos(linhas[0]).map(function (c) { return c.trim(); });
+    return linhas.slice(1).map(function (l) {
+      var v = campos(l), o = {};
+      cab.forEach(function (c, i) { o[c] = (v[i] || '').trim(); });
+      return o;
+    }).filter(function (o) { return o.cnpj; });
+  }
+  function renderImportPre() {
+    var box = document.getElementById('importPre');
+    if (!podeMexer) { box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="card ag-form"><h3>Importar base da Receita (CSV)</h3>'
+      + '<p class="small mute">Arquivo gerado da base pública, só CNPJs ativos da cidade. '
+      + 'Importar de novo atualiza os dados e preserva quem já reivindicou. Nada vira loja ativa.</p>'
+      + '<label>Arquivo CSV<input id="preCsv" type="file" accept=".csv,text/csv"></label>'
+      + '<div class="ag-acoes"><button type="button" class="btn" id="btnImportPre">Importar pré-cadastros</button></div></div>';
+    document.getElementById('btnImportPre').addEventListener('click', async function () {
+      var f = document.getElementById('preCsv').files[0];
+      if (!f) { MJ.toast('Escolha o arquivo CSV.'); return; }
+      var rows = parseCsv(await f.text());
+      if (!rows.length) { MJ.toast('CSV sem linhas de CNPJ.'); return; }
+      var novos = 0, atualizados = 0;
+      for (var i = 0; i < rows.length; i += 500) {
+        var r = await MJ.adminImportStorePreRegistrations(rows.slice(i, i + 500),
+          'Receita Federal — Dados Abertos CNPJ', null);
+        if (r.error) { MJ.toast('Importação parou: ' + MJ.errMsg(r.error)); return; }
+        var d = r.data && r.data[0];
+        if (d) { novos += d.imported || 0; atualizados += d.updated || 0; }
+      }
+      MJ.toast('Pré-cadastros importados: ' + novos + ' novos, ' + atualizados + ' atualizados.');
+      load();
+    });
+  }
+  ['buscaPre', 'filtroPre'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', renderPre);
+    document.getElementById(id).addEventListener('change', renderPre);
+  });
   async function load() {
     var rs = await Promise.all([
       MJ.sb().from('stores').select('*').order('created_at', { ascending: false }).limit(500),
-      MJ.sb().from('profiles').select('id,full_name,email,role').eq('role', 'store_owner').limit(500)
+      MJ.sb().from('profiles').select('id,full_name,email,role').eq('role', 'store_owner').limit(500),
+      MJ.sb().from('store_pre_registrations').select('*')
+        .order('category').order('trade_name').limit(6000)
     ]);
     lojas = rs[0].data || []; donos = rs[1].data || [];
+    preCadastros = rs[2].error ? [] : (rs[2].data || []);
     document.getElementById('avisoMigration').innerHTML = rs[0].error
       ? '<div class="ag-pausado">Não foi possível ler lojas: ' + MJ.esc(MJ.errMsg(rs[0].error)) + '</div>'
       : (lojas.length && lojas[0].approval_status === undefined
         ? '<div class="ag-pausado">Aprovação e cadastro pelo admin dependem da '
           + '<strong>migration-gestao-admin-2026-12-14.sql</strong> rodada no painel.</div>' : '');
-    renderNova(); render();
+    renderNova(); render(); renderImportPre(); renderPre();
   }
   load();
 })();

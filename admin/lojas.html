@@ -63,12 +63,26 @@
     </div>
     <div id="novaLoja"></div>
     <div id="list"></div>
+    <h2 style="margin-top:28px">Pré-cadastros da Receita Federal</h2>
+    <p class="mute">Base pública de CNPJs <strong>ativos</strong> de Entre Rios de Minas, todas as atividades. Pré-cadastro é inativo, sem dono e invisível pro cliente: o empresário chega com o CNPJ, confirma os dados no cadastro da empresa e a loja só ativa pela aprovação acima. Ninguém é contatado a partir desta lista.</p>
+    <div class="stat-grid">
+      <div class="stat"><b id="nPreTotal">—</b><span>Pré-cadastradas ativas</span></div>
+      <div class="stat"><b id="nPreAguardando">—</b><span>Aguardando dono</span></div>
+      <div class="stat"><b id="nPreReivindicadas">—</b><span>Reivindicadas</span></div>
+      <div class="stat"><b id="nPreCategorias">—</b><span>Categorias</span></div>
+    </div>
+    <div class="ag-toolbar">
+      <label class="ag-busca">Buscar pré-cadastro<input id="buscaPre" type="search" maxlength="80" placeholder="Nome, CNPJ, endereço ou categoria"></label>
+      <label>Categoria<select id="filtroPre"><option value="">Todas</option></select></label>
+    </div>
+    <div id="importPre"></div>
+    <div id="listPre"></div>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=31"></script>
+<script src="../app.js?v=32"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-lojas.js?v=1"></script>
+<script src="../js/admin-lojas.js?v=2"></script>
 </body>
 </html>

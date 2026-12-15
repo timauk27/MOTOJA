@@ -458,9 +458,19 @@
     document.getElementById('stOpen').textContent = open.length;
     document.getElementById('stDone').textContent = doneToday.length;
     document.getElementById('stSpent').textContent = MJ.brl(spent);
-    document.getElementById('openList').innerHTML = open.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Motorista</th><th>Valor</th><th></th></tr>' +
-      open.map(function (o) { return '<tr><td><strong>' + MJ.esc(MJ.shortId(o.id)) + '</strong><br><span class="small mute">' + MJ.when(o.created_at) + '</span></td><td>' + MJ.esc(o.dropoff_address) + '</td><td>' + MJ.statusBadge(o.status) + '</td><td>' + (o.driver_id ? 'Atribuído' : 'Aguardando aceite') + '</td><td>' + MJ.brl(o.price_total) + '</td><td><a href="entrega.html?id=' + MJ.esc(o.id) + '">Ver detalhes</a></td></tr>'; }).join('') + '</table>'
+    document.getElementById('openList').innerHTML = open.length ? '<table><tr><th>Pedido</th><th>Destino</th><th>Status</th><th>Quem vem buscar</th><th>Valor</th><th></th></tr>' +
+      open.map(function (o) { return '<tr><td><strong>' + MJ.esc(MJ.shortId(o.id)) + '</strong><br><span class="small mute">' + MJ.when(o.created_at) + '</span></td><td>' + MJ.esc(o.dropoff_address) + '</td><td>' + MJ.statusBadge(o.status) + '</td><td id="drv-' + MJ.esc(o.id) + '">' + (o.driver_id ? 'Motorista a caminho…' : 'Aguardando aceite') + '</td><td>' + MJ.brl(o.price_total) + '</td><td><a href="entrega.html?id=' + MJ.esc(o.id) + '">Ver detalhes</a></td></tr>'; }).join('') + '</table>'
       : '<div class="card"><p><strong>Nenhum pedido ainda em andamento.</strong></p><p class="small mute">Crie uma nova entrega acima — ela entra na fila e chama o motorista online.</p></div>';
+    open.filter(function (o) { return o.driver_id; }).forEach(function (o) {
+      MJ.storeOrderDriverInfo(o.id).then(function (r) {
+        var el = document.getElementById('drv-' + o.id);
+        var d = !r.error && r.data && r.data[0];
+        if (el && d) el.innerHTML = '<strong>' + MJ.esc(d.driver_name || 'Motorista') + '</strong>'
+          + '<br><span class="small mute">' + MJ.esc([d.vehicle_model, d.vehicle_color].filter(Boolean).join(' '))
+          + (d.plate ? ' · Placa ' + MJ.esc(d.plate) : '')
+          + (d.driver_phone ? '<br>' + MJ.esc(d.driver_phone) : '') + '</span>';
+      }).catch(function () {});
+    });
     renderUltima();
     renderExtrato();
     var first = open[0];
