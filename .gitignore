@@ -1,0 +1,27 @@
+# MotoJá — nunca subir segredo nem lixo local.
+# O deploy (Vercel) usa os arquivos versionados; .env fica só na máquina
+# e nas variáveis de ambiente da Vercel/Supabase.
+
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependências e build
+node_modules/
+.vercel/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs e temporários
+*.log
+tmp/
+*.tmp
