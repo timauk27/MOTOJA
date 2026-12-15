@@ -1,4 +1,15 @@
 (function(){
+  /* Pausa de pedidos: cliente vê a mensagem do gestor (se a
+     migration de gestão já rodou; sem ela, nada aparece). */
+  if (window.MJ && MJ.sb()) {
+    MJ.sb().from('operation_settings').select('orders_paused,pause_message')
+      .eq('id', 1).maybeSingle().then(function(r){
+        if (r.data && r.data.orders_paused) {
+          var el=document.getElementById('avisoPausa');
+          if (el) { el.hidden=false; el.textContent=r.data.pause_message; }
+        }
+      }).catch(function(){});
+  }
   function vals(){ return {tipo:document.getElementById('gTipo').value, nome:document.getElementById('gNome').value.trim(),
     tel:document.getElementById('gTel').value.trim(), origem:document.getElementById('gOrigem').value.trim(),
     destino:document.getElementById('gDestino').value.trim(), destinoPonto:destinoPonto,

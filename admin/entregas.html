@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=26">
+<link rel="stylesheet" href="../styles.css?v=27">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -29,10 +29,15 @@
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
     </a>
     <nav>
+      <a href="agora.html">Agora</a>
       <a href="motoristas.html">Motoristas <span class="nav-badge" id="badgeMotoristas" hidden></span></a>
       <a href="entregas.html" class="on">Entregas</a>
       <a href="financeiro.html">Financeiro</a>
       <a href="banners.html">Banners da home</a>
+      <a href="ocorrencias.html">Ocorrências</a>
+      <a href="lojas.html">Lojas</a>
+      <a href="ocorrencias.html">Ocorrências</a>
+      <a href="relatorios.html">Relatórios</a>
       <a href="usuarios.html">Usuários</a>
       <a href="https://empresas.motoja.eaclique.com.br/dashboard.html">Painel da empresa</a>
       <a href="https://motoja.eaclique.com.br/">Ver site público</a>
@@ -41,22 +46,33 @@
     <div class="who" id="who"></div>
   </aside>
   <main class="main">
-    <h1>Monitoramento de Entregas</h1>
-    <p class="mute">Intervenha quando uma entrega travar, cancele uma corrida parada ou resolva uma disputa entre loja e motorista.</p>
-    
+    <h1>Entregas e corridas</h1>
+    <p class="mute">Clique num pedido pra ver a linha do tempo das chamadas, reatribuir motorista, cancelar com motivo e falar no Zap. Atualiza sozinho a cada 15 segundos.</p>
     <div class="stat-grid">
       <div class="stat"><b id="nAbertas">—</b><span>Em andamento</span></div>
+      <div class="stat"><b id="nSemMotorista">—</b><span>Sem motorista</span></div>
       <div class="stat"><b id="nContra">—</b><span>Contrapropostas</span></div>
-      <div class="stat"><b id="nAguardPix">—</b><span>Aguardando Pix</span></div>
       <div class="stat"><b id="nHoje">—</b><span>Entregues hoje</span></div>
+    </div>
+    <div class="ag-toolbar">
+      <label class="ag-busca">Buscar<input id="busca" type="search" maxlength="80" placeholder="Código, endereço, cliente ou placa"></label>
+      <label>Status<select id="filtroStatus">
+        <option value="">Todos</option><option value="abertos">Abertos</option>
+        <option value="sem_motorista">Sem motorista</option><option value="contraproposta">Contraproposta</option>
+        <option value="entregues">Entregues/concluídos</option><option value="cancelados">Cancelados</option>
+      </select></label>
+      <label>Tipo<select id="filtroTipo">
+        <option value="">Entrega e mototáxi</option><option value="order">Só entrega</option>
+        <option value="ride">Só mototáxi</option>
+      </select></label>
     </div>
     <div id="list"></div>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=30"></script>
+<script src="../app.js?v=31"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-entregas.js?v=26"></script>
+<script src="../js/admin-entregas.js?v=27"></script>
 </body>
 </html>

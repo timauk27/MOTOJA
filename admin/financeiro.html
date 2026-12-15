@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=26">
+<link rel="stylesheet" href="../styles.css?v=27">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -29,10 +29,15 @@
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
     </a>
     <nav>
+      <a href="agora.html">Agora</a>
       <a href="motoristas.html">Motoristas <span class="nav-badge" id="badgeMotoristas" hidden></span></a>
       <a href="entregas.html">Entregas</a>
       <a href="financeiro.html" class="on">Financeiro</a>
       <a href="banners.html">Banners da home</a>
+      <a href="ocorrencias.html">Ocorrências</a>
+      <a href="lojas.html">Lojas</a>
+      <a href="ocorrencias.html">Ocorrências</a>
+      <a href="relatorios.html">Relatórios</a>
       <a href="usuarios.html">Usuários</a>
       <a href="https://empresas.motoja.eaclique.com.br/dashboard.html">Painel da empresa</a>
       <a href="https://motoja.eaclique.com.br/">Ver site público</a>
@@ -41,34 +46,35 @@
     <div class="who" id="who"></div>
   </aside>
   <main class="main">
-    <h1>Conciliação Financeira</h1>
-    <p class="mute">Confira os Pix recebidos, a taxa da plataforma (platform_fee) e quanto deve ser repassado a cada entregador (driver_payout).</p>
-    
-
-    <div class="card">
-      <h3>Regra do preço — só aqui, no admin</h3>
-      <p>Tabela: <strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong>. Na base, <strong>R$ 7,80 para o motorista</strong> (driver_payout, 78%) e <strong>R$ 2,20 para a empresa</strong> (platform_fee, 22%); o km extra segue a mesma proporção 78/22. Contraproposta só fora da tabela: acima de 10 km ou carga especial.</p>
-      <p class="small mute">Pagamento combinado na confirmação do pedido. O gateway de Pix/cartão ainda não está ativo, então nenhuma cobrança Pix/cartão é gerada pelo site neste momento; não aceitar dinheiro é decisão do dono do MotoJá. Quando houver pagamentos confirmados, os valores abaixo vêm da tabela payments, escrita só pelo servidor de pagamentos.</p>
-    </div>
-
+    <h1>Financeiro</h1>
+    <p class="mute">Preço da tabela, Pix conferido na mão enquanto não há gateway, e acerto semanal por motorista.</p>
+    <div id="avisoMigration"></div>
     <div class="stat-grid">
-      <div class="stat"><b id="fPix">—</b><span>Pix recebidos (pagos)</span></div>
+      <div class="stat"><b id="fPix">—</b><span>Pix confirmados</span></div>
       <div class="stat"><b id="fTaxa">—</b><span>Taxa da plataforma</span></div>
-      <div class="stat"><b id="fRepasse">—</b><span>Repasse total aos motoristas</span></div>
-      <div class="stat"><b id="fEntregas">—</b><span>Entregas pagas</span></div>
+      <div class="stat"><b id="fRepassePendente">—</b><span>Repasse a pagar</span></div>
+      <div class="stat"><b id="fAguardando">—</b><span>Pedidos aguardando Pix</span></div>
     </div>
-
-    <h2>Repasse por entregador</h2>
-    <div id="porMotorista"></div>
-
-    <h2>Todas as entregas pagas</h2>
+    <h2>Preço da tabela</h2>
+    <div id="editorPreco"></div>
+    <h2>Pix aguardando conferência</h2>
+    <p class="small mute">Confira no seu banco e confirme aqui com a referência do comprovante. O valor nasce do pedido, nunca é digitado.</p>
+    <div id="pixPendentes"></div>
+    <h2>Acerto semanal por motorista</h2>
+    <div class="ag-toolbar">
+      <button class="btn btn-line btn-sm" id="semanaAnterior" type="button">← Semana anterior</button>
+      <strong id="semanaRotulo"></strong>
+      <button class="btn btn-line btn-sm" id="semanaSeguinte" type="button">Semana seguinte →</button>
+    </div>
+    <div id="acerto"></div>
+    <h2>Pagamentos confirmados</h2>
     <div id="list"></div>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=30"></script>
+<script src="../app.js?v=31"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-financeiro.js?v=26"></script>
+<script src="../js/admin-financeiro.js?v=27"></script>
 </body>
 </html>

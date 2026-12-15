@@ -235,21 +235,25 @@
      A trava de verdade é o servidor (migration-usuarios-niveis);
      aqui o menu some e o acesso direto é barrado na tela. */
   var ADMIN_AREAS = [
+    ['agora', 'Agora', 'agora.html'],
     ['motoristas', 'Motoristas', 'motoristas.html'],
     ['entregas', 'Entregas', 'entregas.html'],
     ['financeiro', 'Financeiro', 'financeiro.html'],
     ['banners', 'Banners da home', 'banners.html'],
+    ['lojas', 'Lojas', 'lojas.html'],
+    ['ocorrencias', 'Ocorrências', 'ocorrencias.html'],
+    ['relatorios', 'Relatórios', 'relatorios.html'],
     ['usuarios', 'Usuários', 'usuarios.html']
   ];
   var ADMIN_CARGOS = {
     operador: { rotulo: 'Operador', descricao: 'Entregas e motoristas: aprova cadastro e fala com motorista. Sem financeiro nem usuários.',
-      permissoes: { motoristas: 'mexer', entregas: 'mexer', financeiro: 'nenhum', banners: 'nenhum', usuarios: 'nenhum' } },
+      permissoes: { agora: 'mexer', motoristas: 'mexer', entregas: 'mexer', financeiro: 'nenhum', banners: 'nenhum', lojas: 'mexer', ocorrencias: 'mexer', relatorios: 'ver', usuarios: 'nenhum' } },
     suporte: { rotulo: 'Suporte', descricao: 'Pedidos e contato para atender. Não aprova, não bloqueia, não vê dinheiro.',
-      permissoes: { motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'nenhum', usuarios: 'nenhum' } },
+      permissoes: { agora: 'ver', motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'nenhum', lojas: 'ver', ocorrencias: 'mexer', relatorios: 'nenhum', usuarios: 'nenhum' } },
     financeiro: { rotulo: 'Financeiro', descricao: 'Repasses e extrato. Não mexe em cadastro nem usuário.',
-      permissoes: { motoristas: 'nenhum', entregas: 'ver', financeiro: 'mexer', banners: 'nenhum', usuarios: 'nenhum' } },
+      permissoes: { agora: 'ver', motoristas: 'nenhum', entregas: 'ver', financeiro: 'mexer', banners: 'nenhum', lojas: 'nenhum', ocorrencias: 'ver', relatorios: 'mexer', usuarios: 'nenhum' } },
     assistente: { rotulo: 'Assistente', descricao: 'Permissão montada pelo admin total, aba por aba: ver ou mexer.',
-      permissoes: { motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'ver', usuarios: 'nenhum' } }
+      permissoes: { agora: 'ver', motoristas: 'ver', entregas: 'ver', financeiro: 'nenhum', banners: 'ver', lojas: 'ver', ocorrencias: 'ver', relatorios: 'ver', usuarios: 'nenhum' } }
   };
   function adminTotal(profile) {
     /* Padrão seguro: só 'total' explícito é total. Qualquer outro
@@ -274,6 +278,19 @@
     /* Admin limitado nunca gerencia usuários/permissões, nem se o
        JSON customizado disser o contrário. */
     out.usuarios = 'nenhum';
+    /* Agora deriva de entregas e Ocorrências de suporte/entregas,
+       igual ao servidor (admin_can): JSON não fura o teto. */
+    var nivel = { nenhum: 0, ver: 1, mexer: 2 };
+    var nome = ['nenhum', 'ver', 'mexer'];
+    out.agora = nome[Math.min(nivel[out.agora], nivel[out.entregas])];
+    if (profile.admin_role !== 'suporte') {
+      out.ocorrencias = nome[Math.min(nivel[out.ocorrencias], nivel[out.entregas])];
+    }
+    /* Lojas deriva de motoristas (cadastro) e Relatórios do maior
+       entre financeiro e entregas/mexer, igual às leituras do banco. */
+    out.lojas = nome[Math.min(nivel[out.lojas], nivel[out.motoristas])];
+    var tetoRel = Math.max(nivel[out.financeiro], nivel[out.entregas] === 2 ? 1 : 0);
+    out.relatorios = nome[Math.min(nivel[out.relatorios], tetoRel)];
     return out;
   }
   function canAdmin(s, area, acao) {
@@ -298,6 +315,29 @@
          para valer em todas as telas do painel sem duplicar o link
          no HTML de cada uma (na tela de MFA ele já vem no HTML). */
       var nav = document.querySelector('.side nav');
+      if (nav && !nav.querySelector('a[href="agora.html"]')) {
+        var agoraLink = document.createElement('a');
+        agoraLink.href = 'agora.html';
+        agoraLink.textContent = 'Agora';
+        if (/\/agora\.html$/.test(location.pathname)) agoraLink.className = 'on';
+        nav.insertBefore(agoraLink, nav.firstChild);
+      }
+      if (nav && !nav.querySelector('a[href="ocorrencias.html"]')) {
+        var ocLink = document.createElement('a');
+        ocLink.href = 'ocorrencias.html';
+        ocLink.textContent = 'Ocorrências';
+        if (/\/ocorrencias\.html$/.test(location.pathname)) ocLink.className = 'on';
+        var usuariosL = nav.querySelector('a[href="usuarios.html"]');
+        nav.insertBefore(ocLink, usuariosL || document.getElementById('logoutLink'));
+      }
+      [['lojas.html', 'Lojas'], ['relatorios.html', 'Relatórios']].forEach(function (par) {
+        if (!nav || nav.querySelector('a[href="' + par[0] + '"]')) return;
+        var link = document.createElement('a');
+        link.href = par[0]; link.textContent = par[1];
+        if (location.pathname.split('/').pop() === par[0]) link.className = 'on';
+        nav.insertBefore(link, nav.querySelector('a[href="usuarios.html"]')
+          || document.getElementById('logoutLink'));
+      });
       if (nav && !nav.querySelector('a[href="mfa.html"]')) {
         var mfaLink = document.createElement('a');
         mfaLink.href = 'mfa.html';
@@ -351,7 +391,7 @@
   function afterLoginUrl(s) {
     var next = new URLSearchParams(location.search).get('next');
     if (next && /^[a-z0-9._-]+\.html(\?.*)?$/i.test(next)) return next;
-    if (s && s.role === 'admin') return isAdminHost() ? 'motoristas.html' : 'https://' + ADMIN_HOST + '/motoristas.html';
+    if (s && s.role === 'admin') return isAdminHost() ? 'agora.html' : 'https://' + ADMIN_HOST + '/agora.html';
     if (s && s.role === 'driver') return isMotoristaHost() ? 'motorista.html' : MOTORISTA_ORIGIN + '/motorista.html';
     return isEmpresasHost() ? 'dashboard.html' : EMPRESAS_ORIGIN + '/dashboard.html';
   }
@@ -553,6 +593,70 @@
     return sb().rpc('admin_add_user_note', { p_user_id: id, p_note: note });
   }
 
+  /* ---------- Gestão do admin (migration-gestao-admin) ---------- */
+  function waPersonLink(phone, text) {
+    var d = soDigitos(phone);
+    if (!telefoneValido(d)) return null;
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    return 'https://wa.me/' + d + '?text=' + encodeURIComponent(text || '');
+  }
+  function adminSetOrdersPaused(paused, message) {
+    return sb().rpc('admin_set_orders_paused',
+      { p_paused: !!paused, p_message: message || null });
+  }
+  function adminCancelJob(kind, id, reason) {
+    return sb().rpc('admin_cancel_job',
+      { p_kind: kind, p_id: id, p_reason: reason });
+  }
+  function adminReassignDriver(kind, id, driverId) {
+    return sb().rpc('admin_reassign_driver',
+      { p_kind: kind, p_id: id, p_driver_id: driverId });
+  }
+  function adminConfirmPix(kind, id, proofNote) {
+    return sb().rpc('admin_confirm_pix',
+      { p_kind: kind, p_id: id, p_proof_note: proofNote || null });
+  }
+  function adminSetPayoutPaid(driverId, paid, from, to, paymentId) {
+    return sb().rpc('admin_set_payout_paid', {
+      p_driver_id: driverId, p_paid: !!paid,
+      p_from: from || null, p_to: to || null,
+      p_payment_id: paymentId || null
+    });
+  }
+  function adminUpdatePricing(p) {
+    return sb().rpc('admin_update_pricing', {
+      p_base_price: p.basePrice, p_base_km: p.baseKm,
+      p_driver_share: p.driverShare, p_per_km_extra: p.perKmExtra,
+      p_counter_offer_above_km: p.counterAboveKm
+    });
+  }
+  function adminCreateTicket(t) {
+    return sb().rpc('admin_create_ticket', {
+      p_category: t.category, p_subject: t.subject, p_message: t.message,
+      p_order_id: t.orderId || null, p_ride_id: t.rideId || null,
+      p_priority: t.priority || 3
+    });
+  }
+  function adminUpdateTicket(id, status, note) {
+    return sb().rpc('admin_update_ticket', {
+      p_ticket_id: id, p_status: status, p_resolution_note: note || null
+    });
+  }
+  function adminCreateStore(d) {
+    return sb().rpc('admin_create_store', {
+      p_name: d.name, p_segment: d.segment, p_address: d.address || null,
+      p_phone: d.phone || null, p_cnpj: d.cnpj || null,
+      p_owner_id: d.ownerId || null, p_description: d.description || null
+    });
+  }
+  function adminReviewStore(id, action, reason) {
+    return sb().rpc('admin_review_store',
+      { p_store_id: id, p_action: action, p_reason: reason || null });
+  }
+  function adminSetStoreActive(id, active) {
+    return sb().rpc('admin_set_store_active',
+      { p_store_id: id, p_active: !!active });
+  }
   function adminReleaseCounterOffer(kind, id) {
     return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
@@ -623,6 +727,13 @@
     startPhoneVerification: startPhoneVerification,
     confirmPhoneVerification: confirmPhoneVerification,
     adminReviewDocument: adminReviewDocument,
+    waPersonLink: waPersonLink,
+    adminSetOrdersPaused: adminSetOrdersPaused, adminCancelJob: adminCancelJob,
+    adminReassignDriver: adminReassignDriver, adminConfirmPix: adminConfirmPix,
+    adminSetPayoutPaid: adminSetPayoutPaid, adminUpdatePricing: adminUpdatePricing,
+    adminCreateTicket: adminCreateTicket, adminUpdateTicket: adminUpdateTicket,
+    adminCreateStore: adminCreateStore, adminReviewStore: adminReviewStore,
+    adminSetStoreActive: adminSetStoreActive,
     adminReleaseCounterOffer: adminReleaseCounterOffer,
     expireOffers: expireOffers, driverSetOnline: driverSetOnline,
     driverHeartbeat: driverHeartbeat, driverMyOffer: driverMyOffer,

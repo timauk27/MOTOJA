@@ -161,7 +161,7 @@
    "source": "/(.*)\\.html"
   },
   {
-   "source": "/(motoristas|entregas|financeiro|banners|usuarios|mfa).html",
+   "source": "/(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|relatorios|usuarios|mfa).html",
    "has": [
     {
      "type": "host",
@@ -298,7 +298,7 @@
   },
   {
    "source": "/",
-   "destination": "/motoristas.html",
+   "destination": "/agora.html",
    "permanent": false,
    "has": [
     {
@@ -343,7 +343,7 @@
  "trailingSlash": false,
  "rewrites": [
   {
-   "source": "/:page(motoristas|entregas|financeiro|banners|usuarios|mfa).html",
+   "source": "/:page(agora|motoristas|entregas|financeiro|banners|lojas|ocorrencias|relatorios|usuarios|mfa).html",
    "destination": "/admin/:page.html",
    "has": [
     {
