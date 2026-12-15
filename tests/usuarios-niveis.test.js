@@ -20,7 +20,9 @@ test('linha da lista não expõe e-mail nem telefone', () => {
   for (const proibido of ['u.email', 'u.phone', 'blocked_reason', 'created_at']) {
     assert.ok(!linha.includes(proibido), 'linha expõe ' + proibido);
   }
-  for (const esperado of ['u.full_name', 'cargoDe(u)', 'data-ficha', 'Bloqueado']) {
+  /* Pacote 3: badge de status vem de statusDe(u)
+     (Ativo/Bloqueado/Arquivado/Anonimizado). */
+  for (const esperado of ['u.full_name', 'cargoDe(u)', 'data-ficha', 'statusDe(u)']) {
     assert.ok(linha.includes(esperado), 'linha sem ' + esperado);
   }
 });

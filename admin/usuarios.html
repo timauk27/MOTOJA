@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=27">
+<link rel="stylesheet" href="../styles.css?v=30">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -74,19 +74,21 @@
           <option value="">Todos</option>
           <option value="ativo">Ativos</option>
           <option value="bloqueado">Bloqueados</option>
+          <option value="arquivado">Arquivados</option>
+          <option value="anonimizado">Anonimizados</option>
         </select>
       </label>
     </div>
     <p class="small mute" id="unContagem" aria-live="polite"></p>
     <div id="list"></div>
-    <p class="small mute gm-rodape">Regra do poder: só admin total cria admin, muda cargo/permissão e bloqueia. Admin limitado nunca gerencia usuários. Promover a admin total pede confirmação digitada. Toda ação de gestão fica registrada no histórico da ficha. Mudar nível não cria cadastro de motorista nem de loja.</p>
+    <p class="small mute gm-rodape">Regra do poder: só admin total cria admin, muda cargo/permissão e bloqueia. Admin limitado nunca gerencia usuários. Promover a admin total pede confirmação digitada. Toda ação de gestão fica registrada no histórico da ficha. Mudar nível não cria cadastro de motorista nem de loja. Na ficha do cliente, admin total edita nome/telefone, arquiva e anonimiza (LGPD) com motivo — motorista se mexe na tela Motoristas.</p>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=31"></script>
+<script src="../app.js?v=34"></script>
 <script src="../js/captcha.js?v=1"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-usuarios.js?v=26"></script>
+<script src="../js/admin-usuarios.js?v=27"></script>
 </body>
 </html>

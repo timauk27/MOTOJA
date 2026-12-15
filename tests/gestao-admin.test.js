@@ -52,8 +52,12 @@ test('item 3: detalhe com timeline, reatribuir, cancelar com motivo, Zap, busca'
 
 test('item 4: confirmar Pix manual com comprovante e acerto semanal', () => {
   const js = ler('js/admin-financeiro.js');
-  for (const trecho of ['adminConfirmPix', 'proof', 'adminSetPayoutPaid',
-    'semanaAnterior', 'Marcar repasse pago', 'payout_status']) {
+  /* Pacote 3: Pix com referência + motivo e acerto semanal novo
+     (adminWeeklySettlement) substituíram as chamadas antigas na
+     tela; as RPCs antigas continuam na migration de gestão. */
+  for (const trecho of ['adminConfirmPixWithReason', 'proof',
+    'adminWeeklySettlement', 'semanaAnterior', 'Marcar acerto pago',
+    'payout_status']) {
     assert.ok(js.includes(trecho), 'Financeiro sem: ' + trecho);
   }
   assert.ok(sql.includes("admin_can('financeiro', 'mexer')"), 'Pix/acerto sem trava financeiro');

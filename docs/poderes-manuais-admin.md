@@ -1,11 +1,13 @@
-# Poderes manuais do admin — Pacote 1: Motoristas + Pacote 2: Pedido manual (2026-12-15)
+# Poderes manuais do admin — Pacote 1: Motoristas + Pacote 2: Pedido manual + Pacote 3: Financeiro manual e clientes (2026-12-15)
 
 Rótulos: **pronto** (testado), **escrito** (no código, não provado
 contra o banco real), **pendente** (dizendo de quem depende).
 
 Pacote 1 é o de **motoristas**; Pacote 2 é o de **pedido manual**
-(entregas/corridas criadas e corrigidas na mão pelo gestor). O
-Pacote 3 (financeiro) ainda não foi mexido.
+(entregas/corridas criadas e corrigidas na mão pelo gestor);
+Pacote 3 é o de **financeiro manual + clientes** (bônus/multa/
+ajuste, acerto semanal com lançamentos, Pix com motivo e editar/
+arquivar/anonimizar cliente).
 
 ## Pacote 1 — Motoristas: escrito (código publicado; servidor depende da migration)
 
@@ -175,7 +177,7 @@ na leitura) e as ações novas recusam no servidor.
   Reembolso com pagamento confirmado nunca passa do pago menos o
   já reembolsado; sem pagamento confirmado, registra como devolução
   pendente para o financeiro conferir. Sem gateway: a devolução é
-  manual e o Pacote 3 acerta.
+  manual e o Pacote 3 marca a devolução como feita.
 - **`financial_adjustments` nasce neste pacote** (não espera o P3),
   já desenhada para bônus/multa/ajuste do motorista: `driver_id`,
   `order_id`, `ride_id`, `kind`
@@ -191,6 +193,105 @@ na leitura) e as ações novas recusam no servidor.
   Pacote 1 + motivo no audit + `deliveries` acompanhando o motorista
   novo). A `admin_reassign_driver` antiga continua existindo para
   compatibilidade, mas a tela não usa mais.
+
+## Pacote 3 — Financeiro manual + clientes: escrito (código publicado; servidor depende da migration)
+
+Telas `admin/financeiro.html` + `js/admin-financeiro.js` e
+`admin/usuarios.html` + `js/admin-usuarios.js`, helpers em `app.js`
+e migration `supabase/migration-poderes-financeiro-2026-12-15.sql`.
+Toda escrita é por RPC `security definer` com `admin_can` da área
+(`financeiro/mexer` ou `usuarios/mexer`), motivo obrigatório
+(`admin_manual_reason`, 3 a 500 caracteres) e `audit_write`. Quem
+só vê não vê botão de mexer. Sem a migration, as telas avisam, as
+listas continuam abrindo com os dados antigos e as ações novas
+recusam no servidor — **sem fallback silencioso** para as RPCs
+antigas sem motivo.
+
+### Financeiro (`financeiro/mexer`)
+
+- **Lançamento manual** (`admin_add_financial_adjustment`): bônus,
+  multa ou ajuste para motorista cadastrado, valor **com sinal
+  validado pelo kind** no servidor (bônus `> 0`, multa `< 0` —
+  a multa do desenho é `penalty`, não `fine` —, ajuste com o sinal
+  informado), motivo obrigatório e **data de competência**
+  (`financial_adjustments.competence_date`, coluna nova; linhas
+  antigas do Pacote 2 ganham a data de criação no backfill).
+  Nasce `pending`. Teto de segurança de R$ 50.000 por lançamento.
+  Desconto/reembolso de pedido não nasce aqui (é do Pacote 2).
+  Motorista anonimizado não recebe lançamento novo.
+- **Liquidar/voltar ajuste** (`admin_set_adjustment_settled`):
+  marca um lançamento `settled` ou volta para `pending`, com
+  motivo. Vale para bônus/multa/ajuste e para reembolso (marcar a
+  devolução ao cliente como feita). Desconto é custo da empresa,
+  já nasce liquidado e não mexe aqui; cancelado também não.
+- **Confirmar Pix com referência + motivo**
+  (`admin_confirm_pix_with_reason`): referência do comprovante e
+  motivo passam a ser obrigatórios na tela. É um wrapper da
+  `admin_confirm_pix` existente (que continua valendo para
+  compatibilidade) + um segundo `audit_write` com o motivo.
+- **Acerto semanal** (`admin_weekly_settlement`): numa transação
+  só, soma repasse das corridas pagas no período + bônus/multas/
+  ajustes com competência no período, marca `payments` pendentes
+  como pagos e ajustes pendentes como liquidados (ou desfaz os
+  dois), com motivo obrigatório e audit com os totais. Devolve
+  corridas, bônus, multas, ajustes, **líquido** e quantas linhas
+  mudaram. Desconto/reembolso **não** entram no líquido (empresa/
+  cliente). `admin_set_payout_paid` antiga continua existindo,
+  mas a tela não usa mais.
+- **Líquido negativo não é fingido como pago**: com líquido `< 0`,
+  nada é marcado pago/liquidado, o audit registra
+  `weekly_settlement_negative` com os totais e o motivo, e a RPC
+  devolve `negative=true` + aviso para a tela mostrar. O saldo
+  devedor continua pendente na semana dele (ver limites).
+- **Tela**: seção Lançamentos manuais (formulário motorista/tipo/
+  valor/motivo/data, lista com filtro de período — semana
+  selecionada ou todos — e de status, liquidar/voltar), acerto
+  semanal com colunas de bônus/multas/ajustes/líquido/a pagar/já
+  pago e botões pedindo o motivo, Pix pedindo referência + motivo
+  e **CSV financeiro da semana** (pagamentos + lançamentos do
+  período, separador `;`, decimal com vírgula, BOM — mesmo padrão
+  dos relatórios). O card "Repasse a pagar" soma corridas
+  pendentes + lançamentos pendentes do motorista.
+
+### Clientes (`usuarios/mexer` = só admin total)
+
+Decisão de segurança: editar/arquivar/anonimizar cliente usa
+`admin_can('usuarios','mexer')`, que no servidor é **só do admin
+total** (limitado nunca gerencia usuários) — não é
+`entregas/mexer`. Colunas novas em `profiles`: `archived_at`,
+`archived_by`, `archive_reason` (o `anonymized_*` já veio do
+Pacote 1). Arquivar cliente (conta) é diferente de arquivar
+motorista (Pacote 1, que não mexe na conta).
+
+- **Editar nome/telefone** (`admin_update_customer`): motivo
+  obrigatório, telefone validado (`telefone_valido`, vazio limpa),
+  **não muda e-mail nem nível**. Antes/depois no audit.
+- **Arquivar/desarquivar** (`admin_archive_customer`): motivo
+  obrigatório, `is_active` false/true sem apagar histórico.
+  Desarquivar **não** desfaz bloqueio separado (`blocked_at`):
+  se estiver bloqueado, continua inativo até desbloquear.
+- **Anonimizar (LGPD)** (`admin_anonymize_customer`): motivo +
+  confirmação digitada `ANONIMIZAR` conferida **no servidor**.
+  Apaga nome/telefone/e-mail do perfil, `guest_name`/
+  `guest_phone` e observações dos pedidos/corridas em que ele é
+  `customer_id`, texto das notas internas e dos chamados
+  (`support_tickets`), e as chaves identificáveis do audit antigo
+  da ficha; desativa e arquiva a conta. Preserva valores e
+  histórico financeiro agregado (pedidos, corridas, pagamentos,
+  ajustes e totais). Não há tabela `customers` separada neste
+  schema (o cliente é o `profiles`); se um dia existir, a RPC
+  limpa as colunas identificáveis conhecidas dela. Recusa com
+  entrega/corrida ativa (o motorista precisa do contato).
+- **Travas comuns**: conta de admin e a própria conta não são
+  arquivadas/anonimizadas; conta com cadastro de motorista (linha
+  em `drivers` ou nível motorista) é recusada aqui e mandada para
+  a tela Motoristas (fluxo do Pacote 1); loja/empresa também não
+  é cliente aqui.
+- **Tela**: na ficha do cliente, editar nome/telefone com motivo,
+  arquivar/desarquivar e anonimizar com confirmação digitada;
+  filtro de status ganha **Arquivados** e **Anonimizados**; a
+  lista continua limpa (só nome, nível/cargo e status — nenhum
+  dado novo exposto).
 
 ## Limites honestos
 
@@ -236,7 +337,28 @@ na leitura) e as ações novas recusam no servidor.
 - Rodar de novo uma migration antiga depois da do Pacote 2 pode
   desfazer partes dela (ex.: `migration-gestao-admin` recria a trava
   de pausa sem o furo manual): nesse caso, rode a do Pacote 2 de
-  novo por último.
+  novo por último. O mesmo vale para o Pacote 3: re-rodar migration
+  antiga depois dele pede re-rodar a do Pacote 3 por último.
+- **Saldo negativo do acerto não é transportado sozinho** para a
+  semana seguinte: fica pendente na semana dele, registrado no
+  audit. Para compensar, o gestor combina com o motorista e lança
+  o ajuste correspondente na competência certa (ou liquida item a
+  item com motivo) — o sistema não inventa dívida nem pagamento.
+- **Acerto semanal é registro, não transferência**: marcar pago
+  não move dinheiro (sem gateway/split ainda); o Pix do repasse
+  continua manual fora do sistema, e o motivo deve dizer como foi
+  pago.
+- **Pedido guest sem `customer_id` não é anonimizado junto** com o
+  cliente: telefone igual não prova que é a mesma pessoa. Se um
+  guest pedir exclusão, é tratar o pedido dele caso a caso.
+- Endereços de origem/destino dos pedidos do cliente anonimizado
+  permanecem como registro do serviço/financeiro (mesmo limite do
+  Pacote 1); o que some é nome/telefone/observação e o vínculo
+  identificável no perfil.
+- Anonimizar cliente também não apaga o login no Supabase Auth
+  (conta desativada no perfil; remover no painel Auth é manual),
+  e o motivo digitado fica no audit — não escreva dado pessoal no
+  motivo.
 
 ## Pendente (de quem depende)
 
@@ -248,32 +370,59 @@ na leitura) e as ações novas recusam no servidor.
   arquivar, anonimizar, excluir sem histórico; criar pedido manual
   com distância e com valor manual, atribuir motorista, forçar
   entregue, reabrir, corrigir endereço/valor, registrar desconto e
-  reembolso, e conferir o `audit_log` de cada passo.
+  reembolso; lançar bônus e multa com competência, confirmar Pix
+  com referência + motivo, acerto semanal e desfazer, líquido
+  negativo (nada marca pago), liquidar ajuste sozinho, exportar o
+  CSV da semana, editar cliente, arquivar/desarquivar e anonimizar
+  cliente de teste — e conferir o `audit_log` de cada passo.
 - **Controlador LGPD / advogado**: validar o texto e o alcance da
   anonimização (o que preservar e por quanto tempo) antes de usar
   com pessoa real.
 
-## Ordem das migrations
+## Ordem final das migrations
 
+Ordem completa, do zero até o Pacote 3. As que já rodaram não
+precisam rodar de novo; os pré-voos abortam sem aplicar nada
+nomeando a que falta, então rodar fora de ordem não quebra o
+banco — só não aplica.
+
+0. Base (schema inicial do banco, fora deste pacote):
+   `migration-dispatch.sql`, `migration-p0-auditoria.sql`
+   (`audit_write`/`audit_log`, `calculate_price`, token guest) e
+   `migration-seguranca-2026-12-14.sql`.
 1. `migration-subdominios-publico.sql` (service_mode)
 2. `migration-gestao-motoristas-2026-12-14.sql`
-   (registration_state, validações, dispatch por modalidade,
-   mototaxi_authorized)
-3. `migration-admin-permissoes-mfa-2026-12-14.sql`
-   (permissões/MFA, admin_can)
-4. `migration-gestao-admin-2026-12-14.sql`
-   (gestão: pausa, reatribuir, cancelar com motivo)
-5. `migration-bastidores-2026-12-14.sql` (bastidores)
-6. `migration-poderes-motoristas-2026-12-15.sql`
-   (poderes motoristas, driver_block_reason)
-7. `migration-poderes-pedido-manual-2026-12-15.sql`
-   (poderes pedido manual, financial_adjustments)
-8. financeiro (Pacote 3, ainda não existe)
+   (registration_state, validações `telefone_valido` etc.,
+   dispatch por modalidade, mototaxi_authorized)
+3. `migration-usuarios-niveis-2026-12-14.sql`
+   (admin_level/cargo/permissões, blocked_*, admin_user_notes)
+4. `migration-admin-permissoes-mfa-2026-12-14.sql`
+   (permissões/MFA, admin_can — usuarios/auditoria/preço-mexer só
+   admin total)
+5. `migration-gestao-admin-2026-12-14.sql`
+   (gestão: pausa, reatribuir, cancelar com motivo, payments
+   confirmed_*/proof_note/payout_*, admin_confirm_pix,
+   admin_set_payout_paid)
+6. `migration-bastidores-2026-12-14.sql` (bastidores)
+7. `migration-poderes-motoristas-2026-12-15.sql`
+   (Pacote 1: poderes motoristas, driver_block_reason,
+   profiles.anonymized_*)
+8. `migration-poderes-pedido-manual-2026-12-15.sql`
+   (Pacote 2: pedido manual, financial_adjustments,
+   admin_manual_reason)
+9. `migration-poderes-financeiro-2026-12-15.sql`
+   (Pacote 3: financeiro manual + clientes,
+   financial_adjustments.competence_date, profiles.archived_*)
 
-A base P0 (`audit_write`/`audit_log`, `calculate_price`, token
-guest) precisa existir antes. Os pré-voos abortam sem aplicar nada
-se `admin_can`/`audit_write` faltarem; o do Pacote 2 também exige
-`driver_block_reason` (Pacote 1) e a pausa da gestão. As migrations
-são idempotentes onde dá: rodar de novo não apaga dado nem desfaz
-suspensão/arquivo/anonimização, desconto/reembolso ou pedido
-encerrado já registrados.
+Os pré-voos abortam sem aplicar nada se `admin_can`/`audit_write`
+faltarem; o do Pacote 2 também exige `driver_block_reason`
+(Pacote 1) e a pausa da gestão; o do Pacote 3 exige
+`financial_adjustments` + `admin_manual_reason` (Pacote 2 — sem
+eles, aborta mandando rodar o Pacote 2 antes, sem criar a tabela
+fora de ordem), as colunas de gestão de `payments` e o Pacote 1.
+As migrations são idempotentes onde dá: rodar de novo não apaga
+dado nem desfaz suspensão/arquivo/anonimização, desconto/
+reembolso, pedido encerrado, lançamento, liquidação ou acerto já
+registrados. Re-rodar uma migration antiga depois dos pacotes
+pode desfazer partes deles: nesse caso, re-rode os pacotes na
+ordem (1, 2, 3) por último.

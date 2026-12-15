@@ -695,6 +695,52 @@
     });
   }
 
+  /* ---------- Poderes manuais: financeiro + clientes (Pacote 3, 2026-12-15) ----------
+     RPCs da migration-poderes-financeiro-2026-12-15.sql: financeiro
+     exige admin_can('financeiro','mexer'), cliente exige
+     admin_can('usuarios','mexer') (só admin total no servidor),
+     motivo obrigatório em tudo. Sem a migration rodada, o servidor
+     recusa e a tela mostra o erro honesto (sem fallback silencioso:
+     confirmar Pix e acerto NÃO caem nas RPCs antigas sem motivo). */
+  function adminAddFinancialAdjustment(driverId, kind, amount, reason, competenceDate) {
+    return sb().rpc('admin_add_financial_adjustment', {
+      p_driver_id: driverId, p_kind: kind, p_amount: amount,
+      p_reason: reason, p_competence_date: competenceDate || null
+    });
+  }
+  function adminSetAdjustmentSettled(adjustmentId, settled, reason) {
+    return sb().rpc('admin_set_adjustment_settled', {
+      p_adjustment_id: adjustmentId, p_settled: !!settled, p_reason: reason
+    });
+  }
+  function adminConfirmPixWithReason(kind, id, proofNote, reason) {
+    return sb().rpc('admin_confirm_pix_with_reason', {
+      p_kind: kind, p_id: id, p_proof_note: proofNote, p_reason: reason
+    });
+  }
+  function adminWeeklySettlement(driverId, from, to, paid, reason) {
+    return sb().rpc('admin_weekly_settlement', {
+      p_driver_id: driverId, p_from: from, p_to: to,
+      p_paid: !!paid, p_reason: reason
+    });
+  }
+  function adminUpdateCustomer(id, fullName, phone, reason) {
+    return sb().rpc('admin_update_customer', {
+      p_customer_id: id, p_full_name: fullName,
+      p_phone: phone || null, p_reason: reason
+    });
+  }
+  function adminArchiveCustomer(id, archive, reason) {
+    return sb().rpc('admin_archive_customer', {
+      p_customer_id: id, p_archive: !!archive, p_reason: reason
+    });
+  }
+  function adminAnonymizeCustomer(id, reason, confirmation) {
+    return sb().rpc('admin_anonymize_customer', {
+      p_customer_id: id, p_reason: reason, p_confirmation: confirmation
+    });
+  }
+
   /* ---------- Gestão de usuários (RPCs; migration-usuarios-niveis) ---------- */
   function adminSetUserAccess(id, role, level, cargo, permissions) {
     return sb().rpc('admin_set_user_access', {
@@ -861,6 +907,13 @@
     adminCorrectJob: adminCorrectJob,
     adminRegisterJobAdjustment: adminRegisterJobAdjustment,
     adminReassignDriverManual: adminReassignDriverManual,
+    adminAddFinancialAdjustment: adminAddFinancialAdjustment,
+    adminSetAdjustmentSettled: adminSetAdjustmentSettled,
+    adminConfirmPixWithReason: adminConfirmPixWithReason,
+    adminWeeklySettlement: adminWeeklySettlement,
+    adminUpdateCustomer: adminUpdateCustomer,
+    adminArchiveCustomer: adminArchiveCustomer,
+    adminAnonymizeCustomer: adminAnonymizeCustomer,
     telefoneValido: telefoneValido, telefoneE164: telefoneE164, cpfValido: cpfValido,
     placaValida: placaValida, cnhValida: cnhValida, anosDesde: anosDesde,
     driverMissing: driverMissing, driverQueue: driverQueue,

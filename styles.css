@@ -649,3 +649,7 @@ tr.pending-row td{background:#FFFBEB}
 .ag-coords summary{font-size:13.5px;font-weight:700;color:var(--navy);cursor:pointer}
 .ag-coords .ag-grid2{margin-top:12px}
 @media (max-width:640px){.ag-btn-manual{width:100%}}
+
+/* Poderes manuais do admin — Pacote 3 financeiro + clientes (2026-12-15) */
+.fin-scroll{overflow-x:auto}
+.fin-negativo{color:#B91C1C;font-weight:800}

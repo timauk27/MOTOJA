@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=27">
+<link rel="stylesheet" href="../styles.css?v=30">
 <script src="../config.js?v=22"></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -47,7 +47,7 @@
   </aside>
   <main class="main">
     <h1>Financeiro</h1>
-    <p class="mute">Preço da tabela, Pix conferido na mão enquanto não há gateway, e acerto semanal por motorista.</p>
+    <p class="mute">Preço da tabela, Pix conferido na mão enquanto não há gateway, lançamentos manuais (bônus/multa/ajuste) e acerto semanal por motorista somando corridas + lançamentos.</p>
     <div id="avisoMigration"></div>
     <div class="stat-grid">
       <div class="stat"><b id="fPix">—</b><span>Pix confirmados</span></div>
@@ -60,11 +60,33 @@
     <h2>Pix aguardando conferência</h2>
     <p class="small mute">Confira no seu banco e confirme aqui com a referência do comprovante. O valor nasce do pedido, nunca é digitado.</p>
     <div id="pixPendentes"></div>
+    <h2>Lançamentos manuais</h2>
+    <p class="small mute">Bônus, multa ou ajuste do motorista, com motivo e data de competência (a semana a que o lançamento pertence). Nasce pendente e entra no acerto semanal. Desconto/reembolso de pedido nasce na tela de Entregas.</p>
+    <div id="lancamentoForm"></div>
+    <div class="ag-toolbar">
+      <label>Período
+        <select id="filtroAjustePeriodo">
+          <option value="todos">Todos</option>
+          <option value="semana">Semana selecionada</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="filtroAjusteStatus">
+          <option value="">Todos</option>
+          <option value="pending">Pendentes</option>
+          <option value="settled">Liquidados</option>
+          <option value="cancelled">Cancelados</option>
+        </select>
+      </label>
+    </div>
+    <div id="lancamentosLista"></div>
     <h2>Acerto semanal por motorista</h2>
+    <p class="small mute">Líquido = repasse das corridas pagas na semana + bônus − multas ± ajustes da competência. Marcar pago pede o motivo e liquida corridas e lançamentos juntos. Líquido negativo não é marcado como pago: fica pendente e a tela avisa.</p>
     <div class="ag-toolbar">
       <button class="btn btn-line btn-sm" id="semanaAnterior" type="button">← Semana anterior</button>
       <strong id="semanaRotulo"></strong>
       <button class="btn btn-line btn-sm" id="semanaSeguinte" type="button">Semana seguinte →</button>
+      <button class="btn btn-line btn-sm" id="btnCsvFinanceiro" type="button">Exportar CSV da semana</button>
     </div>
     <div id="acerto"></div>
     <h2>Pagamentos confirmados</h2>
@@ -73,8 +95,8 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="../app.js?v=31"></script>
+<script src="../app.js?v=34"></script>
 <script src="../js/admin-alertas.js?v=24"></script>
-<script src="../js/admin-financeiro.js?v=27"></script>
+<script src="../js/admin-financeiro.js?v=28"></script>
 </body>
 </html>

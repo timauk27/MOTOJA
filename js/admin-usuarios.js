@@ -1,4 +1,11 @@
-/* Usuários e níveis com escalabilidade (2026-12-14).
+/* Usuários e níveis com escalabilidade (2026-12-14) + poderes de
+   cliente do Pacote 3 (2026-12-15): na ficha do cliente, editar
+   nome/telefone, arquivar/desarquivar e anonimizar (LGPD), sempre
+   com motivo e só admin total no servidor
+   (admin_can('usuarios','mexer');
+   migration-poderes-financeiro-2026-12-15.sql). Sem a migration,
+   a lista abre com os dados antigos e as ações novas recusam.
+   Motorista usa o fluxo do Pacote 1 (tela Motoristas).
    Lista limpa (nome, nível/cargo, status); dado de contato só na
    ficha. Admin total cria admin limitado por cargo com permissão
    ver/mexer por aba. Trava real no servidor:
@@ -11,10 +18,11 @@
   document.getElementById('logoutLink').addEventListener('click', function (e) { e.preventDefault(); MJ.logout(); });
 
   var NIVEIS = { customer: 'Cliente', driver: 'Motorista', store_owner: 'Loja/empresa', admin: 'Admin' };
-  var usuarios = [], fichaId = null, migrationOk = true;
+  var usuarios = [], fichaId = null, migrationOk = true, p3Ok = true;
   var filtro = { q: '', nivel: '', status: '' };
   var COLS = 'id,full_name,email,phone,role,is_active,created_at,updated_at';
   var COLS_NOVAS = ',admin_level,admin_role,admin_permissions,blocked_reason,blocked_at,last_activity_at';
+  var COLS_P3 = ',archived_at,archived_by,archive_reason,anonymized_at,anonymized_by';
 
   function semAcento(t) {
     return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -34,8 +42,14 @@
   }
 
   async function load(reabrirId) {
-    var r = await MJ.sb().from('profiles').select(COLS + COLS_NOVAS)
+    var r = await MJ.sb().from('profiles').select(COLS + COLS_NOVAS + COLS_P3)
       .order('created_at', { ascending: false }).limit(500);
+    p3Ok = !r.error;
+    if (r.error) {
+      /* Sem Pacote 3 (ou sem Pacote 1): tenta sem as colunas novas. */
+      r = await MJ.sb().from('profiles').select(COLS + COLS_NOVAS)
+        .order('created_at', { ascending: false }).limit(500);
+    }
     if (r.error) {
       migrationOk = false;
       r = await MJ.sb().from('profiles').select(COLS)
@@ -44,8 +58,11 @@
     if (r.error) { MJ.toast('Não foi possível ler usuários: ' + MJ.errMsg(r.error)); usuarios = []; }
     else usuarios = r.data || [];
     var aviso = document.getElementById('avisoMigration');
-    aviso.hidden = migrationOk;
-    if (!migrationOk) aviso.textContent = '⚠ Cargos limitados, nota interna, histórico e forçar logout dependem da migration de usuários no painel do Supabase. Até rodar, pelo padrão seguro todo admin sem admin_level total explícito entra como limitado no painel (sem Usuários nem Financeiro) e bloquear grava sem o motivo.';
+    var textosAviso = [];
+    if (!migrationOk) textosAviso.push('⚠ Cargos limitados, nota interna, histórico e forçar logout dependem da migration de usuários no painel do Supabase. Até rodar, pelo padrão seguro todo admin sem admin_level total explícito entra como limitado no painel (sem Usuários nem Financeiro) e bloquear grava sem o motivo.');
+    if (!p3Ok) textosAviso.push('⚠ Editar/arquivar/anonimizar cliente depende da migration-poderes-financeiro-2026-12-15.sql (Pacote 3) rodada no painel, depois dos Pacotes 1 e 2. Até lá a lista abre normal e essas ações são recusadas pelo servidor.');
+    aviso.hidden = !textosAviso.length;
+    aviso.textContent = textosAviso.join(' ');
     render();
     if (reabrirId) {
       var u = usuarios.filter(function (x) { return x.id === reabrirId; })[0];
@@ -54,16 +71,21 @@
   }
 
   /* Linha da lista: SÓ nome, nível/cargo e status. */
+  function statusDe(u) {
+    if (u.anonymized_at) return ['Anonimizado', 'gm-badge-anonimizado'];
+    if (u.archived_at) return ['Arquivado', 'gm-badge-arquivado'];
+    if (u.is_active === false) return ['Bloqueado', 'gm-badge-bloqueado'];
+    return ['Ativo', 'gm-badge-aprovado'];
+  }
   function linha(u) {
-    var bloqueado = u.is_active === false;
+    var st = statusDe(u);
     return '<button type="button" class="gm-row" data-ficha="' + MJ.esc(u.id)
       + '" aria-label="Abrir ficha de ' + MJ.esc(u.full_name || 'usuário') + '">'
       + '<span class="gm-avatar" aria-hidden="true">' + MJ.esc(iniciais(u.full_name)) + '</span>'
       + '<span class="gm-row-main"><strong>' + MJ.esc(u.full_name || 'Sem nome')
       + (u.id === s.user.id ? ' (você)' : '') + '</strong>'
       + '<span class="gm-row-sub">' + MJ.esc(cargoDe(u)) + '</span></span>'
-      + '<span class="gm-badge ' + (bloqueado ? 'gm-badge-bloqueado' : 'gm-badge-aprovado') + '">'
-      + (bloqueado ? 'Bloqueado' : 'Ativo') + '</span>'
+      + '<span class="gm-badge ' + st[1] + '">' + st[0] + '</span>'
       + '<span class="gm-chevron" aria-hidden="true">›</span></button>';
   }
 
@@ -78,7 +100,10 @@
       if (q && semAcento(u.full_name).indexOf(q) === -1) return false;
       if (filtro.nivel && u.role !== filtro.nivel) return false;
       if (filtro.status === 'ativo' && u.is_active === false) return false;
-      if (filtro.status === 'bloqueado' && u.is_active !== false) return false;
+      if (filtro.status === 'bloqueado'
+          && (u.is_active !== false || u.archived_at || u.anonymized_at)) return false;
+      if (filtro.status === 'arquivado' && !u.archived_at) return false;
+      if (filtro.status === 'anonimizado' && !u.anonymized_at) return false;
       return true;
     });
     document.getElementById('unContagem').textContent = vis.length === usuarios.length
@@ -143,6 +168,46 @@
       + '<p class="small mute">Promover a admin total pede confirmação digitada. Rebaixar o último admin total é barrado.</p></section>';
   }
 
+  /* Poderes de cliente (Pacote 3): só na ficha de quem é cliente.
+     Servidor repete tudo: usuarios/mexer (só admin total), motivo,
+     motorista/admin recusados, ANONIMIZAR conferido lá também. */
+  function clienteHtml(u) {
+    if (u.role !== 'customer') return '';
+    if (u.anonymized_at) {
+      return '<section class="gm-bloco"><h3>Cliente — poderes manuais</h3>'
+        + '<p class="small mute">Cliente anonimizado (LGPD) em '
+        + MJ.esc(MJ.when(u.anonymized_at))
+        + '. Nome, telefone e e-mail foram apagados; o histórico financeiro agregado ficou. Não há o que editar, arquivar ou desarquivar.</p></section>';
+    }
+    var arquivado = !!u.archived_at;
+    return '<section class="gm-bloco"><h3>Cliente — poderes manuais</h3>'
+      + (arquivado
+          ? '<div class="gm-falta"><strong>Cliente arquivado</strong> em '
+            + MJ.esc(MJ.when(u.archived_at))
+            + (u.archive_reason ? ' · ' + MJ.esc(u.archive_reason) : '')
+            + '. Conta inativa, histórico preservado.</div>' : '')
+      + '<label class="un-label">Nome<input id="cliNome" maxlength="120" value="'
+      + MJ.esc(u.full_name || '') + '"></label>'
+      + '<label class="un-label">Telefone / Zap (DDD + número; vazio limpa)'
+      + '<input id="cliTelefone" maxlength="20" inputmode="tel" value="'
+      + MJ.esc(u.phone || '') + '"></label>'
+      + '<label class="un-label">Motivo da edição (obrigatório, fica no histórico)'
+      + '<input id="cliMotivo" maxlength="500" placeholder="Ex.: cliente pediu correção pelo Zap"></label>'
+      + '<button class="btn" type="button" data-act="cliente-salvar">Salvar nome/telefone</button>'
+      + '<p class="small mute">E-mail e nível não mudam por aqui. Se esta conta tiver cadastro de motorista, o servidor recusa e manda para a tela Motoristas.</p>'
+      + '<div class="un-ferramentas">'
+      + (arquivado
+          ? '<button class="btn" type="button" data-act="cliente-desarquivar">Desarquivar cliente</button>'
+          : '<button class="btn btn-line" type="button" data-act="cliente-arquivar">Arquivar cliente</button>')
+      + '<button class="btn btn-line gm-btn-perigo" type="button" data-act="cliente-anonimizar">Anonimizar (LGPD)</button>'
+      + '</div>'
+      + '<p class="small mute">Arquivar desativa a conta sem apagar nada; desarquivar reativa (salvo bloqueio separado). '
+      + 'Anonimizar apaga nome/telefone/e-mail, contato dos pedidos e chamados, preserva valores e histórico financeiro, e pede confirmação digitada. '
+      + 'O login no Supabase Auth não é apagado por aqui.'
+      + (p3Ok ? '' : ' Depende da migration do Pacote 3 ainda não rodada: o servidor recusa até lá.')
+      + '</p></section>';
+  }
+
   async function abrirFicha(u) {
     fecharFicha();
     fichaId = u.id;
@@ -171,8 +236,8 @@
       + '<header class="gm-ficha-head">'
       + '<span class="gm-avatar gm-avatar-grande" aria-hidden="true">' + MJ.esc(iniciais(u.full_name)) + '</span>'
       + '<div class="gm-ficha-titulo"><h2>' + MJ.esc(u.full_name || 'Sem nome') + '</h2>'
-      + '<p><span class="gm-badge ' + (bloqueado ? 'gm-badge-bloqueado' : 'gm-badge-aprovado') + '">'
-      + (bloqueado ? 'Bloqueado' : 'Ativo') + '</span> <span class="gm-presenca gm-presenca-clara">'
+      + '<p><span class="gm-badge ' + statusDe(u)[1] + '">'
+      + statusDe(u)[0] + '</span> <span class="gm-presenca gm-presenca-clara">'
       + MJ.esc(cargoDe(u)) + '</span></p></div>'
       + '<button type="button" class="gm-fechar" data-ficha-fechar aria-label="Fechar ficha">✕</button>'
       + '</header><div class="gm-ficha-corpo">'
@@ -193,6 +258,8 @@
       + (u.role === 'admin'
           ? '<section class="gm-bloco"><h3>O que este admin pode</h3><ul class="gm-req">'
             + permissoesHtml(u) + '</ul></section>' : '')
+
+      + clienteHtml(u)
 
       + editorAcessoHtml(u)
 
@@ -424,6 +491,62 @@
       if (rr.error) { MJ.toast('Não foi possível enviar: ' + MJ.errMsg(rr.error)); return; }
       MJ.toast('Link de senha nova enviado para o e-mail da pessoa.');
       return;
+    }
+
+    if (act === 'cliente-salvar') {
+      var nome = document.getElementById('cliNome').value.trim();
+      var telefone = document.getElementById('cliTelefone').value.trim();
+      var motivoCli = document.getElementById('cliMotivo').value.trim();
+      if (nome.length < 2) { MJ.toast('Confira o nome do cliente.'); return; }
+      if (telefone && !MJ.telefoneValido(telefone)) {
+        MJ.toast('Telefone inválido: informe DDD + número.'); return;
+      }
+      if (motivoCli.length < 3) { MJ.toast('Escreva o motivo da edição (fica no histórico).'); return; }
+      b.disabled = true;
+      var rcli = await MJ.adminUpdateCustomer(u.id, nome, telefone || null, motivoCli);
+      b.disabled = false;
+      if (rcli.error) {
+        MJ.toast('Não salvou (migration do Pacote 3 ainda não rodada?): ' + MJ.errMsg(rcli.error));
+        return;
+      }
+      MJ.toast('Nome/telefone do cliente salvos e registrados.');
+      load(u.id); return;
+    }
+
+    if (act === 'cliente-arquivar' || act === 'cliente-desarquivar') {
+      var arquivar = act === 'cliente-arquivar';
+      var motivoArq = prompt(arquivar
+        ? 'Motivo de arquivar ' + (u.full_name || 'este cliente')
+          + ' (conta inativa, histórico preservado; fica no histórico):'
+        : 'Motivo de desarquivar ' + (u.full_name || 'este cliente')
+          + ' (reativa a conta, salvo bloqueio separado):');
+      if (motivoArq === null) return;
+      if (motivoArq.trim().length < 3) { MJ.toast('Escreva o motivo.'); return; }
+      b.disabled = true;
+      var rarq = await MJ.adminArchiveCustomer(u.id, arquivar, motivoArq.trim());
+      b.disabled = false;
+      if (rarq.error) { MJ.toast('Não foi possível: ' + MJ.errMsg(rarq.error)); return; }
+      MJ.toast(arquivar ? 'Cliente arquivado.' : 'Cliente desarquivado.');
+      load(u.id); return;
+    }
+
+    if (act === 'cliente-anonimizar') {
+      var motivoAnon = prompt('Motivo de anonimizar ' + (u.full_name || 'este cliente')
+        + ' (LGPD; fica no histórico, sem o dado apagado):');
+      if (motivoAnon === null) return;
+      if (motivoAnon.trim().length < 3) { MJ.toast('Escreva o motivo.'); return; }
+      var digitadoAnon = prompt('Anonimizar apaga nome, telefone e e-mail, o contato dos pedidos '
+        + 'e os chamados, e desativa a conta. Valores e histórico financeiro ficam.\n'
+        + 'Confirmação forte: digite ANONIMIZAR');
+      if (digitadoAnon !== 'ANONIMIZAR') {
+        MJ.toast('Anonimização cancelada: confirmação não bateu.'); return;
+      }
+      b.disabled = true;
+      var ranon = await MJ.adminAnonymizeCustomer(u.id, motivoAnon.trim(), digitadoAnon);
+      b.disabled = false;
+      if (ranon.error) { MJ.toast('Não anonimizou: ' + MJ.errMsg(ranon.error)); return; }
+      MJ.toast('Cliente anonimizado (LGPD). O login no Auth continua desativado no perfil.');
+      load(u.id); return;
     }
 
     if (act === 'nota') {
