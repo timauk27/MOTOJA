@@ -492,3 +492,83 @@ tr.pending-row td{background:#FFFBEB}
 .mj-turnstile-wrap{margin:14px 0}
 .mj-turnstile{min-height:65px}
 .mj-turnstile-status{margin-top:6px}
+
+/* Gestão de Motoristas redesenhada (2026-12-14): lista limpa sem dado
+   sensível exposto; ficha completa em painel lateral ao clicar. */
+.gm-head h1{font-size:clamp(30px,4vw,42px);color:var(--navy)}
+.gm-head p{max-width:720px}
+.gm-stats{grid-template-columns:repeat(5,1fr)}
+.gm-toolbar{display:grid;grid-template-columns:1fr 220px 220px;gap:14px;margin:18px 0 4px}
+.gm-toolbar label{font-size:13px;font-weight:700;color:var(--navy);display:flex;flex-direction:column;gap:6px;margin:0}
+.gm-secao{margin-top:26px}
+.gm-secao h2{font-size:20px;color:var(--navy);display:flex;align-items:center;gap:10px}
+.gm-count{background:var(--navy);color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px}
+.gm-lista{display:flex;flex-direction:column;gap:10px}
+.gm-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;font:inherit;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.gm-row:hover,.gm-row:focus-visible{border-color:var(--navy);box-shadow:0 6px 18px rgba(11,42,74,.12)}
+.gm-row-pronto{border-color:#F59E0B;background:#FFFBEB}
+.gm-avatar{flex:none;width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--cta);display:flex;align-items:center;justify-content:center;font:800 17px Sora,sans-serif}
+.gm-avatar-grande{width:58px;height:58px;font-size:21px;background:rgba(255,196,0,.16);border:2px solid var(--cta)}
+.gm-row-main{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.gm-row-main strong{font-size:17px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-row-sub{font-size:13.5px;color:var(--mute)}
+.gm-alerta{flex:none;width:24px;height:24px;border-radius:50%;background:#F59E0B;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center}
+.gm-badge{flex:none;font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 11px;white-space:nowrap}
+.gm-badge-pronto{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B}
+.gm-badge-incompleto{background:#EEF2F7;color:#475569;border:1px solid #CBD5E1}
+.gm-badge-expirado{background:#F1F5F9;color:#64748B;border:1px solid #CBD5E1}
+.gm-badge-aprovado{background:#DCFCE7;color:#166534;border:1px solid #86EFAC}
+.gm-badge-bloqueado{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
+.gm-badge-recusado{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
+.gm-presenca{flex:none;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--mute);white-space:nowrap}
+.gm-presenca-clara{color:rgba(255,255,255,.88)}
+.gm-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.gm-dot-on{background:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+.gm-dot-sem-sinal{background:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+.gm-dot-off{background:#94A3B8}
+.gm-chevron{flex:none;font-size:26px;line-height:1;color:var(--mute)}
+.gm-vazio{background:var(--surface);border:1.5px dashed var(--line);border-radius:16px;padding:20px;color:var(--mute);font-size:14.5px}
+.gm-rodape{margin-top:30px;max-width:820px}
+.gm-sem-scroll{overflow:hidden}
+.gm-overlay{position:fixed;inset:0;background:rgba(11,42,74,.55);z-index:70}
+.gm-ficha{position:absolute;top:0;right:0;height:100%;width:min(520px,100%);background:var(--bg);display:flex;flex-direction:column;box-shadow:-18px 0 50px rgba(0,0,0,.3);animation:gm-entra .22s ease-out}
+@keyframes gm-entra{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.gm-ficha-head{flex:none;background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:20px}
+.gm-ficha-titulo{flex:1;min-width:0}
+.gm-ficha-titulo h2{color:#fff;font-size:23px;margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm-ficha-titulo p{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gm-fechar{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:16px;cursor:pointer}
+.gm-fechar:hover{background:rgba(255,255,255,.14)}
+.gm-ficha-corpo{flex:1;overflow:auto;padding:18px 20px 24px}
+.gm-falta{background:#FEF3C7;border:1.5px solid #F59E0B;color:#92400E;border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:14.5px}
+.gm-bloco{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.gm-bloco h3{color:var(--navy);font-size:16px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em}
+.gm-campo{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.gm-campo:last-of-type{border-bottom:0}
+.gm-campo span{color:var(--mute);flex:none}
+.gm-campo strong{text-align:right;color:var(--ink);font-weight:600}
+.gm-contato-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
+.gm-req{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14.5px}
+.gm-req li{display:flex;gap:9px;align-items:center}
+.gm-req-ok span{color:#16A34A;font-weight:900}
+.gm-req-falta{color:var(--mute)}
+.gm-req-falta span{color:#DC2626;font-weight:900}
+.gm-doc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.gm-doc:last-child{border-bottom:0}
+.gm-doc-main{display:flex;flex-direction:column;gap:2px}
+.gm-doc-status{font-size:12.5px;font-weight:700}
+.gm-doc-ok{color:#166534}.gm-doc-bad{color:#991B1B}.gm-doc-wait{color:#92400E}
+.gm-doc-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.gm-historico{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.gm-ficha-acoes{flex:none;display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px;background:var(--surface);border-top:1.5px solid var(--line)}
+.gm-ficha-acoes .btn{flex:1;min-width:140px}
+@media (max-width:900px){.gm-stats{grid-template-columns:repeat(3,1fr)}.gm-toolbar{grid-template-columns:1fr 1fr}.gm-busca{grid-column:1/-1}}
+@media (max-width:640px){
+  .gm-stats{grid-template-columns:repeat(2,1fr)}
+  .gm-toolbar{grid-template-columns:1fr}
+  .gm-row{gap:10px;padding:12px}
+  .gm-presenca{font-size:0;gap:0}
+  .gm-presenca-clara{font-size:13.5px;gap:7px}
+  .gm-badge{font-size:11.5px;padding:3px 8px}
+  .gm-chevron{display:none}
+}

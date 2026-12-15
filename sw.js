@@ -8,7 +8,7 @@
      mas inertes até existirem chaves VAPID + assinatura (docs/web-push.md). */
 'use strict';
 
-var CACHE = 'motoja-pwa-v29';
+var CACHE = 'motoja-pwa-v30';
 var ESSENCIAL = [
   '/',
   '/index.html',
