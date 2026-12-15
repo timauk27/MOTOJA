@@ -1,5 +1,5 @@
 /* MotoJá — webhook oficial do Instagram Messaging (@motojaapp).
-   URL pública pra cadastrar no app Meta 2229540071323502:
+   URL pública pra cadastrar no app Meta MotoJá Direct Teste 1201723012256761:
      https://motoja.eaclique.com.br/api/instagram-webhook
    GET  = verificação da Meta (hub.challenge) com INSTAGRAM_VERIFY_TOKEN.
    POST = mensagens do direct, com assinatura X-Hub-Signature-256
@@ -9,6 +9,7 @@
    oficial. A máquina de estados vive em api/_instagram.js. */
 'use strict';
 
+var crypto = require('crypto');
 var ig = require('./_instagram');
 var srv = require('./_instagram-server');
 
@@ -89,9 +90,81 @@ async function processar(cliente, msg) {
   return { estado: conv.estado, respostas: resultado.respostas.length };
 }
 
+
+function paginaCallback(res, status, titulo, texto) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  return res.status(status).send(
+    '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>MotoJá — Instagram</title></head><body style="font-family:system-ui;' +
+    'background:#0B2A4A;color:#fff;display:grid;place-items:center;min-height:100vh;margin:0">' +
+    '<main style="max-width:520px;padding:32px;text-align:center"><h1>' + titulo +
+    '</h1><p>' + texto + '</p></main></body></html>');
+}
+
+/* OAuth callback do Instagram Login. O code nunca é ecoado, guardado
+   em log ou devolvido ao navegador. Sem segredo do app no servidor,
+   falha fechado. Com segredo, a troca é só servidor->Meta e o token
+   resultante também não é exposto (a ativação grava o token final
+   como INSTAGRAM_ACCESS_TOKEN na Vercel, fora desta rota). */
+async function callbackOAuth(req, res, url) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ ok: false, error: 'Método não permitido.' });
+  }
+  if (url.searchParams.get('error')) {
+    return paginaCallback(res, 400, 'Conexão não concluída',
+      'A autorização foi cancelada ou recusada. Pode fechar esta janela.');
+  }
+  var code = url.searchParams.get('code');
+  if (!code || code.length > 512) {
+    return paginaCallback(res, 400, 'Link incompleto',
+      'Faltou o código de autorização. Pode fechar esta janela e tentar de novo.');
+  }
+  var appId = process.env.INSTAGRAM_APP_ID || '1201723012256761';
+  var segredo = process.env.META_APP_SECRET;
+  if (!segredo) {
+    return paginaCallback(res, 503, 'Quase lá',
+      'Recebemos o retorno, mas a ativação ainda está pendente no servidor. Pode fechar esta janela.');
+  }
+  try {
+    var corpo = new URLSearchParams({
+      client_id: appId,
+      client_secret: segredo,
+      grant_type: 'authorization_code',
+      redirect_uri: 'https://motoja.eaclique.com.br/api/instagram-callback',
+      code: code
+    });
+    var r = await fetch('https://api.instagram.com/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: corpo.toString()
+    });
+    var dados = await r.json().catch(function () { return {}; });
+    if (!r.ok || !dados.access_token) throw new Error('troca recusada');
+    return paginaCallback(res, 200, 'Conta conectada',
+      'Autorização recebida pelo MotoJá. Pode fechar esta janela.');
+  } catch (e) {
+    return paginaCallback(res, 502, 'Não foi possível concluir',
+      'A Meta recusou a troca do código. Pode fechar esta janela e tentar de novo.');
+  }
+}
+
+function tokenConfere(recebido, esperado) {
+  if (!recebido || !esperado) return false;
+  var a = Buffer.from(String(recebido));
+  var b = Buffer.from(String(esperado));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   var url = new URL(req.url, 'https://motoja.eaclique.com.br');
+  if (url.pathname.endsWith('/instagram-callback') ||
+      url.searchParams.get('rota') === 'callback') {
+    return callbackOAuth(req, res, url);
+  }
 
   if (req.method === 'GET') {
     var modo = url.searchParams.get('hub.mode');
@@ -99,7 +172,7 @@ async function handler(req, res) {
     var desafio = url.searchParams.get('hub.challenge');
     if (modo === 'subscribe' && desafio &&
         process.env.INSTAGRAM_VERIFY_TOKEN &&
-        token === process.env.INSTAGRAM_VERIFY_TOKEN) {
+        tokenConfere(token, process.env.INSTAGRAM_VERIFY_TOKEN)) {
       res.setHeader('Content-Type', 'text/plain');
       return res.status(200).send(desafio);
     }
@@ -154,5 +227,7 @@ async function handler(req, res) {
 }
 
 handler.extrairMensagens = extrairMensagens;
+handler.callbackOAuth = callbackOAuth;
+handler.tokenConfere = tokenConfere;
 module.exports = handler;
 module.exports.config = { api: { bodyParser: false } };

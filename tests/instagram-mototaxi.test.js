@@ -234,3 +234,30 @@ test('migration e painel existem, trava da Prefeitura intacta', () => {
   assert.ok(vercel.functions['api/instagram-webhook.js']);
   assert.ok(vercel.functions['api/instagram-localizacao.js']);
 });
+
+test('callback OAuth: fail-closed sem segredo e nunca ecoa o code', async () => {
+  delete process.env.META_APP_SECRET;
+  function mockRes() {
+    return { headers: {}, codigo: null, corpo: '',
+      setHeader(k, v) { this.headers[k] = v; },
+      status(c) { this.codigo = c; return this; },
+      send(b) { this.corpo = String(b); return this; },
+      json(b) { this.corpo = JSON.stringify(b); return this; } };
+  }
+  let res = mockRes();
+  await webhook({ method: 'GET', headers: {},
+    url: '/api/instagram-callback?code=CODIGO-SECRETO-TESTE' }, res);
+  assert.equal(res.codigo, 503);
+  assert.doesNotMatch(res.corpo, /CODIGO-SECRETO-TESTE/);
+  res = mockRes();
+  await webhook({ method: 'GET', headers: {},
+    url: '/api/instagram-webhook?rota=callback' }, res);
+  assert.equal(res.codigo, 400);
+  assert.equal(webhook.tokenConfere('abc', 'abc'), true);
+  assert.equal(webhook.tokenConfere('abc', 'abd'), false);
+  assert.equal(webhook.tokenConfere(null, 'abc'), false);
+  const vercel = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+  assert.ok(vercel.rewrites.some(r =>
+    r.source === '/api/instagram-callback'));
+});

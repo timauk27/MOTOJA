@@ -375,6 +375,10 @@
  "trailingSlash": false,
  "rewrites": [
   {
+   "source": "/api/instagram-callback",
+   "destination": "/api/instagram-webhook?rota=callback"
+  },
+  {
    "source": "/api/expansao",
    "destination": "/api/monitor"
   },

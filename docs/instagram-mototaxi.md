@@ -53,7 +53,7 @@ nome/placa, a caminho, concluída, cancelada) volta pelo direct via
 
 1. Rodar as migrations no Supabase (principal + GPS, nesta ordem).
 2. Recuperar o acesso ao @motojaapp (senha ainda não funcionava em
-   2026-12-14) e ligar a conta ao app Meta `2229540071323502`
+   2026-12-14) e ligar a conta ao app Meta novo **MotoJá Direct Teste** `1201723012256761` (config `1860609915262318`); o app antigo `2229540071323502` é só Login do Facebook
    (Instagram Messaging). A conta precisa ser profissional e estar ligada
    a uma Página do Facebook (fluxo Facebook Login) ou usar Instagram Login.
 3. Permissão `instagram_manage_messages` (+ `pages_manage_metadata`/
@@ -62,11 +62,13 @@ nome/placa, a caminho, concluída, cancelada) volta pelo direct via
    (admin/desenvolvedor/testador) conseguem conversar com o robô.
 4. Envs na Vercel (Production), nunca no repo:
    - `META_APP_SECRET` — segredo do app (assinatura do webhook)
-   - `INSTAGRAM_VERIFY_TOKEN` — inventar um valor e usar o mesmo na Meta
+   - `INSTAGRAM_VERIFY_TOKEN` — gerado e gravado sensitive na Vercel Production em 2026-12-15 (valor fora do repo/chat; usar o mesmo na Meta)
+   - `INSTAGRAM_APP_ID` — opcional, padrão `1201723012256761` no código
    - `INSTAGRAM_ACCESS_TOKEN` — token da conta/Página
    - `INSTAGRAM_GRAPH_BASE` — só se usar Instagram Login:
      `https://graph.instagram.com/v21.0` (padrão é graph.facebook.com)
-5. Cadastrar o webhook no app Meta:
+5. Redirect URI OAuth: `https://motoja.eaclique.com.br/api/instagram-callback` (dobrado na função do webhook pelo limite do Hobby; code nunca ecoado/logado, sem `META_APP_SECRET` responde 503 fail-closed).
+   Cadastrar o webhook no app Meta:
    `https://motoja.eaclique.com.br/api/instagram-webhook`,
    campo `messages` assinado.
 6. Agendar no pg_cron (1 min) a chamada a
