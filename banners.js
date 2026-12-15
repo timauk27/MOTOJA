@@ -8,30 +8,30 @@
   'use strict';
   var THEMES = ['azul', 'amarelo', 'branco'];
   var DEFAULTS = [
-    { id: 'cliente', image: 'assets/banners/banner-3-cliente-v15.svg', audience: 'cliente', eyebrow: 'Para você, cliente',
+    { id: 'cliente', image: 'assets/banners/banner-3-cliente-v16.svg', audience: 'cliente', eyebrow: 'Para você, cliente',
       title: 'Peça da loja. A moto leva até você.',
       subtitle: 'Entrega e mototáxi em Entre Rios de Minas, sem criar conta: só nome, telefone e endereço.',
       ctaText: 'Pedir agora sem conta', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 1 },
-    { id: 'cliente-como-funciona-1', image: 'assets/banners/banner-4-como-funciona-1-v15.svg', audience: 'cliente como funciona 1/3',
+    { id: 'cliente-como-funciona-1', image: 'assets/banners/banner-4-como-funciona-1-v16.svg', audience: 'cliente como funciona 1/3',
       eyebrow: 'Cliente, como funciona · 1 de 3',
       title: 'Peça pelo site ou pelo WhatsApp da loja.',
       subtitle: 'Sem cadastro longo: você pede, a loja confirma e chama a moto pelo MotoJá. Para mototáxi, peça direto aqui.',
       ctaText: 'Pedir sem cadastro longo', ctaHref: 'pedir.html', theme: 'branco', active: true, order: 2 },
-    { id: 'cliente-como-funciona-2', image: 'assets/banners/banner-5-como-funciona-2-v15.svg', audience: 'cliente como funciona 2/3',
+    { id: 'cliente-como-funciona-2', image: 'assets/banners/banner-5-como-funciona-2-v16.svg', audience: 'cliente como funciona 2/3',
       eyebrow: 'Cliente, como funciona · 2 de 3',
       title: 'Preço fechado, sem surpresa.',
       subtitle: 'R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Peça sem conta.',
       ctaText: 'Ver como pedir', ctaHref: 'pedir.html', theme: 'amarelo', active: true, order: 3 },
-    { id: 'cliente-como-funciona-3', image: 'assets/banners/banner-6-como-funciona-3-v15.svg', audience: 'cliente como funciona 3/3',
+    { id: 'cliente-como-funciona-3', image: 'assets/banners/banner-6-como-funciona-3-v16.svg', audience: 'cliente como funciona 3/3',
       eyebrow: 'Cliente, como funciona · 3 de 3',
       title: 'Acompanhe no mapa, dentro do MotoJá.',
       subtitle: 'Veja a moto a caminho sem sair do aplicativo, receba sua entrega ou chegue ao seu destino.',
       ctaText: 'Começar agora', ctaHref: 'pedir.html', theme: 'azul', active: true, order: 4 },
-    { id: 'empresa', image: 'assets/banners/banner-1-empresa-v15.svg', audience: 'empresa', eyebrow: 'Para empresas e lojistas',
+    { id: 'empresa', image: 'assets/banners/banner-1-empresa-v16.svg', audience: 'empresa', eyebrow: 'Para empresas e lojistas',
       title: 'Tem uma loja? A loja chama a moto.',
       subtitle: 'Seu cliente continua pedindo pelo WhatsApp da sua loja e você cria a entrega no painel do MotoJá, sem contratar entregador próprio.',
       ctaText: 'Cadastrar minha loja', ctaHref: 'https://empresas.motoja.eaclique.com.br/cadastro.html', theme: 'amarelo', active: true, order: 5 },
-    { id: 'motorista', image: 'assets/banners/banner-2-motorista-v15.svg', audience: 'motorista', eyebrow: 'Para motoristas',
+    { id: 'motorista', image: 'assets/banners/banner-2-motorista-v16.svg', audience: 'motorista', eyebrow: 'Para motoristas',
       title: 'Quer ganhar por corrida e entrega?',
       subtitle: 'Cadastro com conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado). Você fica online quando quiser.',
       ctaText: 'Cadastrar como motorista', ctaHref: 'https://motorista.motoja.eaclique.com.br/cadastro-motorista.html', theme: 'branco', active: true, order: 6 }
@@ -45,13 +45,20 @@
     var d = DEFAULTS.filter(function (x) { return x.id === slug; })[0];
     return d ? d.image : '';
   }
+  /* Artes padrão conhecidas: image_url antigo do banco (.jpg, .svg sem
+     versão ou -v15.svg, com ou sem query) vira o wrapper v16 (WebP
+     1200x675 embutido em SVG texto). URL externa, data: e caminho
+     customizado fora desta lista passam intactos. */
+  var KNOWN_STEMS = DEFAULTS.map(function (d) {
+    return d.image.replace(/^assets\/banners\//, '').replace(/-v16\.svg$/, '');
+  });
+  function normalizeImage(img) {
+    var m = /^assets\/banners\/(banner-\d-[a-z0-9-]+?)(?:-v15)?\.(?:jpg|svg)(?:[?#].*)?$/.exec(img || '');
+    if (m && KNOWN_STEMS.indexOf(m[1]) !== -1) return 'assets/banners/' + m[1] + '-v16.svg';
+    return img;
+  }
   function fromRow(r) {
-    var img = (r.image_url || defaultImage(r.slug)).replace(/^(assets\/banners\/[^?#]+)\.jpg(\?.*)?$/, '$1.svg');
-    /* Cache de assets (1 dia) servia a arte antiga nos nomes sem versão:
-       caminho padrão antigo vira o arquivo versionado v15 do slug. */
-    if (/^assets\/banners\/banner-\d-[^?#]+\.svg$/.test(img) && img.indexOf('-v15.') === -1) {
-      img = defaultImage(r.slug) || img;
-    }
+    var img = normalizeImage(r.image_url || defaultImage(r.slug));
     return { id: r.slug, image: img, audience: audienceLabel(r.slug, r.audience),
       eyebrow: r.eyebrow || '', title: r.title || '', subtitle: r.subtitle || '',
       ctaText: r.cta_text || '', ctaHref: r.cta_href || 'pedir.html',

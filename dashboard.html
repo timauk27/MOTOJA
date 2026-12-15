@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
 <script src="pwa.js?v=23" defer></script>
-<script src="cookies.js?v=22" defer></script>
+<script src="cookies.js?v=23" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -59,6 +59,26 @@
 <p class="small mute">Aceitar, peguei e entreguei ficam na página de cada entrega.</p>
     <p class="small"><a href="ajuda.html">Como funciona o fluxo do entregador</a> &middot; <a href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Abrir no Google Maps (opcional)</a></p>
 
+    
+    <h2 style="margin-top:28px">Atalhos da loja</h2>
+    <div class="card" id="ultimaCard">
+      <h3 style="margin-top:0">Repetir última entrega</h3>
+      <div id="ultimaEntrega"><p class="small mute">Carregando a última entrega…</p></div>
+      <p class="small mute">Repetir só preenche o formulário de nova entrega abaixo — confira endereços e valor antes de criar. Nada é enviado sozinho.</p>
+    </div>
+
+    <h3>Endereços favoritos</h3>
+    <p class="small mute" id="favModo">Carregando favoritos…</p>
+    <div id="favLista"></div>
+    <form class="card" id="fFav">
+      <div class="row2">
+        <div><label for="favRotulo">Nome do favorito</label><input id="favRotulo" placeholder="Ex.: Dona Ana — Centro" maxlength="80"></div>
+        <div><label for="favEndereco">Endereço</label><input id="favEndereco" placeholder="Rua, número, bairro" maxlength="200"></div>
+      </div>
+      <label for="favTel">Telefone do destinatário (opcional)</label><input id="favTel" inputmode="tel" placeholder="(31) 90000-0000" maxlength="20">
+      <p style="margin-top:14px"><button class="btn btn-line btn-sm" type="submit">Salvar endereço favorito</button></p>
+    </form>
+
     <h2 style="margin-top:28px">Nova Entrega</h2>
     <form class="card" id="fNova">
       <div class="row2">
@@ -72,11 +92,47 @@
       <div class="quote"><div>Valor da entrega<small id="nInfo">A distância é calculada pelo servidor a partir dos endereços — sem digitar km.</small></div><b id="nQ">—</b></div>
       <p style="margin-top:14px"><button class="btn btn-line" type="button" id="nCotar">Calcular distância e valor</button>
       <button class="btn">Criar entrega</button></p>
+      <p class="small"><button class="linklike" type="button" id="nSalvarFav">Salvar o endereço de entrega como favorito</button></p>
+    </form>
+
+
+    <h2 style="margin-top:28px">Pedidos recorrentes</h2>
+    <p class="small mute">Recorrente aqui é <strong>lembrete manual</strong>: ele guarda a entrega que se repete e mostra quando é hora de repetir. <strong>Não dispara pedido sozinho</strong> nem chama motorista automaticamente — você toca em “Usar agora”, confere o formulário e cria a entrega.</p>
+    <p class="small mute" id="recModo">Carregando pedidos recorrentes…</p>
+    <div id="recLista"></div>
+    <form class="card" id="fRec">
+      <p class="small mute" style="margin-top:0">Preencha a <strong>Nova Entrega</strong> acima (coleta, entrega, telefone e observação) e salve como recorrente:</p>
+      <div class="row2">
+        <div><label for="recRotulo">Nome do recorrente</label><input id="recRotulo" placeholder="Ex.: Marmita da Dona Ana" maxlength="80"></div>
+        <div><label for="recFreq">Frequência do lembrete</label>
+          <select id="recFreq"><option value="diaria">Todos os dias</option><option value="dias_uteis">Dias úteis (seg a sex)</option><option value="semanal" selected>Uma vez por semana</option></select></div>
+      </div>
+      <div class="row2">
+        <div><label for="recDia">Dia da semana (se semanal)</label>
+          <select id="recDia"><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="0">Domingo</option></select></div>
+        <div><label for="recHora">Hora do lembrete</label><input id="recHora" type="time" value="11:00"></div>
+      </div>
+      <p style="margin-top:14px"><button class="btn btn-line btn-sm" type="submit">Salvar entrega do formulário como recorrente</button></p>
     </form>
 
     <h2>Entregas em andamento</h2>
     <div id="openList"></div>
     <p class="small"><a href="historico.html">Ver histórico completo e financeiro &rarr;</a></p>
+
+    <h2 style="margin-top:28px">Fatura / extrato da loja</h2>
+    <p class="small mute">Resumo informativo das suas entregas no período, a partir dos pedidos registrados. Não é nota fiscal nem cobrança automática — o pagamento segue combinado na confirmação de cada entrega.</p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-line btn-sm" type="button" id="ex7" aria-pressed="false">Últimos 7 dias</button>
+      <button class="btn btn-line btn-sm" type="button" id="ex30" aria-pressed="true">Últimos 30 dias</button>
+    </p>
+    <div class="stat-grid">
+      <div class="stat"><b id="exTotal">—</b><span>Total das entregues no período</span></div>
+      <div class="stat"><b id="exEntregues">—</b><span>Entregues</span></div>
+      <div class="stat"><b id="exCanceladas">—</b><span>Canceladas</span></div>
+      <div class="stat"><b id="exMedia">—</b><span>Média por entrega</span></div>
+    </div>
+    <div id="exLista"></div>
+    <p class="small"><a href="historico.html">Abrir histórico completo com filtro por data &rarr;</a></p>
   </main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -84,6 +140,7 @@
 <script src="mapa.js?v=22"></script>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=27"></script>
-<script src="js/dashboard.js?v=22"></script>
+<script src="js/dashboard.js?v=23"></script>
+<script src="js/monitor.js?v=1" defer></script>
 </body>
 </html>

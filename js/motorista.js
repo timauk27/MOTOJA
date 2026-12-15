@@ -46,6 +46,26 @@
       MJ.toast('Escolha salva: ' + modeSel.options[modeSel.selectedIndex].text + '.');
     });
   }
+  /* Web Push (js/push.js): botão/estado + teste para si mesmo. Sem
+     suporte/chave no servidor, o texto do card explica e a chamada
+     continua chegando nesta tela com som e vibração (beep acima). */
+  if (window.MJPush) {
+    MJPush.ligar(document.getElementById('pushToggle'),
+      document.getElementById('pushStatus'));
+    var pushTest = document.getElementById('pushTest');
+    if (pushTest) pushTest.addEventListener('click', async function () {
+      pushTest.disabled = true;
+      try {
+        var r = await MJPush.testar();
+        MJ.toast(r.enviados
+          ? 'Teste enviado: a notificação deve aparecer neste aparelho.'
+          : 'Nenhum aparelho assinado ainda. Ative as notificações primeiro.');
+      } catch (e) {
+        MJ.toast('Não foi possível enviar o teste agora.');
+      }
+      pushTest.disabled = false;
+    });
+  }
   function renderState() {
     if (modeSel && driver && driver.service_mode) modeSel.value = driver.service_mode;
     if (!driver) {

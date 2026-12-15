@@ -7,3 +7,24 @@ brand/
 tests/
 *.md
 MotoJa.html
+
+# Home leve (v16): só os wrappers *-v16.svg (WebP embutido) vão ao deploy.
+# Fontes .jpg e wrappers antigos (sem versão / -v15) ficam no repo como
+# fonte, fora do deploy. Padrões explícitos (sem negação) para não pegar
+# logos/ícones: assets/motoja-logo-*, assets/icons/* e og continuam.
+assets/banners/*.jpg
+assets/banners/*-v15.svg
+assets/banners/banner-1-empresa.svg
+assets/banners/banner-2-motorista.svg
+assets/banners/banner-3-cliente.svg
+assets/banners/banner-4-como-funciona-1.svg
+assets/banners/banner-5-como-funciona-2.svg
+assets/banners/banner-6-como-funciona-3.svg
+assets/social/*.jpg
+assets/social/*-v15.svg
+assets/social/instagram-1.svg
+assets/social/instagram-2.svg
+assets/social/instagram-3.svg
+
+# CI não é site: fora do deploy.
+.github/

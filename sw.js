@@ -4,11 +4,12 @@
    - Estático próprio (css/js/imagens): cache primeiro, atualiza em segundo plano.
    - Banners da home NÃO baixam na instalação: entram no cache ao aparecer.
    - Supabase, /api/ e qualquer outra origem: direto na rede, sem cache.
-   - Push: handlers push/notificationclick prontos no fim do arquivo,
-     mas inertes até existirem chaves VAPID + assinatura (docs/web-push.md). */
+   - Push: handlers push/notificationclick no fim do arquivo; envio em
+     api/push.js, assinatura em js/push.js. Inertes até existirem as
+     chaves VAPID no ambiente + migration bastidores (docs/web-push.md). */
 'use strict';
 
-var CACHE = 'motoja-pwa-v32';
+var CACHE = 'motoja-pwa-v33';
 var ESSENCIAL = [
   '/',
   '/index.html',
@@ -22,10 +23,12 @@ var ESSENCIAL = [
   '/config.js?v=23',
   '/app.js?v=29',
   '/js/captcha.js?v=1',
-  '/banners.js?v=23',
+  '/banners.js?v=24',
   '/mapa.js?v=22',
   '/pwa.js?v=23',
-  '/cookies.js?v=22',
+  '/cookies.js?v=23',
+  '/js/monitor.js?v=1',
+  '/js/push.js?v=1',
   '/api/icon?tam=192',
   '/api/icon?tam=512',
   '/api/icon?tam=maskable',
@@ -104,11 +107,10 @@ self.addEventListener('fetch', function (event) {
 });
 
 /* ------------------------------------------------------------------ */
-/* Web Push — só a ponta do service worker (sem segredo nenhum aqui).  */
-/* A assinatura (pushManager.subscribe) e o envio ainda NÃO existem:   */
-/* dependem das chaves VAPID e do endpoint descritos em                */
-/* docs/web-push.md. Sem isso, estes handlers simplesmente nunca      */
-/* disparam — nenhum comportamento atual muda.                         */
+/* Web Push — ponta do service worker (sem segredo nenhum aqui).      */
+/* Assinatura em js/push.js, envio em api/push.js (VAPID + aes128gcm  */
+/* em api/_push.js). Sem VAPID_* no ambiente e sem a migration        */
+/* bastidores no banco, ninguém assina e estes handlers não disparam. */
 /* Contrato do payload (JSON): { title, body, url, tag }               */
 /*   url: caminho do próprio site (ex.: "/motorista.html").            */
 /* ------------------------------------------------------------------ */
@@ -137,6 +139,11 @@ self.addEventListener('push', function (event) {
     badge: '/api/icon?tam=192',
     tag: typeof dados.tag === 'string' && dados.tag ? dados.tag : 'motoja',
     renotify: true,
+    /* Chamada de motorista não pode passar despercebida: vibra no
+       mesmo padrão do beep da tela aberta e fica até o toque
+       (requireInteraction é ignorado onde não há suporte, ex. iOS). */
+    vibrate: [300, 150, 300, 150, 500],
+    requireInteraction: true,
     data: { url: urlSeguraPush(dados.url) }
   };
 

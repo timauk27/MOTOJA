@@ -37,6 +37,7 @@
   /* ----- Primeira tela: onde receber (sem login) ----- */
   var destinoPonto=null, mapaPronto=false;
   function mostrarPedido(destinoLabel, ponto){
+    try{ window.dispatchEvent(new CustomEvent('mj:pedido_inicio',{detail:{tipo:document.getElementById('gTipo').value}})); }catch(e){}
     if(destinoLabel) document.getElementById('gDestino').value=destinoLabel;
     destinoPonto=ponto||null;
     document.getElementById('enderecoStep').hidden=true;
@@ -158,6 +159,96 @@
     if(t.dispatch_state==='calling') return 'Chamando um motorista online agora… ele tem 30 segundos para aceitar; se não aceitar, chamamos o próximo automaticamente.';
     return 'Procurando motorista online e disponível… assim que um ficar online, o sistema chama na hora. Mantenha esta tela aberta.';
   }
+
+  /* ----- Avaliação pós-entrega (estrelas 1-5 + comentário) -----
+     Chama a RPC rate_guest_job(p_token, p_rating, p_comment), que vem
+     em migration de outra frente. Enquanto ela não existir, a tela
+     diz que a nota NÃO foi registrada — nada de fingir sucesso.
+     O token vive só nesta aba (parâmetro da função); nunca é
+     guardado no aparelho. */
+  var notaSelecionada=0, comentarioAtual='', avaliacaoEnviada=false, notaEnviada=0;
+  function estrelasHtml(nota){
+    var out='';
+    for(var i=1;i<=5;i++) out+='<span class="star" aria-hidden="true">'+(i<=nota?'\u2605':'\u2606')+'</span>';
+    return out;
+  }
+  function avaliacaoHtml(t){
+    if(t.status!=='delivered'&&t.status!=='completed') return '';
+    var jaNota=avaliacaoEnviada?notaEnviada:(t.rating||t.customer_rating||t.guest_rating||null);
+    if(jaNota||t.rated_at||t.rating_at){
+      return '<div id="rateBox"><h3 style="margin-bottom:4px">Sua avaliação</h3>'
+        +(jaNota?'<p style="font-size:22px;margin:4px 0">'+estrelasHtml(+jaNota)+'</p>':'')
+        +'<p class="small mute">Avaliação registrada. Obrigado por ajudar a melhorar o MotoJá!</p></div>';
+    }
+    var botoes='';
+    for(var i=1;i<=5;i++){
+      botoes+='<button class="btn btn-line btn-sm" type="button" role="radio" data-nota="'+i+'" '
+        +'aria-checked="'+(notaSelecionada===i?'true':'false')+'" aria-label="'+i+(i===1?' estrela':' estrelas')+'" '
+        +'style="font-size:20px;line-height:1"><span class="star" aria-hidden="true">'
+        +(i<=notaSelecionada?'\u2605':'\u2606')+'</span></button>';
+    }
+    return '<div id="rateBox"><h3 style="margin-bottom:4px">Como foi?</h3>'
+      +'<p class="small mute">Toque nas estrelas para avaliar o atendimento. O comentário é opcional.</p>'
+      +'<p role="radiogroup" aria-label="Nota de 1 a 5 estrelas" style="display:flex;gap:6px;flex-wrap:wrap">'+botoes+'</p>'
+      +'<label for="rateComment">Comentário (opcional)</label>'
+      +'<textarea id="rateComment" maxlength="500" placeholder="Ex.: chegou rápido, motorista educado">'+MJ.esc(comentarioAtual)+'</textarea>'
+      +'<p style="margin-top:10px"><button class="btn btn-sm" type="button" id="rateSend"'+(notaSelecionada?'':' disabled')+'>Enviar avaliação</button></p>'
+      +'<p class="small mute" id="rateMsg" role="status" aria-live="polite"></p></div>';
+  }
+  function ligarAvaliacao(token){
+    var box=document.getElementById('rateBox');
+    if(!box||avaliacaoEnviada) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-nota]'),function(btn){
+      btn.addEventListener('click',function(){
+        notaSelecionada=+btn.getAttribute('data-nota');
+        Array.prototype.forEach.call(box.querySelectorAll('[data-nota]'),function(b){
+          var n=+b.getAttribute('data-nota');
+          b.setAttribute('aria-checked',n===notaSelecionada?'true':'false');
+          b.innerHTML='<span class="star" aria-hidden="true">'+(n<=notaSelecionada?'\u2605':'\u2606')+'</span>';
+        });
+        var send=document.getElementById('rateSend');
+        if(send) send.disabled=false;
+      });
+    });
+    var comment=document.getElementById('rateComment');
+    if(comment) comment.addEventListener('input',function(){ comentarioAtual=comment.value; });
+    var send=document.getElementById('rateSend');
+    if(!send) return;
+    send.addEventListener('click',function(){
+      if(!notaSelecionada){ MJ.toast('Toque nas estrelas para escolher a nota.'); return; }
+      var msg=document.getElementById('rateMsg');
+      send.disabled=true;
+      if(msg) msg.textContent='Enviando avaliação…';
+      MJ.sb().rpc('rate_guest_job',{p_token:token,p_rating:notaSelecionada,
+        p_comment:(comentarioAtual.trim()||null)}).then(function(r){
+        if(r.error){
+          send.disabled=false;
+          var texto=String((r.error&&(r.error.message||r.error.details))||'');
+          var ausente=/rate_guest_job|PGRST202|does not exist|schema cache|could not find/i.test(texto);
+          var jaAvaliado=/j\u00e1 (foi )?avaliad|already (rated|reviewed)/i.test(texto);
+          if(jaAvaliado){
+            avaliacaoEnviada=true; notaEnviada=notaSelecionada;
+            box.innerHTML='<h3 style="margin-bottom:4px">Sua avaliação</h3>'
+              +'<p class="small mute">Este pedido já tinha avaliação registrada. Obrigado!</p>';
+            return;
+          }
+          if(msg) msg.textContent=ausente
+            ? 'A avaliação ainda não está disponível no servidor, então sua nota não foi registrada. Obrigado mesmo assim — tente de novo mais tarde por este mesmo link.'
+            : 'Não foi possível registrar a avaliação agora ('+MJ.errMsg(r.error)+'). Sua nota não foi registrada; tente de novo.';
+          return;
+        }
+        avaliacaoEnviada=true; notaEnviada=notaSelecionada;
+        box.innerHTML='<h3 style="margin-bottom:4px">Obrigado pela avaliação!</h3>'
+          +'<p style="font-size:22px;margin:4px 0">'+estrelasHtml(notaEnviada)+'</p>'
+          +'<p class="small mute">Avaliação registrada. Ela ajuda a melhorar o MotoJá em Entre Rios de Minas.</p>';
+        MJ.toast('Avaliação registrada. Obrigado!');
+      }).catch(function(){
+        send.disabled=false;
+        if(msg) msg.textContent='Sem conexão para enviar. Sua nota não foi registrada; tente de novo.';
+      });
+    });
+  }
+
   function showTracking(token){
     MJ.guestTracking(token).then(function(r){
       var box=document.getElementById('guestDone');
@@ -172,8 +263,9 @@
         +(done?'':'<p class="small mute">Atualiza sozinho a cada 5 segundos.</p>')
         +'<p><button class="btn btn-dark" type="button" id="refreshTrack">Atualizar agora</button>'
         +(done?'':' <button class="btn btn-line" type="button" id="cancelTrack">Cancelar pedido</button>')
-        +'</p></div>';
+        +'</p>'+avaliacaoHtml(t)+'</div>';
       document.getElementById('refreshTrack').addEventListener('click',function(){ showTracking(token); });
+      ligarAvaliacao(token);
       var cb=document.getElementById('cancelTrack');
       if(cb)cb.addEventListener('click',function(){
         if(!confirm('Cancelar este pedido?'))return;
@@ -205,6 +297,7 @@
       if(r.error||!r.data||!r.data.length){ MJ.toast('Não foi possível criar o pedido: '+MJ.errMsg(r.error)); return; }
       var rec=r.data[0];
       try{ history.replaceState(null,'',location.pathname+'?token='+encodeURIComponent(rec.tracking_token)); }catch(err){}
+      try{ window.dispatchEvent(new CustomEvent('mj:pedido_criado',{detail:{tipo:v.tipo}})); }catch(e){}
       MJ.toast('Pedido criado! Valor confirmado: '+MJ.brl(rec.price_total));
       showTracking(rec.tracking_token);
       document.getElementById('guestDone').scrollIntoView({behavior:'smooth'});

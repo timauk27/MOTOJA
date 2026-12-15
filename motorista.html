@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
 <script src="pwa.js?v=23" defer></script>
-<script src="cookies.js?v=22" defer></script>
+<script src="cookies.js?v=23" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -58,6 +58,13 @@
       <p><button class="btn" type="button" id="saveServiceMode">Salvar escolha</button></p>
     </div>
 
+    <div class="card" id="pushCard">
+      <h3>Notificações neste aparelho</h3>
+      <p class="small mute" id="pushStatus">Verificando se este aparelho pode receber a chamada com o app fechado…</p>
+      <p><button class="btn" type="button" id="pushToggle">Ativar notificações neste aparelho</button>
+      <button class="btn btn-line" type="button" id="pushTest">Enviar teste para mim</button></p>
+    </div>
+
     <div id="offerBox" aria-live="assertive"></div>
 
     <h2>Trabalho atual</h2>
@@ -73,6 +80,8 @@
 <script src="mapa.js?v=22"></script>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=27"></script>
-<script src="js/motorista.js?v=24"></script>
+<script src="js/push.js?v=1"></script>
+<script src="js/monitor.js?v=1"></script>
+<script src="js/motorista.js?v=25"></script>
 </body>
 </html>

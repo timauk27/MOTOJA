@@ -1,7 +1,6 @@
 /* MotoJá — banner de cookies (LGPD).
-   Só armazenamento essencial: sessão de login e a própria escolha
-   deste banner. Token de acompanhamento não é guardado no aparelho.
-   Sem cookies de publicidade ou rastreamento de terceiros.
+   Essencial sempre; medição própria de uso (sem cookie, sem
+   terceiros) só se aceitar. Token de acompanhamento não é guardado.
    Aceitar/recusar guarda a escolha por 12 meses e não bloqueia o uso. */
 (function () {
   'use strict';
@@ -34,7 +33,7 @@
     barra.setAttribute('role', 'region');
     barra.setAttribute('aria-label', 'Aviso de cookies');
     barra.innerHTML =
-      '<p>Usamos só o armazenamento essencial pro site funcionar (login e acompanhamento do pedido), sem publicidade. ' +
+      '<p>Usamos o armazenamento essencial pro site funcionar. Se você aceitar, também medimos o uso do site de forma própria e sem cookie (páginas e etapas do pedido), para melhorar o serviço — sem publicidade e sem terceiros. Recusar não bloqueia nada. ' +
       'Veja a <a href="' + base + 'privacidade.html">Política de Privacidade</a>.</p>' +
       '<div class="mj-cookies-acoes">' +
       '<button type="button" class="mj-cookies-recusar">Recusar</button>' +

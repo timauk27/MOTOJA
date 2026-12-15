@@ -47,7 +47,7 @@
             return '<option value="' + t + '"' + (b.theme === t ? ' selected' : '') + '>' + t[0].toUpperCase() + t.slice(1) + '</option>';
           }).join('') + '</select></div>'
         + '<div>' + field(i, 'order', 'Ordem (1 aparece primeiro)', b.order, 'type="number" min="1" max="9" step="1"') + '</div></div>'
-        + '<div class="banner-img-field"><label for="b' + i + '-image">Imagem do banner (URL ou caminho, ex.: assets/banners/banner-1-empresa-v15.svg)</label>'
+        + '<div class="banner-img-field"><label for="b' + i + '-image">Imagem do banner (URL ou caminho, ex.: assets/banners/banner-1-empresa-v16.svg)</label>'
         + '<input id="b' + i + '-image" data-i="' + i + '" data-field="image" maxlength="2000000" value="' + MJ.esc(b.image || '') + '" placeholder="https://… ou assets/banners/…">'
         + (b.image ? '<img src="' + MJ.esc(imgSrc(b.image)) + '" alt="Imagem atual do banner ' + (i + 1) + '">' : '<p class="mute small">Sem imagem: vale a cor de fundo.</p>')
         + '<div class="banner-img-actions"><label class="btn btn-line btn-sm" for="b' + i + '-upload">Enviar imagem do aparelho</label>'

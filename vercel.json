@@ -19,6 +19,12 @@
   },
   "api/og.js": {
    "maxDuration": 10
+  },
+  "api/push.js": {
+   "maxDuration": 30
+  },
+  "api/monitor.js": {
+   "maxDuration": 10
   }
  },
  "headers": [
@@ -351,6 +357,12 @@
      "value": "admin.motoja.eaclique.com.br"
     }
    ]
+  }
+ ],
+ "crons": [
+  {
+   "path": "/api/push?action=dispatch",
+   "schedule": "* * * * *"
   }
  ]
 }

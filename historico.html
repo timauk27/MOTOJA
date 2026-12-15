@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
 <script src="pwa.js?v=23" defer></script>
-<script src="cookies.js?v=22" defer></script>
+<script src="cookies.js?v=23" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -54,7 +54,10 @@
         <option value="delivered">Somente entregues</option>
         <option value="cancelled">Somente canceladas</option>
       </select>
-      <p style="margin-top:14px"><button class="btn btn-dark">Aplicar filtros</button></p>
+      <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-dark">Aplicar filtros</button>
+      <button class="btn btn-line btn-sm" type="button" id="q7">Últimos 7 dias</button>
+      <button class="btn btn-line btn-sm" type="button" id="q30">Últimos 30 dias</button>
+      <button class="btn btn-line btn-sm" type="button" id="qLimpar">Limpar datas</button></p>
     </form>
 
     <div class="stat-grid">
@@ -70,6 +73,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=27"></script>
-<script src="js/historico.js?v=22"></script>
+<script src="js/historico.js?v=23"></script>
+<script src="js/monitor.js?v=1" defer></script>
 </body>
 </html>
