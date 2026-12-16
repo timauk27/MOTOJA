@@ -75,6 +75,16 @@ test('admin lojas: seção de pré-cadastros com busca, categoria e importação
   assert.ok(!lojasJs.includes('waPersonLink(p.phone'), 'Zap pra pré-cadastro (contato não autorizado)');
 });
 
+test('admin lojas: pré-cadastros paginados além do teto de 1000 do PostgREST', () => {
+  assert.ok(lojasJs.includes("select(colunas, { count: 'exact' })"), 'sem contagem exata do servidor');
+  assert.ok(lojasJs.includes('.range(pagina * 1000, pagina * 1000 + 999)'), 'sem paginação range');
+  assert.ok(lojasJs.includes('preTotalServidor'), 'contador não usa total do servidor');
+  assert.ok(!lojasJs.includes("from('store_pre_registrations').select('*')"),
+    'select * em pré-cadastro (exporia coluna sensível se existisse)');
+  const colunas = lojasJs.split('var colunas =')[1].split(';')[0];
+  assert.ok(!/phone|email|telefone/.test(colunas), 'consulta pedindo telefone/email');
+});
+
 test('api/cnpj: valida, limita e não grava nada', () => {
   assert.ok(apiCnpj.includes('brasilapi.com.br/api/cnpj/v1/'));
   assert.ok(apiCnpj.includes('rateLimitOk'));

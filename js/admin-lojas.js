@@ -116,11 +116,32 @@
     if (r.error) { MJ.toast('Não fez: ' + MJ.errMsg(r.error)); return; }
     MJ.toast('Loja atualizada.'); load();
   });
-  var preCadastros = [];
+  var preCadastros = [], preTotalServidor = null;
+  /* PostgREST devolve no máximo 1000 linhas por consulta: pagina com range
+     até acabar e usa a contagem exata do servidor no contador. */
+  async function loadPreCadastros() {
+    var colunas = 'id,cnpj,legal_name,trade_name,cnae_description,category,'
+      + 'address,district,registration_status_label,claim_status';
+    var todos = [], pagina = 0, total = null;
+    for (;;) {
+      var r = await MJ.sb().from('store_pre_registrations')
+        .select(colunas, { count: 'exact' })
+        .order('category').order('trade_name').order('cnpj')
+        .range(pagina * 1000, pagina * 1000 + 999);
+      if (r.error) return { data: [], total: null, error: r.error };
+      if (typeof r.count === 'number') total = r.count;
+      todos = todos.concat(r.data || []);
+      if (!r.data || r.data.length < 1000) break;
+      pagina++;
+      if (pagina > 50) break; /* trava de segurança: 51 mil linhas */
+    }
+    return { data: todos, total: total, error: null };
+  }
   function renderPre() {
     var cats = {};
     preCadastros.forEach(function (p) { cats[p.category || 'Outros'] = (cats[p.category || 'Outros'] || 0) + 1; });
-    document.getElementById('nPreTotal').textContent = preCadastros.length;
+    document.getElementById('nPreTotal').textContent =
+      preTotalServidor != null ? preTotalServidor : preCadastros.length;
     document.getElementById('nPreAguardando').textContent =
       preCadastros.filter(function (p) { return p.claim_status === 'pre_cadastro'; }).length;
     document.getElementById('nPreReivindicadas').textContent =
@@ -215,11 +236,11 @@
     var rs = await Promise.all([
       MJ.sb().from('stores').select('*').order('created_at', { ascending: false }).limit(500),
       MJ.sb().from('profiles').select('id,full_name,email,role').eq('role', 'store_owner').limit(500),
-      MJ.sb().from('store_pre_registrations').select('*')
-        .order('category').order('trade_name').limit(6000)
+      loadPreCadastros()
     ]);
     lojas = rs[0].data || []; donos = rs[1].data || [];
     preCadastros = rs[2].error ? [] : (rs[2].data || []);
+    preTotalServidor = rs[2].error ? null : rs[2].total;
     document.getElementById('avisoMigration').innerHTML = rs[0].error
       ? '<div class="ag-pausado">Não foi possível ler lojas: ' + MJ.esc(MJ.errMsg(rs[0].error)) + '</div>'
       : (lojas.length && lojas[0].approval_status === undefined
