@@ -19,19 +19,7 @@ var EVENTOS = ['page_view', 'pedido_inicio', 'pedido_criado'];
 var TIPOS = ['mototaxi', 'entrega', 'entrega-loja'];
 var MAX_CORPO = 4096;
 
-var pool = null;
-function db() {
-  if (pool) return pool;
-  var url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL;
-  if (!url) return null;
-  var PgPool = require('pg').Pool;
-  var ssl = /localhost|127\.0\.0\.1/.test(url) ? false
-    : process.env.SUPABASE_DB_CA
-      ? { ca: process.env.SUPABASE_DB_CA, rejectUnauthorized: true }
-      : { rejectUnauthorized: false };
-  pool = new PgPool({ connectionString: url, ssl: ssl, max: 2, connectionTimeoutMillis: 8000 });
-  return pool;
-}
+var db = require('./_db').db;
 
 /* Hash do IP com a data (UTC) no sal: serve para contar/abuso no dia,
    sem virar rastreador permanente da pessoa. */

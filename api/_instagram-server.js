@@ -14,20 +14,7 @@ var crypto = require('crypto');
 var rota = require('./_rota');
 var ig = require('./_instagram');
 
-var pool = null;
-function db() {
-  if (pool) return pool;
-  var url = process.env.POSTGRES_URL_NON_POOLING || process.env.POSTGRES_URL;
-  if (!url) return null;
-  var PgPool = require('pg').Pool;
-  var ssl = /localhost|127\.0\.0\.1/.test(url) ? false
-    : process.env.SUPABASE_DB_CA
-      ? { ca: process.env.SUPABASE_DB_CA, rejectUnauthorized: true }
-      : { rejectUnauthorized: false };
-  pool = new PgPool({ connectionString: url, ssl: ssl, max: 2,
-    connectionTimeoutMillis: 8000 });
-  return pool;
-}
+var db = require('./_db').db;
 
 function graphBase() {
   return (process.env.INSTAGRAM_GRAPH_BASE ||
