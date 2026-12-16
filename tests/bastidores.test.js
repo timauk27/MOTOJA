@@ -315,19 +315,19 @@ test('js/monitor.js: analytics só com aceite salvo; funil por clique e evento',
   assert.match(codigo, /a\[href\*="pedir\.html"\]/);
   assert.ok(!/document\.cookie/.test(codigo), 'sem cookie');
   for (const pagina of ['index.html', 'ajuda.html', 'instalar.html', 'login.html']) {
-    assert.match(ler(pagina), /js\/monitor\.js\?v=1/, pagina + ' inclui monitor');
+    assert.match(ler(pagina), /js\/monitor\.js\?v=2/, pagina + ' inclui monitor');
   }
 });
 
 /* ---------------- integração + migration ---------------- */
 
-test('motorista + sw: botão push, vibração/requireInteraction, cache v33', () => {
+test('motorista + sw: botão push, vibração/requireInteraction, cache v34', () => {
   const html = ler('motorista.html');
   assert.match(html, /id="pushToggle"/);
   assert.match(html, /js\/push\.js\?v=1/);
   assert.match(ler('js/motorista.js'), /MJPush\.ligar/);
   const sw = ler('sw.js');
-  assert.match(sw, /motoja-pwa-v33/);
+  assert.match(sw, /motoja-pwa-v34/);
   assert.match(sw, /vibrate: \[300, 150, 300, 150, 500\]/);
   assert.match(sw, /requireInteraction: true/);
 });

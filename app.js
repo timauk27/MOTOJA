@@ -268,6 +268,7 @@
     if (adminTotal(profile)) {
       ADMIN_AREAS.forEach(function (a) { out[a[0]] = 'mexer'; });
       out.documentos = 'mexer';
+      out.metricas = 'ver';
       return out;
     }
     var base = (ADMIN_CARGOS[profile.admin_role] || ADMIN_CARGOS.assistente).permissoes;
@@ -295,6 +296,10 @@
     /* Documentos deriva de motoristas só para operador, igual ao
        servidor (admin_can): suporte/assistente nunca veem documento. */
     out.documentos = profile.admin_role === 'operador' ? out.motoristas : 'nenhum';
+    /* Métricas: só cargo suporte ou financeiro (ver), igual ao
+       servidor admin_can('metricas','ver'). Assistente/operador não. */
+    out.metricas = (profile.admin_role === 'suporte' ||
+      profile.admin_role === 'financeiro') ? 'ver' : 'nenhum';
     return out;
   }
   function canAdmin(s, area, acao) {
@@ -364,6 +369,16 @@
         nav.insertBefore(link, nav.querySelector('a[href="usuarios.html"]')
           || document.getElementById('logoutLink'));
       });
+      /* Métricas: suporte/financeiro/total (admin_can metricas). */
+      if (nav && s.permissoes.metricas !== 'nenhum' &&
+          !nav.querySelector('a[href="metricas.html"]')) {
+        var mtLink = document.createElement('a');
+        mtLink.href = 'metricas.html';
+        mtLink.textContent = 'Métricas';
+        if (/\/metricas\.html$/.test(location.pathname)) mtLink.className = 'on';
+        nav.insertBefore(mtLink, nav.querySelector('a[href="usuarios.html"]')
+          || document.getElementById('logoutLink'));
+      }
       /* Auditoria geral: só admin total (RLS do audit_log também). */
       if (nav && s.adminTotal && !nav.querySelector('a[href="auditoria.html"]')) {
         var auLink = document.createElement('a');

@@ -66,18 +66,83 @@
     } catch (e) { /* monitoramento nunca quebra a página */ }
   }
 
+  /* Origem: mesmo site = caminho; site externo = só o domínio
+     (hostname), nunca a URL completa de quem veio. */
+  function origem() {
+    if (!document.referrer) return { referrer_path: null, referrer_host: null };
+    try {
+      var u = new URL(document.referrer);
+      if (u.origin === window.location.origin) {
+        return { referrer_path: caminhoLimpo(document.referrer), referrer_host: null };
+      }
+      return { referrer_path: null, referrer_host: u.hostname.slice(0, 120) };
+    } catch (e) { return { referrer_path: null, referrer_host: null }; }
+  }
+  /* Campanha (mídia): utm_source/medium/campaign limpos, p/ saber
+     qual post/anúncio trouxe a visita. Nada além disso da query. */
+  function utm() {
+    var out = {};
+    try {
+      var q = new URLSearchParams(window.location.search);
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+        var v = (q.get(k) || '').toLowerCase();
+        if (/^[a-z0-9._-]{1,60}$/.test(v)) out[k] = v;
+      });
+    } catch (e) {}
+    return out;
+  }
+
   function evento(nome, props) {
     if (!consentido()) return false;
-    var limpos = {};
+    var limpos = utm();
     if (props && TIPOS.indexOf(props.tipo) !== -1) limpos.tipo = props.tipo;
+    var o = origem();
     enviar({
       kind: 'analytics', event: nome,
       path: caminhoLimpo(window.location.href),
-      referrer_path: document.referrer ? caminhoLimpo(document.referrer) : null,
+      referrer_path: o.referrer_path,
+      referrer_host: o.referrer_host,
       session_id: sessaoId(),
       props: limpos
     });
+    gaEvento(nome, limpos);
     return true;
+  }
+
+  /* ---- Google Analytics 4 (opcional, desligado por padrão) ----
+     Só carrega se GA4_MEASUREMENT_ID (config.js) tiver um ID
+     G-... válido E a pessoa tiver aceitado no banner. Sem ID ou
+     sem aceite: nenhum script do Google entra na página. */
+  var gaCarregado = false;
+  function gaId() {
+    var id = window.MOTOJA_CONFIG && window.MOTOJA_CONFIG.GA4_MEASUREMENT_ID;
+    return (typeof id === 'string' && /^G-[A-Z0-9]{4,20}$/.test(id)) ? id : null;
+  }
+  function gaCarregar() {
+    var id = gaId();
+    if (!id || gaCarregado || !consentido()) return;
+    gaCarregado = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id, {
+      anonymize_ip: true, send_page_view: false,
+      page_path: caminhoLimpo(window.location.href)
+    });
+    var sc = document.createElement('script');
+    sc.async = true;
+    sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(sc);
+    window.gtag('event', 'page_view', {
+      page_path: caminhoLimpo(window.location.href)
+    });
+  }
+  function gaEvento(nome, props) {
+    if (!gaId() || !consentido()) return;
+    gaCarregar();
+    if (nome !== 'page_view' && window.gtag) {
+      window.gtag('event', nome, props || {});
+    }
   }
 
   /* ---- Funil ---- */

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=21">
-<script src="config.js?v=22"></script>
+<script src="config.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 <meta name="apple-mobile-web-app-title" content="MotoJá">
 <link rel="apple-touch-icon" href="api/icon?tam=180">
 <script src="pwa.js?v=23" defer></script>
-<script src="cookies.js?v=23" defer></script>
+<script src="cookies.js?v=24" defer></script>
 </head>
 <body>
 <header class="top">
@@ -57,11 +57,11 @@
     <p>A localização do motorista é coletada quando ele está <strong>online no painel</strong> (para o sistema chamar quem está perto e disponível) e durante entregas e corridas ativas, para acompanhamento, segurança e comprovação. Com o painel fechado ou o motorista offline, a coleta para. O cliente só vê a localização do motorista depois que ele aceita o serviço, e só enquanto o serviço está ativo. Endereço e telefone do cliente só são mostrados ao motorista depois do aceite.</p>
 
     <h2>5. Cookies e armazenamento no seu aparelho</h2>
-    <p>Usamos armazenamento <strong>essencial</strong> ao funcionamento, sem cookies de publicidade nem rastreamento de terceiros. A medição de uso abaixo é própria, sem cookie, e só acontece com o seu aceite no banner:</p>
+    <p>Usamos armazenamento <strong>essencial</strong> ao funcionamento, sem cookies de publicidade nem rastreamento de terceiros. A medição de uso abaixo é própria, sem cookie, e só acontece com o seu aceite no banner. Se o Google Analytics 4 for ativado no futuro, ele também só carrega com o seu aceite:</p>
     <p><strong>Sessão de login:</strong> mantém você conectado na sua conta.<br>
     <strong>Acompanhamento do pedido:</strong> guarda neste aparelho o código temporário do pedido feito sem cadastro, para você voltar e ver o status.<br>
     <strong>Rascunho de cadastro de loja:</strong> fica só durante a sessão do navegador, enquanto o e-mail é confirmado.<br>
-    <strong>Escolha do banner de cookies:</strong> guardamos se você aceitou ou recusou, por até 12 meses, para não perguntar de novo a cada visita. <strong>Se aceitar</strong>, registramos de forma própria e sem cookie páginas visitadas e etapas do pedido (visita, início e criação), com identificador aleatório só da sessão do navegador, sem nome, telefone ou endereço, para saber onde as pessoas desistem e melhorar o serviço; esses registros ficam por até 180 dias. <strong>Se recusar</strong>, nenhuma medição de uso é enviada e nada é bloqueado. Erros técnicos mínimos do site (mensagem sem dados pessoais) podem ser registrados para corrigir falhas, por até 90 dias. Você pode rever a escolha no link <strong>Cookies</strong> no rodapé. Apague os dados do site nas configurações do navegador a qualquer momento.</p>
+    <strong>Escolha do banner de cookies:</strong> guardamos se você aceitou ou recusou, por até 12 meses, para não perguntar de novo a cada visita. <strong>Se aceitar</strong>, registramos de forma própria e sem cookie páginas visitadas, etapas do pedido (visita, início e criação), o domínio de origem da visita e marcadores de campanha (utm) quando presentes no link, com identificador aleatório só da sessão do navegador, sem nome, telefone ou endereço, para saber onde as pessoas desistem e melhorar o serviço; esses registros ficam por até 180 dias. <strong>Se recusar</strong>, nenhuma medição de uso é enviada e nada é bloqueado. Erros técnicos mínimos do site (mensagem sem dados pessoais) podem ser registrados para corrigir falhas, por até 90 dias. Você pode rever a escolha no link <strong>Cookies</strong> no rodapé. Apague os dados do site nas configurações do navegador a qualquer momento.</p>
     <p>Como app instalável, o MotoJá também guarda em cache arquivos do próprio site (páginas, estilos e imagens) para abrir rápido e funcionar offline. Pedidos, login e localização nunca vêm desse cache.</p>
 
     <h2>6. Com quem compartilhamos e onde ficam os servidores</h2>
@@ -97,6 +97,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=27"></script>
-<script src="js/monitor.js?v=1" defer></script>
+<script src="js/monitor.js?v=2" defer></script>
 </body>
 </html>

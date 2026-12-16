@@ -666,3 +666,23 @@ tr.pending-row td{background:#FFFBEB}
 /* Poderes manuais do admin — Pacote 3 financeiro + clientes (2026-12-15) */
 .fin-scroll{overflow-x:auto}
 .fin-negativo{color:#B91C1C;font-weight:800}
+
+/* Admin Métricas: barras hora/semana e mapa de calor dia×hora */
+.mt-barras{display:flex;flex-direction:column;gap:6px;margin:12px 0 20px}
+.mt-barra-linha{display:grid;grid-template-columns:76px 1fr 170px;gap:10px;align-items:center;font-size:13.5px}
+.mt-barra-rot{font-weight:700;color:var(--navy);text-align:right}
+.mt-barra-trilho{position:relative;height:18px;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.mt-barra{position:absolute;left:0;display:block;height:50%}
+.mt-barra.visitas{top:0;background:#0B2A4A}
+.mt-barra.pedidos{bottom:0;background:#FFC400}
+.mt-barra-num{color:var(--mute);white-space:nowrap}
+.mt-calor-wrap{overflow-x:auto;margin:12px 0 4px}
+.mt-calor{font-size:12px;min-width:760px}
+.mt-calor th,.mt-calor td{padding:6px 4px;text-align:center}
+.mt-calor td{border:1px solid #fff;font-weight:700;color:#0B2A4A}
+.mt-nivel-0{background:#F1F5F9;color:#94A3B8}
+.mt-nivel-1{background:#FEF3C7}
+.mt-nivel-2{background:#FDE68A}
+.mt-nivel-3{background:#F59E0B;color:#fff}
+.mt-nivel-4{background:#0B2A4A;color:#FFC400}
+@media (max-width:640px){.mt-barra-linha{grid-template-columns:58px 1fr}.mt-barra-num{grid-column:2}}

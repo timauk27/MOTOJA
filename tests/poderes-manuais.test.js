@@ -138,7 +138,7 @@ test('lista continua limpa e página sem script inline', () => {
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), 'script inline encontrado');
   assert.ok(!/\son\w+=/.test(html), 'handler inline encontrado');
   assert.ok(html.includes('styles.css?v=28'), 'styles sem bump');
-  assert.ok(html.includes('app.js?v=32'), 'app.js sem bump');
+  assert.ok(html.includes('app.js?v=35'), 'app.js sem bump');
   assert.ok(html.includes('admin-motoristas.js?v=27'), 'admin-motoristas sem bump');
 });
 
@@ -278,7 +278,7 @@ test('P2 página sem script inline e assets com bump', () => {
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(htmlEntregas), 'script inline encontrado');
   assert.ok(!/\son\w+=/.test(htmlEntregas), 'handler inline encontrado');
   assert.ok(htmlEntregas.includes('styles.css?v=29'), 'styles sem bump P2');
-  assert.ok(htmlEntregas.includes('app.js?v=33'), 'app.js sem bump P2');
+  assert.ok(htmlEntregas.includes('app.js?v=35'), 'app.js sem bump P2');
   assert.ok(htmlEntregas.includes('admin-entregas.js?v=28'), 'admin-entregas sem bump P2');
 });
 
@@ -477,7 +477,7 @@ test('P3 páginas sem script inline e assets com bump', () => {
     assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), nome + ': script inline');
     assert.ok(!/\son\w+=/.test(html), nome + ': handler inline');
     assert.ok(html.includes('styles.css?v=30'), nome + ': styles sem bump P3');
-    assert.ok(html.includes('app.js?v=34'), nome + ': app.js sem bump P3');
+    assert.ok(html.includes('app.js?v=35'), nome + ': app.js sem bump P3');
   }
   assert.ok(htmlFin.includes('admin-financeiro.js?v=28'), 'admin-financeiro sem bump P3');
   assert.ok(htmlUsuarios.includes('admin-usuarios.js?v=27'), 'admin-usuarios sem bump P3');

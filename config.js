@@ -28,5 +28,11 @@ window.MOTOJA_CONFIG = {
   PAYMENT_METHODS: ["pix", "card"],
   /* Sem número oficial de WhatsApp por enquanto: vazio = botões de Zap
      ficam ocultos no site. Preencher aqui quando o número existir. */
-  WHATSAPP_NUMBER: ""
+  WHATSAPP_NUMBER: "",
+  /* Google Analytics 4 (opcional): vazio = desligado, nenhum script
+     do Google carrega. Para ligar, cole o ID de medição da
+     propriedade GA4 (formato G-XXXXXXXXXX) — é ID público, não é
+     segredo. Só carrega com aceite no banner de cookies.
+     Passo a passo: docs/metricas-e-ga4.md */
+  GA4_MEASUREMENT_ID: ""
 };

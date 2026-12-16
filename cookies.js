@@ -33,7 +33,10 @@
     barra.setAttribute('role', 'region');
     barra.setAttribute('aria-label', 'Aviso de cookies');
     barra.innerHTML =
-      '<p>Usamos o armazenamento essencial pro site funcionar. Se você aceitar, também medimos o uso do site de forma própria e sem cookie (páginas e etapas do pedido), para melhorar o serviço — sem publicidade e sem terceiros. Recusar não bloqueia nada. ' +
+      '<p>Usamos o armazenamento essencial pro site funcionar. Se você aceitar, também medimos o uso do site (páginas e etapas do pedido), para melhorar o serviço — sem publicidade' +
+      ((window.MOTOJA_CONFIG && /^G-[A-Z0-9]{4,20}$/.test(window.MOTOJA_CONFIG.GA4_MEASUREMENT_ID || ''))
+        ? ', com medição própria e Google Analytics' : ', de forma própria e sem cookie nem terceiros') +
+      '. Recusar não bloqueia nada. ' +
       'Veja a <a href="' + base + 'privacidade.html">Política de Privacidade</a>.</p>' +
       '<div class="mj-cookies-acoes">' +
       '<button type="button" class="mj-cookies-recusar">Recusar</button>' +

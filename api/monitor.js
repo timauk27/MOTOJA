@@ -86,12 +86,22 @@ function validar(corpo) {
     if (corpo.props && TIPOS.indexOf(corpo.props.tipo) !== -1) {
       props.tipo = corpo.props.tipo;
     }
+    ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+      var v = corpo.props && corpo.props[k];
+      if (typeof v === 'string' && /^[a-z0-9._-]{1,60}$/.test(v)) props[k] = v;
+    });
+    /* Origem externa: só hostname validado, guardado como
+       '//dominio/' em referrer_path (sem URL completa). */
+    var host = typeof corpo.referrer_host === 'string' &&
+      /^[a-z0-9.-]{3,120}$/i.test(corpo.referrer_host) &&
+      corpo.referrer_host.indexOf('..') === -1
+      ? corpo.referrer_host.toLowerCase() : null;
     var sessao = typeof corpo.session_id === 'string' &&
       /^[A-Za-z0-9-]{8,64}$/.test(corpo.session_id) ? corpo.session_id : null;
     return {
       kind: 'analytics', event: corpo.event,
       path: caminhoLimpo(corpo.path) || '/',
-      referrer_path: caminhoLimpo(corpo.referrer_path),
+      referrer_path: host ? '//' + host + '/' : caminhoLimpo(corpo.referrer_path),
       session_id: sessao, props: props
     };
   }

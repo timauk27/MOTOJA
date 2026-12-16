@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin — Métricas — MotoJá</title>
+<meta name="description" content="Tráfego, hora quente e fria, funil, origem e previsão do MotoJá.">
+<link rel="icon" href="../assets/icons/icon-192.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=32">
+<script src="../config.js?v=24"></script>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MotoJá">
+<link rel="apple-touch-icon" href="../api/icon?tam=180">
+<script src="../pwa.js?v=23" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="https://motoja.eaclique.com.br/" aria-label="MotoJá — início">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
+    </a>
+    <nav>
+      <a href="agora.html">Agora</a>
+      <a href="motoristas.html">Motoristas <span class="nav-badge" id="badgeMotoristas" hidden></span></a>
+      <a href="entregas.html">Entregas</a>
+      <a href="financeiro.html">Financeiro</a>
+      <a href="banners.html">Banners da home</a>
+      <a href="ocorrencias.html">Ocorrências</a>
+      <a href="lojas.html">Lojas</a>
+      <a href="relatorios.html">Relatórios</a>
+      <a href="metricas.html" class="on">Métricas</a>
+      <a href="usuarios.html">Usuários</a>
+      <a href="https://empresas.motoja.eaclique.com.br/dashboard.html">Painel da empresa</a>
+      <a href="https://motoja.eaclique.com.br/">Ver site público</a>
+      <a href="#" id="logoutLink">Sair</a>
+    </nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <main class="main">
+    <h1>Métricas</h1>
+    <p class="mute">Tráfego e funil medidos pelo próprio MotoJá, só de quem aceitou no banner de cookies. Horários de Entre Rios (America/Sao_Paulo). Sem dado inventado: se ninguém aceitou ainda, a tela fica vazia e diz isso.</p>
+    <div class="ag-toolbar">
+      <label>Período<select id="periodo">
+        <option value="7">Últimos 7 dias</option>
+        <option value="30" selected>Últimos 30 dias</option>
+        <option value="90">Últimos 90 dias</option>
+      </select></label>
+      <button class="btn btn-sm" id="csvMetricas" type="button">Baixar CSV</button>
+    </div>
+    <div class="ag-alerta" id="erro" hidden></div>
+    <div class="card" id="vazio" hidden><p><strong>Ainda não há eventos neste período.</strong></p><p class="small mute">Isso acontece se ninguém aceitou a medição no banner ainda, ou se a medição acabou de ligar. Visita sem aceite não é contada — de propósito. Assim que houver aceite e navegação, hora quente/fria, funil e origem aparecem aqui sozinhos.</p></div>
+    <p class="small mute" id="avisoTruncado" hidden>Aviso: mais de 10.000 eventos em 90 dias — a tela leu os 10.000 mais recentes.</p>
+    <div class="stat-grid">
+      <div class="stat"><b id="mVisitas">—</b><span>Visitas (page_view)</span></div>
+      <div class="stat"><b id="mSessoes">—</b><span>Sessões</span></div>
+      <div class="stat"><b id="mInicios">—</b><span>Começaram pedido</span></div>
+      <div class="stat"><b id="mPedidos">—</b><span>Pedidos criados</span></div>
+      <div class="stat"><b id="mConversao">—</b><span>Conversão visita → pedido</span></div>
+      <div class="stat"><b id="mConversaoInicio">—</b><span>Conversão início → pedido</span></div>
+      <div class="stat"><b id="mQuente">—</b><span>Hora quente</span></div>
+      <div class="stat"><b id="mFria">—</b><span>Hora fria (6h–23h)</span></div>
+      <div class="stat"><b id="mDiaQuente">—</b><span>Dia mais forte</span></div>
+    </div>
+    <h2>Funil</h2><div id="funil"></div>
+    <h2>Mapa de calor — dia × hora</h2><div id="mapaCalor"></div>
+    <h2>Por hora do dia</h2>
+    <p class="small mute">Barra azul-marinho = visitas; barra amarela = pedidos criados.</p>
+    <div id="porHora"></div>
+    <h2>Por dia da semana</h2><div id="porSemana"></div>
+    <h2>Previsão — próximos 7 dias</h2><div id="previsao"></div>
+    <h2>Páginas mais visitadas</h2><div id="paginas"></div>
+    <h2>Origem das visitas</h2>
+    <p class="small mute">De onde veio: direto, site anterior ou campanha (utm_source/medium/campaign no link). Para medir mídia, use links com utm — ex.: <code>?utm_source=instagram&amp;utm_medium=story&amp;utm_campaign=natal</code>.</p>
+    <div id="origens"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="../app.js?v=35"></script>
+<script src="../js/admin-alertas.js?v=24"></script>
+<script src="../js/admin-metricas.js?v=1"></script>
+</body>
+</html>
