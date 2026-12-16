@@ -70,7 +70,7 @@ do $$ begin
     check (google_business_status in ('pendente','conectado','sem_perfil','recusou'));
 exception when duplicate_object then null; end $$;
 comment on column public.store_pre_registrations.google_business_status is
-  'Perfil da Empresa no Google: pendente/conectado/sem_perfil/recusou. Nunca pedir senha Google; dono confirma/concede acesso na conta dele.';
+  'Google opt-in: pergunta sim/nao, nao obrigatorio. pendente=sem resposta/aguardando, conectado=sim+link+consentimento, sem_perfil, recusou=nao. Nunca pedir senha Google.';
 comment on column public.store_pre_registrations.responsible_phone is
   'Telefone do responsável informado presencialmente pelo lojista ao atendente. Não vem da base da Receita.';
 
@@ -104,8 +104,10 @@ begin
   if coalesce(p_google_status, 'pendente') not in ('pendente','conectado','sem_perfil','recusou') then
     raise exception 'status do Google Empresa inválido';
   end if;
-  if coalesce(p_google_status,'pendente') = 'conectado' and not coalesce(p_google_consent,false) then
-    raise exception 'registre o consentimento do dono para marcar Google conectado';
+  if coalesce(p_google_status,'pendente') = 'conectado'
+     and (not coalesce(p_google_consent,false)
+          or nullif(btrim(coalesce(p_google_url,'')),'') is null) then
+    raise exception 'Google só ativa com sim + link + consentimento do dono';
   end if;
   if nullif(btrim(coalesce(p_google_url,'')),'') is not null
      and btrim(p_google_url) !~* '^https://(www\.)?(google\.[a-z.]+|maps\.app\.goo\.gl|g\.page|business\.google\.com)/' then
@@ -136,11 +138,23 @@ begin
     responsible_phone = v_phone,
     agreed_payment_method = coalesce(nullif(btrim(coalesce(p_payment_method,'')), ''), 'combinado'),
     field_notes = nullif(btrim(coalesce(p_notes,'')), ''),
-    google_business_url = nullif(btrim(coalesce(p_google_url,'')), ''),
-    google_business_id = nullif(btrim(coalesce(p_google_id,'')), ''),
+    google_business_url = case
+      when coalesce(p_google_status,'pendente') in ('recusou','sem_perfil') then null
+      when coalesce(p_google_status,'pendente') = 'pendente'
+           and not coalesce(p_google_consent,false) then null
+      else nullif(btrim(coalesce(p_google_url,'')), '') end,
+    google_business_id = case
+      when coalesce(p_google_status,'pendente') in ('recusou','sem_perfil') then null
+      when coalesce(p_google_status,'pendente') = 'pendente'
+           and not coalesce(p_google_consent,false) then null
+      else nullif(btrim(coalesce(p_google_id,'')), '') end,
     google_business_status = coalesce(nullif(btrim(coalesce(p_google_status,'')), ''), 'pendente'),
-    google_business_consent = coalesce(p_google_consent, false),
-    google_business_consent_at = case when coalesce(p_google_consent,false)
+    google_business_consent = case
+      when coalesce(p_google_status,'pendente') in ('recusou','sem_perfil') then false
+      else coalesce(p_google_consent, false) end,
+    google_business_consent_at = case
+      when coalesce(p_google_status,'pendente') in ('recusou','sem_perfil') then null
+      when coalesce(p_google_consent,false)
       then coalesce(google_business_consent_at, now()) else null end,
     field_updated_by = auth.uid(), field_updated_at = now(), updated_at = now()
   where id = p_id;
@@ -207,9 +221,17 @@ begin
      'pending', v_pre.reference_point, v_pre.responsible_name,
      v_pre.responsible_phone,
      coalesce(v_pre.agreed_payment_method, 'combinado'),
-     v_pre.google_business_url, v_pre.google_business_id,
+     case when v_pre.google_business_status = 'conectado'
+               and coalesce(v_pre.google_business_consent,false)
+          then v_pre.google_business_url else null end,
+     case when v_pre.google_business_status = 'conectado'
+               and coalesce(v_pre.google_business_consent,false)
+          then v_pre.google_business_id else null end,
      coalesce(v_pre.google_business_status,'pendente'),
-     coalesce(v_pre.google_business_consent,false), v_pre.google_business_consent_at,
+     case when v_pre.google_business_status in ('recusou','sem_perfil') then false
+          else coalesce(v_pre.google_business_consent,false) end,
+     case when v_pre.google_business_status in ('recusou','sem_perfil') then null
+          else v_pre.google_business_consent_at end,
      v_pre.id, now())
   returning id into v_store;
   update public.store_pre_registrations set

@@ -9,6 +9,26 @@
     document.getElementById('mapaLoja').href = 'https://www.google.com/maps/search/' + encodeURIComponent(this.value + ', Entre Rios de Minas - MG');
   });
   var receitaConferido = false;
+  /* Google Empresa/Maps é pergunta opt-in no cadastro com CNPJ:
+     sim/não, nunca obrigatório. Só ativa (conectado) com sim +
+     link válido + autorização; não/sem resposta não ativa nada. */
+  function googleChoice() {
+    var r = document.querySelector('input[name="googleOptIn"]:checked');
+    return r ? r.value : '';
+  }
+  function googleUrlValida(u) {
+    return /^https:\/\/(www\.)?(google\.[a-z.]+|maps\.app\.goo\.gl|g\.page|business\.google\.com)\//i.test(u || '');
+  }
+  function atualizarGoogleOptIn() {
+    var cnpj = docTipo.value === 'cnpj';
+    document.getElementById('googleOptIn').hidden = !cnpj;
+    document.getElementById('googleOptInCampos').hidden = !(cnpj && googleChoice() === 'sim');
+  }
+  docTipo.addEventListener('change', atualizarGoogleOptIn);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="googleOptIn"]'), function (r) {
+    r.addEventListener('change', atualizarGoogleOptIn);
+  });
+  atualizarGoogleOptIn();
   function setVal(id, v) { if (v) document.getElementById(id).value = v; }
   function preencher(e) {
     setVal('razao', e.legal_name);
@@ -97,19 +117,39 @@
       endereco:document.getElementById('end').value.trim(), cidade:document.getElementById('cidade').value.trim(),
       referencia:document.getElementById('referencia').value.trim(),
       responsavel:document.getElementById('responsavel').value.trim(),
-      telResp:document.getElementById('telResp').value.trim() };
+      telResp:document.getElementById('telResp').value.trim(),
+      googleOptIn:docTipo.value==='cnpj' ? googleChoice() : '',
+      googleUrl:document.getElementById('googleUrl').value.trim(),
+      googleConsent:document.getElementById('googleConsent').checked };
   }
   function saveStore(user,d){
     /* CPF não vai para a descrição da loja (dado sensível); CNPJ e razão social sim. */
     var desc='Razão social: '+d.razao+(d.docTipo==='cnpj'?' · CNPJ: '+d.doc:' · Documento: CPF do responsável (conferência presencial)')+(d.cep?' · CEP: '+d.cep:'');
+    var googleAtivo = d.googleOptIn==='sim' && d.googleConsent && googleUrlValida(d.googleUrl);
+    var loja = {owner_id:user.id,name:d.nome,segment:d.segmento,description:desc,
+      address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false,
+      reference_point:d.referencia||null,responsible_name:d.responsavel||null,
+      responsible_phone:d.telResp||d.tel,
+      cnpj:d.docTipo==='cnpj'?d.doc.replace(/[^0-9A-Za-z]/g,'').toUpperCase():null,
+      approval_status:'pending',is_active:false,is_open:false,
+      google_business_url:googleAtivo ? d.googleUrl : null,
+      google_business_status:d.googleOptIn==='nao' ? 'recusou' : (googleAtivo ? 'conectado' : 'pendente'),
+      google_business_consent:googleAtivo,
+      google_business_consent_at:googleAtivo ? new Date().toISOString() : null};
     return MJ.sb().from('profiles').update({role:'store_owner',full_name:d.razao,phone:d.tel}).eq('id',user.id)
       .then(function(r){ if(r.error) throw r.error;
-        return MJ.sb().from('stores').insert({owner_id:user.id,name:d.nome,segment:d.segmento,description:desc,
-          address:d.endereco,city:'Entre Rios de Minas',state:'MG',phone:d.tel,menu_enabled:false,
-          reference_point:d.referencia||null,responsible_name:d.responsavel||null,
-          responsible_phone:d.telResp||d.tel,
-          cnpj:d.docTipo==='cnpj'?d.doc.replace(/[^0-9A-Za-z]/g,'').toUpperCase():null,
-          approval_status:'pending',is_active:false,is_open:false}).select('id').single();
+        return MJ.sb().from('stores').insert(loja).select('id').single()
+          .then(function(r2){
+            /* Sem a migration do Google, o cadastro não trava:
+               grava a loja sem os campos opt-in. */
+            if(r2.error && /google_business|schema cache|column/i.test(r2.error.message||'')){
+              var semGoogle = Object.assign({}, loja);
+              delete semGoogle.google_business_url; delete semGoogle.google_business_status;
+              delete semGoogle.google_business_consent; delete semGoogle.google_business_consent_at;
+              return MJ.sb().from('stores').insert(semGoogle).select('id').single();
+            }
+            return r2;
+          });
       }).then(function(r){
         if(r.error || !r.data || d.docTipo!=='cnpj' || !receitaConferido) return r;
         /* Liga ao pré-cadastro da Receita; se já reivindicado, a loja
@@ -121,6 +161,14 @@
   document.getElementById('fCad').addEventListener('submit', function (e) {
     e.preventDefault();
     var d=formData();
+    if(d.googleOptIn==='sim' && d.googleUrl && !googleUrlValida(d.googleUrl)){
+      MJ.toast('Link do Google inválido: use o link do Perfil da Empresa ou do Google Maps, ou marque Não.');
+      return;
+    }
+    if(d.googleOptIn==='sim' && d.googleUrl && !d.googleConsent){
+      MJ.toast('Para ativar o link do Google, marque a autorização — ou escolha Não. O cadastro não depende disso.');
+      return;
+    }
     MJ.currentUser().then(function(user){
       if(user) return saveStore(user,d);
       var token=MJCaptcha.require(); if(!token) return null;
@@ -150,6 +198,10 @@
     if(draft){ document.getElementById('nome').value=draft.nome||''; document.getElementById('razao').value=draft.razao||'';
       document.getElementById('tel').value=draft.tel||''; document.getElementById('email').value=draft.email||'';
       document.getElementById('end').value=draft.endereco||''; document.getElementById('segmento').value=draft.segmento||'other';
+      if(draft.googleOptIn){ var gr=document.querySelector('input[name="googleOptIn"][value="'+draft.googleOptIn+'"]'); if(gr) gr.checked=true; }
+      document.getElementById('googleUrl').value=draft.googleUrl||'';
+      document.getElementById('googleConsent').checked=!!draft.googleConsent;
+      atualizarGoogleOptIn();
       MJ.toast('Você voltou logado: confira os dados e toque em Cadastrar para gravar a loja.'); }
   }catch(err){}
 })();

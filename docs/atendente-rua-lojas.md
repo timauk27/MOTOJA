@@ -10,10 +10,14 @@ Admin > Lojas, no celular:
    responsável** e **forma de pagamento combinada** (Pix, cartão ou
    combinado na confirmação — registro operacional, cobrança real
    depende do gateway/Mercado Pago).
-4. **Google Empresa**: pedir pro dono abrir o Perfil da Empresa no
-   Google no celular dele, confirmar dados e, se concordar, conceder
-   acesso de gerente. Registrar link/ID, status
-   (pendente/conectado/sem perfil/recusou) e o consentimento.
+4. **Google (opt-in)**: perguntar **"Quer colocar seu Google como
+   link aqui?"** — sim ou não, **não é obrigatório** e não trava a
+   ficha nem o cadastro da empresa (a mesma pergunta aparece no
+   cadastro com CNPJ). Não/sem resposta: nenhum link é ativado.
+   Sim: pedir pro dono abrir o Perfil da Empresa no Google no
+   celular dele, confirmar dados e, se concordar, conceder acesso
+   de gerente; registrar link/ID e o consentimento. O link só ativa
+   (status conectado) com **sim + link válido + consentimento**.
    **Nunca pedir a senha do Google.**
 5. **Salvar sem ativar** guarda a conferência (colunas `field_*`, a
    reimportação da Receita não apaga) e registra auditoria.

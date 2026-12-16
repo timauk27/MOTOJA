@@ -238,11 +238,22 @@
       + campo('pfNotas', 'Observação da visita', p.field_notes, dis)
       + '</div><p class="small mute">Salvar não ativa nada e não contata a empresa. '
       + 'Pagamento é só o combinado registrado; cobrança real depende do gateway.</p></section>'
-      + '<section class="gm-bloco"><h3>Google Empresa — checklist</h3>'
-      + '<p class="small">Peça pro dono abrir o <strong>Perfil da Empresa no Google</strong> no celular dele, '
+      + '<section class="gm-bloco"><h3>Google da empresa (opcional)</h3>'
+      + '<p><strong>Quer colocar seu Google como link aqui?</strong></p>'
+      + '<p class="small">Pergunte ao dono: é <strong>sim ou não</strong>, não é obrigatório e não trava a ficha. '
+      + 'O link só ativa com <strong>sim + link válido + consentimento</strong> registrado. '
+      + 'Se ele disser sim, peça pra abrir o <strong>Perfil da Empresa no Google</strong> no celular dele, '
       + 'confirmar nome/endereço/horário e, se concordar, conceder acesso de gerente. '
       + '<strong>Nunca peça a senha do Google.</strong> Sem perfil? Ele cria em google.com/business e confirma pelo código que o Google mandar pra ele.</p>'
-      + '<div class="ag-grid2">'
+      + '<p style="display:flex;gap:18px;flex-wrap:wrap">'
+      + '<label class="check"><input type="radio" name="pfGoogleOptIn" value="sim"' + dis
+      + ((p.google_business_status === 'conectado' || p.google_business_status === 'sem_perfil'
+          || p.google_business_url || p.google_business_consent) ? ' checked' : '')
+      + '> Sim, quer colocar</label>'
+      + '<label class="check"><input type="radio" name="pfGoogleOptIn" value="nao"' + dis
+      + (p.google_business_status === 'recusou' ? ' checked' : '')
+      + '> Não, obrigado</label></p>'
+      + '<div id="pfGoogleCampos" class="ag-grid2">'
       + campo('pfGoogleUrl', 'Link do perfil no Google/Maps', p.google_business_url, dis + ' inputmode="url"')
       + campo('pfGoogleId', 'ID do perfil (se tiver)', p.google_business_id, dis)
       + '<label>Status do Google<select id="pfGoogleStatus"' + dis + '>'
@@ -250,7 +261,7 @@
           return '<option value="' + k + '"' + ((p.google_business_status || 'pendente') === k ? ' selected' : '') + '>' + GOOGLE[k] + '</option>';
         }).join('') + '</select></label>'
       + '<label class="check"><input type="checkbox" id="pfGoogleConsent"' + dis
-      + (p.google_business_consent ? ' checked' : '') + '> Dono concordou em conectar/gerenciar o perfil</label>'
+      + (p.google_business_consent ? ' checked' : '') + '> Dono concordou em colocar o link do Google aqui</label>'
       + '</div></section>'
       + '<section class="gm-bloco"><h3>Histórico</h3><div id="pfHistorico" class="small mute">Carregando…</div></section>'
       + '</div>'
@@ -264,18 +275,40 @@
     overlay.addEventListener('click', function (e) {
       if (e.target === overlay || e.target.closest('[data-pre-fechar]')) fecharFichaPre();
     });
+    function googleEscolha() {
+      var r = overlay.querySelector('input[name="pfGoogleOptIn"]:checked');
+      return r ? r.value : '';
+    }
+    function atualizarGoogleFicha() {
+      var box = document.getElementById('pfGoogleCampos');
+      if (box) box.hidden = googleEscolha() !== 'sim';
+    }
+    Array.prototype.forEach.call(overlay.querySelectorAll('input[name="pfGoogleOptIn"]'), function (r) {
+      r.addEventListener('change', atualizarGoogleFicha);
+    });
+    atualizarGoogleFicha();
     function dados() {
       var v = function (id) { return document.getElementById(id).value.trim(); };
-      return { tradeName: v('pfFantasia'), legalName: v('pfRazao'), address: v('pfEndereco'),
+      var escolha = googleEscolha();
+      var google = escolha === 'nao'
+        ? { googleUrl: '', googleId: '', googleStatus: 'recusou', googleConsent: false }
+        : escolha === 'sim'
+          ? { googleUrl: v('pfGoogleUrl'), googleId: v('pfGoogleId'),
+              googleStatus: v('pfGoogleStatus'),
+              googleConsent: document.getElementById('pfGoogleConsent').checked }
+          : { googleUrl: '', googleId: '', googleStatus: 'pendente', googleConsent: false };
+      return Object.assign({ tradeName: v('pfFantasia'), legalName: v('pfRazao'), address: v('pfEndereco'),
         district: v('pfBairro'), cep: v('pfCep'), city: v('pfCidade'), state: v('pfUf'),
         referencePoint: v('pfReferencia'), responsibleName: v('pfResponsavel'),
-        responsiblePhone: v('pfTelefone'), paymentMethod: v('pfPagamento'), notes: v('pfNotas'),
-        googleUrl: v('pfGoogleUrl'), googleId: v('pfGoogleId'),
-        googleStatus: v('pfGoogleStatus'),
-        googleConsent: document.getElementById('pfGoogleConsent').checked };
+        responsiblePhone: v('pfTelefone'), paymentMethod: v('pfPagamento'), notes: v('pfNotas') }, google);
     }
     async function salvar() {
-      var r = await MJ.adminUpdateStorePreRegistrationField(p.id, dados());
+      var d = dados();
+      if (d.googleStatus === 'conectado' && (!d.googleUrl || !d.googleConsent)) {
+        MJ.toast('Google só ativa com sim + link + consentimento do dono.');
+        return false;
+      }
+      var r = await MJ.adminUpdateStorePreRegistrationField(p.id, d);
       if (r.error) { MJ.toast('Não salvou: ' + MJ.errMsg(r.error)); return false; }
       return true;
     }

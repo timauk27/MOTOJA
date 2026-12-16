@@ -70,6 +70,21 @@
       <p class="small mute">Você não precisa digitar latitude e longitude. Confira o endereço no mapa e ajuste o pino na confirmação do cadastro — as coordenadas são preenchidas automaticamente a partir do endereço.</p>
       <div class="map-ph"><strong>📍 Confira o endereço da loja</strong><span class="small">Abra o endereço no Google Maps para conferir se está certo. A coordenada exata é registrada na conferência do cadastro.</span><a class="btn btn-dark btn-sm" id="mapaLoja" href="https://www.google.com/maps/search/Entre+Rios+de+Minas+MG" target="_blank" rel="noopener">Conferir endereço no Google Maps</a></div>
       <input type="hidden" id="lat" value=""><input type="hidden" id="lng" value="">
+      <div id="googleOptIn">
+        <h3 style="margin-top:20px">Google da sua empresa (opcional)</h3>
+        <p><strong>Quer colocar seu Google como link aqui?</strong></p>
+        <p class="note">É só uma pergunta: não é obrigatório e não trava o cadastro. O link só é ativado se você marcar <strong>Sim</strong>, informar o link do Perfil da Empresa/Google Maps e autorizar. Nunca pedimos sua senha do Google.</p>
+        <p style="display:flex;gap:18px;flex-wrap:wrap">
+          <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="radio" name="googleOptIn" value="sim" style="width:auto"> Sim, quero colocar</label>
+          <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="radio" name="googleOptIn" value="nao" style="width:auto"> Não, obrigado</label>
+        </p>
+        <div id="googleOptInCampos" hidden>
+          <label for="googleUrl">Link do Perfil da Empresa no Google / Google Maps</label>
+          <input id="googleUrl" inputmode="url" placeholder="https://www.google.com/maps/..." maxlength="300">
+          <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="googleConsent" style="width:auto;margin-top:4px"> Autorizo colocar esse link do Google na minha empresa no MotoJá.</label></p>
+          <p class="note">Sem link ou sem autorização, fica só como pendente — nada é ativado.</p>
+        </div>
+      </div>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá.</label></p>
       <div class="mj-turnstile-wrap"><div class="mj-turnstile" data-action="cadastro-empresa"></div><p class="small mute mj-turnstile-status" role="status">Carregando verificação de segurança…</p></div>
       <p style="margin-top:14px"><button class="btn" style="width:100%">Cadastrar minha empresa</button></p>
@@ -98,7 +113,7 @@
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <script src="app.js?v=32"></script>
 <script src="js/captcha.js?v=1"></script>
-<script src="js/cadastro.js?v=24"></script>
+<script src="js/cadastro.js?v=25"></script>
 <script src="js/monitor.js?v=2" defer></script>
 </body>
 </html>

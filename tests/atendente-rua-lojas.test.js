@@ -19,7 +19,7 @@ test('migration: campos de rua e Google sem senha', () => {
   }
   assert.ok(sql.includes('Nunca pedir senha Google'));
   assert.ok(sql.includes("google_business_status in ('pendente','conectado','sem_perfil','recusou')"));
-  assert.ok(sql.includes('registre o consentimento do dono'));
+  assert.ok(sql.includes('Google só ativa com sim + link + consentimento do dono'));
 });
 
 test('migration: salvar não ativa e reivindicar nasce pending/inativa', () => {
@@ -43,14 +43,14 @@ test('migration: permissão limitada e auditoria/histórico', () => {
   assert.ok(sql.includes('responsible_phone_last4'), 'telefone inteiro na auditoria');
 });
 
-test('tela: clicar abre ficha, checklist Google e ações', () => {
+test('tela: clicar abre ficha, pergunta Google opt-in e ações', () => {
   assert.ok(lojas.includes('data-pre-ficha'));
   assert.ok(lojas.includes('Abrir ficha do atendente'));
   assert.ok(lojas.includes('Salvar sem ativar'));
   assert.ok(lojas.includes('Reivindicar — loja aguardando aprovação'));
-  assert.ok(lojas.includes('Google Empresa — checklist'));
+  assert.ok(lojas.includes('Quer colocar seu Google como link aqui?'));
   assert.ok(lojas.includes('Nunca peça a senha do Google'));
-  assert.ok(lojas.includes('Dono concordou em conectar/gerenciar o perfil'));
+  assert.ok(lojas.includes('Dono concordou em colocar o link do Google aqui'));
   assert.ok(lojas.includes('gm-ficha'), 'ficha mobile lateral');
   assert.ok(html.includes('atendente de rua clica'));
   assert.ok(app.includes("sb().rpc('admin_update_store_pre_registration_field'"));
