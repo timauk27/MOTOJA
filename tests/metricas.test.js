@@ -104,8 +104,8 @@ test('tela, menu, permissão e rota admin', () => {
   assert.ok(mig.includes("admin_can('metricas', 'ver')"));
 });
 
-test('GA4 desligado por padrão e só com aceite; CSP mínima', () => {
-  assert.ok(ler('config.js').includes('GA4_MEASUREMENT_ID: ""'));
+test('GA4 ligado com ID da propriedade e só com aceite; CSP mínima', () => {
+  assert.ok(ler('config.js').includes('GA4_MEASUREMENT_ID: "G-2SK0WJLMBV"'));
   const monitor = ler('js/monitor.js');
   assert.ok(monitor.includes('gaCarregar'));
   assert.ok(monitor.includes('!consentido()'));

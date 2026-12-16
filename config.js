@@ -34,5 +34,5 @@ window.MOTOJA_CONFIG = {
      propriedade GA4 (formato G-XXXXXXXXXX) — é ID público, não é
      segredo. Só carrega com aceite no banner de cookies.
      Passo a passo: docs/metricas-e-ga4.md */
-  GA4_MEASUREMENT_ID: ""
+  GA4_MEASUREMENT_ID: "G-2SK0WJLMBV"
 };
