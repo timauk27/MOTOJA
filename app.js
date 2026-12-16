@@ -965,6 +965,30 @@
       p_source_date: sourceDate || null
     });
   }
+  /* Atendente de rua: ficha editável do pré-cadastro. Salvar não
+     ativa; reivindicar cria loja pending/inativa (servidor trava). */
+  function adminUpdateStorePreRegistrationField(id, d) {
+    return sb().rpc('admin_update_store_pre_registration_field', {
+      p_id: id, p_trade_name: d.tradeName || null,
+      p_legal_name: d.legalName || null, p_address: d.address || null,
+      p_district: d.district || null, p_cep: d.cep || null,
+      p_city: d.city || null, p_state: d.state || null,
+      p_reference_point: d.referencePoint || null,
+      p_responsible_name: d.responsibleName || null,
+      p_responsible_phone: d.responsiblePhone || null,
+      p_payment_method: d.paymentMethod || 'combinado',
+      p_notes: d.notes || null,
+      p_google_url: d.googleUrl || null, p_google_id: d.googleId || null,
+      p_google_status: d.googleStatus || 'pendente',
+      p_google_consent: !!d.googleConsent
+    });
+  }
+  function adminClaimStorePreRegistrationField(id) {
+    return sb().rpc('admin_claim_store_pre_registration_field', { p_id: id });
+  }
+  function adminStorePreRegistrationHistory(id) {
+    return sb().rpc('admin_store_pre_registration_history', { p_id: id });
+  }
   function adminReleaseCounterOffer(kind, id) {
     return sb().rpc('admin_release_counter_offer', { p_kind: kind, p_id: id });
   }
@@ -1071,6 +1095,9 @@
     lookupStorePreRegistration: lookupStorePreRegistration,
     claimStorePreRegistration: claimStorePreRegistration,
     adminImportStorePreRegistrations: adminImportStorePreRegistrations,
+    adminUpdateStorePreRegistrationField: adminUpdateStorePreRegistrationField,
+    adminClaimStorePreRegistrationField: adminClaimStorePreRegistrationField,
+    adminStorePreRegistrationHistory: adminStorePreRegistrationHistory,
     storeOrderDriverInfo: storeOrderDriverInfo,
     adminReleaseCounterOffer: adminReleaseCounterOffer,
     expireOffers: expireOffers, driverSetOnline: driverSetOnline,

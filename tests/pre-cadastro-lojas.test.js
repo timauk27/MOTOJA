@@ -81,8 +81,10 @@ test('admin lojas: pré-cadastros paginados além do teto de 1000 do PostgREST',
   assert.ok(lojasJs.includes('preTotalServidor'), 'contador não usa total do servidor');
   assert.ok(!lojasJs.includes("from('store_pre_registrations').select('*')"),
     'select * em pré-cadastro (exporia coluna sensível se existisse)');
-  const colunas = lojasJs.split('var colunas =')[1].split(';')[0];
-  assert.ok(!/phone|email|telefone/.test(colunas), 'consulta pedindo telefone/email');
+  const colunas = lojasJs.split('var base =')[1].split('async function pagina')[0];
+  assert.ok(!/email/.test(colunas), 'consulta pedindo email da base');
+  assert.ok(!/(^|[^_])phone/.test(colunas.replace('responsible_phone','')),
+    'telefone da base na consulta (só o do responsável informado na rua)');
 });
 
 test('api/cnpj: valida, limita e não grava nada', () => {
