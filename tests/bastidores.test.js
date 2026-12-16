@@ -327,7 +327,7 @@ test('motorista + sw: botão push, vibração/requireInteraction, cache v34', ()
   assert.match(html, /js\/push\.js\?v=1/);
   assert.match(ler('js/motorista.js'), /MJPush\.ligar/);
   const sw = ler('sw.js');
-  assert.match(sw, /motoja-pwa-v34/);
+  assert.match(sw, /motoja-pwa-v35/);
   assert.match(sw, /vibrate: \[300, 150, 300, 150, 500\]/);
   assert.match(sw, /requireInteraction: true/);
 });

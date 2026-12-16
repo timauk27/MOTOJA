@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=33">
 <script src="config.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -37,7 +37,7 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Cadastro do Motorista</h1>
-    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. A aprovação passa por conferência pessoal e documental dos requisitos legais.</p>
+    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. A aprovação passa por conferência pessoal e documental dos requisitos legais. <strong>Meta de conferência: até 2 dias úteis depois do cadastro completo</strong> — se faltar documento ou der divergência, pedimos correção e o prazo recomeça do reenvio.</p>
     <div class="card">
       <h3>Requisitos legais — confira antes de se cadastrar</h3>
       <p>Desde que a MP 1.360/2026 perdeu a vigência em 15 de setembro de 2026, voltaram a valer as exigências federais para motofrete e mototáxi:</p>
@@ -50,7 +50,19 @@
       </ul>
       <p class="small mute"><strong>A aprovação só acontece após conferência pessoal e documental</strong> — nenhum cadastro é liberado automaticamente. Seus documentos vão para área privada, vista só na aprovação.</p>
     </div>
-    <form class="card" id="fMot">
+    <form class="card" id="fMot" novalidate>
+      <div class="signup-progress" aria-label="Progresso do cadastro">
+        <p class="small"><strong id="signupStepLabel">Etapa 1 de 4 — Seus dados</strong></p>
+        <div class="signup-progress-track" aria-hidden="true"><span id="signupProgressBar"></span></div>
+        <ol class="signup-steps">
+          <li data-step-label="1" class="on">Seus dados</li>
+          <li data-step-label="2">CNH, curso e moto</li>
+          <li data-step-label="3">Documentos</li>
+          <li data-step-label="4">Confirmar e enviar</li>
+        </ol>
+        <p class="small mute" id="draftStatus">Rascunho salvo só neste aparelho por até 7 dias, sem senha, documentos, CPF, CNH ou data de nascimento. <button type="button" class="link-button" id="btnClearDraft">Apagar rascunho</button></p>
+      </div>
+      <section data-signup-step="1" aria-label="Etapa 1: seus dados">
       <h3>Como você quer trabalhar?</h3>
       <label for="mServico">Escolha o tipo de serviço</label>
       <select id="mServico" required>
@@ -67,6 +79,9 @@
         <div><label for="mNasc">Data de nascimento</label><input id="mNasc" type="date" required></div>
         <div><label for="mTel">Telefone / WhatsApp (confirmado por código SMS)</label><input id="mTel" required inputmode="tel" autocomplete="tel" placeholder="(31) 90000-0000" maxlength="16"></div>
       </div>
+      </section>
+      <section data-signup-step="2" aria-label="Etapa 2: CNH, curso e moto" hidden>
+      <h3>CNH, curso e moto</h3>
       <div class="row2">
         <div><label for="mCpf">CPF</label><input id="mCpf" required inputmode="numeric" placeholder="000.000.000-00" maxlength="18"></div>
         <div><label for="mCnh">CNH (número)</label><input id="mCnh" required placeholder="Número da CNH" maxlength="20"></div>
@@ -83,14 +98,20 @@
       </div>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mAluguel" style="width:auto;margin-top:4px"> A moto está registrada na categoria <strong>aluguel</strong> e com a inspeção semestral em dia.</label></p>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="mColete" style="width:auto;margin-top:4px"> Tenho <strong>colete com faixas refletivas</strong> e os equipamentos exigidos.</label></p>
-      <h3 style="margin-top:20px">Documentos (upload)</h3>
-      <p class="note">Os arquivos ficam guardados de forma privada, vistos só por você e por quem confere a aprovação. Nunca ficam em link público.</p>
       <div class="row2"><div><label for="mModelo">Modelo da moto</label><input id="mModelo" required placeholder="Ex.: Honda CG 160" maxlength="80"></div><div><label for="mCor">Cor</label><input id="mCor" required placeholder="Ex.: vermelha" maxlength="30"></div></div><label for="mAno">Ano da moto</label><input id="mAno" required inputmode="numeric" placeholder="Ex.: 2022" maxlength="4">
+      </section>
+      <section data-signup-step="3" aria-label="Etapa 3: documentos" hidden>
+      <h3>Documentos (upload)</h3>
+      <p class="note">Os arquivos ficam guardados de forma privada, vistos só por você e por quem confere a aprovação. Nunca ficam em link público. Documento não entra no rascunho deste aparelho.</p>
       <label for="mFoto">Foto do rosto</label><input id="mFoto" type="file" accept="image/jpeg,image/png,image/webp" required>
       <label for="mCnhFile">Foto da CNH (frente e verso)</label><input id="mCnhFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
       <label for="mCursoFile">Comprovante do curso especializado</label><input id="mCursoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
       <label for="mMotoFile">Documento da moto (CRLV, categoria aluguel)</label><input id="mMotoFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
       <label for="mInspFile">Comprovante de inspeção/Detran (se já tiver)</label><input id="mInspFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+      </section>
+      <section data-signup-step="4" aria-label="Etapa 4: confirmar e enviar" hidden>
+      <h3>Confirmar e enviar</h3>
+      <p class="small">Confira antes de enviar. Depois do cadastro completo e do telefone confirmado, nossa <strong>meta é conferir em até 2 dias úteis</strong>. Você acompanha o resultado entrando no painel do motorista.</p>
       <p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="aceito" required style="width:auto;margin-top:4px"> Li e concordo com os <a href="termos.html" target="_blank">Termos de Uso</a> e com a <a href="privacidade.html" target="_blank">Política de Privacidade (LGPD)</a> do MotoJá. Entendo que a aprovação depende de conferência pessoal e documental.</label></p>
       <div id="cadErros" class="alert-card" hidden></div>
       <div id="otpBox" class="card" hidden>
@@ -102,7 +123,12 @@
         <p class="small"><button type="button" class="btn btn-line btn-sm" id="btnOtpReenviar">Reenviar código</button></p>
       </div>
       <div class="mj-turnstile-wrap"><div class="mj-turnstile" data-action="cadastro-motorista"></div><p class="small mute mj-turnstile-status" role="status">Carregando verificação de segurança…</p></div>
-      <p style="margin-top:14px"><button class="btn" id="btnEnviarCad" style="width:100%">Enviar cadastro para conferência</button></p>
+      <div class="signup-nav">
+        <button type="button" class="btn btn-line" id="btnPrevStep" hidden>Voltar</button>
+        <button type="button" class="btn" id="btnNextStep">Continuar</button>
+      </div>
+      <p style="margin-top:14px"><button class="btn" id="btnEnviarCad" style="width:100%" hidden>Enviar cadastro para conferência</button></p>
+      </section>
     </form>
     <p class="small">Já se cadastrou? <a href="login.html">Entrar no painel</a></p>
   </div>
@@ -118,9 +144,9 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=36"></script>
 <script src="js/captcha.js?v=1"></script>
-<script src="js/cadastro-motorista.js?v=25"></script>
+<script src="js/cadastro-motorista.js?v=26"></script>
 <script src="js/monitor.js?v=2" defer></script>
 </body>
 </html>

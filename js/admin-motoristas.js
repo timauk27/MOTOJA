@@ -391,6 +391,10 @@
       + campo('Placa', MJ.esc(d.plate || '—'))
       + '</section>'
 
+      + '<section class="gm-bloco"><h3>Repasse Pix</h3>'
+      + '<div id="fichaPix" class="small mute">Carregando chave mascarada…</div>'
+      + '<p class="small mute">O admin só vê a chave mascarada. Acerto continua manual; registrar a chave não transfere dinheiro.</p></section>'
+
       + '<section class="gm-bloco"><h3>Notas e advertências</h3>'
       + '<div id="fichaNotas" class="small mute">Carregando notas…</div>'
       + (podeMexer && !d.anonymized_at
@@ -421,7 +425,29 @@
     var fecharBtn = overlay.querySelector('[data-ficha-fechar]');
     if (fecharBtn) fecharBtn.focus();
     carregarNotas(d);
+    carregarPix(d);
     carregarHistorico(d);
+  }
+
+  async function carregarPix(d) {
+    var box = document.getElementById('fichaPix');
+    if (!box) return;
+    var r = await MJ.adminDriverPixMasked(d.id);
+    if (fichaAbertaId !== d.id || !document.getElementById('fichaPix')) return;
+    if (r.error) {
+      box.textContent = 'Chave Pix indisponível: depende da migration-lote-motorista-2026-12-16.sql ou de permissão financeiro/motoristas.';
+      return;
+    }
+    var conta = r.data && r.data[0];
+    if (!conta) {
+      box.textContent = 'Nenhuma chave Pix registrada pelo motorista.';
+      return;
+    }
+    var rotulo = { cpf: 'CPF', email: 'E-mail', phone: 'Telefone',
+      random: 'Chave aleatória' }[conta.pix_key_type] || conta.pix_key_type;
+    box.innerHTML = campo('Chave', MJ.esc(rotulo + ' ' + conta.pix_key_masked))
+      + campo('Titular', MJ.esc(conta.holder_name || '—'))
+      + campo('Atualizada em', MJ.when(conta.updated_at));
   }
 
   async function carregarNotas(d) {

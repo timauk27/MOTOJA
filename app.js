@@ -179,6 +179,67 @@
       + 'Qualquer dúvida, responda esta mensagem. Boa estrada!';
   }
 
+  /* Prazo-alvo da conferência do cadastro completo. É meta operacional
+     do piloto, não promessa de aprovação: documento ilegível ou dado
+     divergente volta para correção e o prazo recomeça do reenvio. */
+  var DRIVER_REVIEW_BUSINESS_DAYS = 2;
+  function driverReviewDeadline(from) {
+    var d = from ? new Date(from) : new Date();
+    if (isNaN(d)) return null;
+    var added = 0;
+    while (added < DRIVER_REVIEW_BUSINESS_DAYS) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) added++;
+    }
+    return d;
+  }
+
+  /* Chave Pix do repasse: só registro para acerto manual futuro.
+     Não há gateway nem transferência automática nesta etapa. O
+     servidor repete a validação e exige titular igual ao cadastro;
+     chave CPF precisa ser o CPF do próprio motorista. */
+  function pixKeyNormalize(type, key) {
+    var k = String(key || '').trim();
+    if (type === 'cpf') return soDigitos(k);
+    if (type === 'phone') return telefoneE164(k);
+    if (type === 'email' || type === 'random') return k.toLowerCase();
+    return k;
+  }
+  function pixKeyValidate(type, key, driverCpf) {
+    var k = pixKeyNormalize(type, key);
+    if (type === 'cpf') {
+      if (!cpfValido(k)) return { ok: false, error: 'CPF da chave Pix inválido.' };
+      if (driverCpf && soDigitos(driverCpf) !== k) {
+        return { ok: false, error: 'A chave CPF precisa ser o seu CPF cadastrado.' };
+      }
+    } else if (type === 'email') {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(k) || k.length > 254) {
+        return { ok: false, error: 'E-mail da chave Pix inválido.' };
+      }
+    } else if (type === 'phone') {
+      if (!telefoneValido(k)) return { ok: false, error: 'Telefone da chave Pix inválido. Use DDD + número.' };
+    } else if (type === 'random') {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k)) {
+        return { ok: false, error: 'Chave aleatória Pix inválida. Cole o código completo do banco.' };
+      }
+    } else {
+      return { ok: false, error: 'Escolha o tipo da chave Pix.' };
+    }
+    return { ok: true, key: k };
+  }
+  function pixKeyMask(type, key) {
+    var k = pixKeyNormalize(type, key);
+    if (!k) return '—';
+    if (type === 'cpf') return '***.***.***-' + k.slice(-2);
+    if (type === 'phone') return '+55 (**) *****-' + k.slice(-4);
+    if (type === 'email') {
+      var parts = k.split('@');
+      return (parts[0].slice(0, 2) || '*') + '***@' + (parts[1] || '***');
+    }
+    if (type === 'random') return k.slice(0, 8) + '-****-****-****-********' + k.slice(-4);
+    return '***' + k.slice(-4);
+  }
+
   /* ---------- Sessão real + perfil/papel ---------- */
   var profileCache = null;
   function currentUser() {
@@ -599,6 +660,15 @@
     return sb().rpc('register_driver_document',
       { p_doc_type: docType, p_file_path: filePath });
   }
+  function driverSetPixKey(type, key, holderName) {
+    return sb().rpc('driver_set_pix_key', {
+      p_pix_key_type: type, p_pix_key: key,
+      p_holder_name: holderName, p_holder_confirmed: true
+    });
+  }
+  function adminDriverPixMasked(driverId) {
+    return sb().rpc('admin_driver_pix_masked', { p_driver_id: driverId });
+  }
   function adminSetDriverStatus(id, status) {
     return sb().rpc('admin_set_driver_status', { p_driver_id: id, p_status: status });
   }
@@ -957,6 +1027,7 @@
     driverAdvanceOrder: driverAdvanceOrder, driverAdvanceRide: driverAdvanceRide,
     cancelOrder: cancelOrder, cancelRide: cancelRide, cancelGuestJob: cancelGuestJob,
     registerDriver: registerDriver, registerDriverDocument: registerDriverDocument, setDriverServiceMode: setDriverServiceMode,
+    driverSetPixKey: driverSetPixKey, adminDriverPixMasked: adminDriverPixMasked,
     adminSetDriverStatus: adminSetDriverStatus, adminReviewDriver: adminReviewDriver,
     adminCreateDriverManual: adminCreateDriverManual,
     adminUpdateDriverManual: adminUpdateDriverManual,
@@ -983,6 +1054,10 @@
     placaValida: placaValida, cnhValida: cnhValida, anosDesde: anosDesde,
     driverMissing: driverMissing, driverQueue: driverQueue,
     driverWelcomeMessage: driverWelcomeMessage,
+    DRIVER_REVIEW_BUSINESS_DAYS: DRIVER_REVIEW_BUSINESS_DAYS,
+    driverReviewDeadline: driverReviewDeadline,
+    pixKeyNormalize: pixKeyNormalize, pixKeyValidate: pixKeyValidate,
+    pixKeyMask: pixKeyMask,
     startPhoneVerification: startPhoneVerification,
     confirmPhoneVerification: confirmPhoneVerification,
     adminReviewDocument: adminReviewDocument,

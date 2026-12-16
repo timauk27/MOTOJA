@@ -93,6 +93,111 @@
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
+  /* Cadastro em etapas + rascunho local seguro. O rascunho guarda só
+     dados de contato/escolha neste aparelho por 7 dias. Senha,
+     documentos, CPF, número/data da CNH e nascimento nunca são salvos. */
+  var DRAFT_KEY = 'mj_driver_signup_draft_v1';
+  var DRAFT_FIELDS = ['mServico', 'mNome', 'mEmail', 'mTel', 'mCat',
+    'mCurso', 'mPlaca', 'mModelo', 'mCor', 'mAno'];
+  var DRAFT_CHECKS = ['mEar', 'mAluguel', 'mColete'];
+  var STEP_NAMES = ['Seus dados', 'CNH, curso e moto', 'Documentos',
+    'Confirmar e enviar'];
+  var currentStep = 1;
+
+  function stepMissing(step) {
+    var keys = {
+      1: ['modalidade', 'nome completo', 'e-mail', 'senha',
+        'data de nascimento', '21 anos', 'telefone'],
+      2: ['CPF', 'CNH', 'EAR', 'curso', 'placa', 'moto categoria',
+        'colete', 'modelo', 'cor da moto', 'ano da moto'],
+      3: ['foto do rosto', 'foto da CNH', 'comprovante', 'documento da moto'],
+      4: ['aceite']
+    }[step] || [];
+    return faltando().filter(function (f) {
+      return keys.some(function (k) { return f.indexOf(k) !== -1; });
+    });
+  }
+  function saveDraft() {
+    try {
+      var data = { saved_at: Date.now(), step: currentStep, fields: {}, checks: {} };
+      DRAFT_FIELDS.forEach(function (id) { data.fields[id] = $(id).value; });
+      DRAFT_CHECKS.forEach(function (id) { data.checks[id] = !!$(id).checked; });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch (e) { /* aparelho sem armazenamento: cadastro segue normal */ }
+  }
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  }
+  function restoreDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data || !data.saved_at
+          || Date.now() - data.saved_at > 7 * 24 * 3600 * 1000) {
+        clearDraft(); return;
+      }
+      DRAFT_FIELDS.forEach(function (id) {
+        if (data.fields && typeof data.fields[id] === 'string') {
+          $(id).value = data.fields[id];
+          $(id).dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      DRAFT_CHECKS.forEach(function (id) {
+        if (data.checks) $(id).checked = !!data.checks[id];
+      });
+      if (data.step >= 1 && data.step <= 4) currentStep = data.step;
+      $('draftStatus').firstChild.textContent =
+        'Rascunho recuperado neste aparelho. Senha, documentos, CPF, CNH e nascimento precisam ser preenchidos de novo. ';
+    } catch (e) { clearDraft(); }
+  }
+  function showStep(step) {
+    currentStep = Math.max(1, Math.min(4, step));
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-signup-step]'), function (el) {
+        el.hidden = +el.getAttribute('data-signup-step') !== currentStep;
+      });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-step-label]'), function (el) {
+        var n = +el.getAttribute('data-step-label');
+        el.classList.toggle('on', n === currentStep);
+        el.classList.toggle('done', n < currentStep);
+      });
+    $('signupStepLabel').textContent = 'Etapa ' + currentStep + ' de 4 — '
+      + STEP_NAMES[currentStep - 1];
+    $('signupProgressBar').style.width = (currentStep * 25) + '%';
+    $('btnPrevStep').hidden = currentStep === 1;
+    $('btnNextStep').hidden = currentStep === 4;
+    $('btnEnviarCad').hidden = currentStep !== 4
+      || !$('otpBox').hidden;
+    saveDraft();
+  }
+  function nextStep() {
+    var falta = stepMissing(currentStep);
+    if (falta.length) { mostrarFalta(falta); return false; }
+    $('cadErros').hidden = true;
+    showStep(currentStep + 1);
+    $('fMot').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true;
+  }
+  $('btnNextStep').addEventListener('click', nextStep);
+  $('btnPrevStep').addEventListener('click', function () {
+    $('cadErros').hidden = true;
+    showStep(currentStep - 1);
+  });
+  $('btnClearDraft').addEventListener('click', function () {
+    clearDraft();
+    DRAFT_FIELDS.forEach(function (id) { $(id).value = ''; });
+    DRAFT_CHECKS.forEach(function (id) { $(id).checked = false; });
+    showStep(1);
+    clearDraft();
+    MJ.toast('Rascunho apagado deste aparelho.');
+  });
+  $('fMot').addEventListener('input', saveDraft);
+  $('fMot').addEventListener('change', saveDraft);
+  restoreDraft();
+  showStep(currentStep);
+
   function uploadDoc(user, inputId, docType) {
     var file = arquivo(inputId);
     if (!file) return Promise.resolve(null);
@@ -149,6 +254,7 @@
 
   $('fMot').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (currentStep < 4) { nextStep(); return; }
     var falta = faltando();
     if (falta.length) { mostrarFalta(falta); return; }
     $('cadErros').hidden = true;
@@ -167,7 +273,8 @@
     }).then(enviarCodigo).then(function (estado) {
       if (estado !== 'confirmado') return null;
       return MJ.currentUser().then(gravarCadastro).then(function () {
-        MJ.toast('Cadastro completo enviado para conferência. Aguarde a aprovação.');
+        clearDraft();
+        MJ.toast('Cadastro completo enviado. Meta de conferência: até 2 dias úteis. Acompanhe no painel.');
         location.href = 'login.html';
       });
     }).catch(function (err) { MJ.toast(MJ.errMsg(err)); });
@@ -184,7 +291,8 @@
       return gravarCadastro(user || pendente);
     }).then(function () {
       pendente = null;
-      MJ.toast('Telefone confirmado e cadastro completo enviado para conferência. Aguarde a aprovação.');
+      clearDraft();
+      MJ.toast('Telefone confirmado e cadastro completo enviado. Meta de conferência: até 2 dias úteis. Acompanhe no painel.');
       location.href = 'login.html';
     }).catch(function (err) {
       MJ.toast(MJ.errMsg(err) + ' Seu cadastro ainda não entrou na fila — corrija e tente de novo.');

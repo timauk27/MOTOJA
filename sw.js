@@ -9,7 +9,7 @@
      chaves VAPID no ambiente + migration bastidores (docs/web-push.md). */
 'use strict';
 
-var CACHE = 'motoja-pwa-v34';
+var CACHE = 'motoja-pwa-v35';
 var ESSENCIAL = [
   '/',
   '/index.html',
@@ -21,7 +21,7 @@ var ESSENCIAL = [
   '/manifest.json',
   '/styles.css?v=32',
   '/config.js?v=24',
-  '/app.js?v=35',
+  '/app.js?v=36',
   '/js/captcha.js?v=1',
   '/banners.js?v=24',
   '/mapa.js?v=22',

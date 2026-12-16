@@ -137,9 +137,9 @@ test('lista continua limpa e página sem script inline', () => {
   }
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), 'script inline encontrado');
   assert.ok(!/\son\w+=/.test(html), 'handler inline encontrado');
-  assert.ok(html.includes('styles.css?v=28'), 'styles sem bump');
-  assert.ok(html.includes('app.js?v=35'), 'app.js sem bump');
-  assert.ok(html.includes('admin-motoristas.js?v=27'), 'admin-motoristas sem bump');
+  assert.ok(html.includes('styles.css?v=33'), 'styles sem bump');
+  assert.ok(html.includes('app.js?v=36'), 'app.js sem bump');
+  assert.ok(html.includes('admin-motoristas.js?v=28'), 'admin-motoristas sem bump');
 });
 
 test('doc registra ordem das migrations e limites', () => {

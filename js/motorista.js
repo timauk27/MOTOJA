@@ -84,7 +84,15 @@
         + (driver.review_reason ? '<p class="small"><strong>Motivo da conferência:</strong> '
             + MJ.esc(driver.review_reason) + '</p>' : '')
         + (falta.length ? '<p class="small"><strong>Falta:</strong> ' + MJ.esc(falta.join('; '))
-            + '.</p><p><a class="btn" href="cadastro-motorista.html">Completar meu cadastro</a></p>' : '')
+            + '.</p><p><a class="btn" href="cadastro-motorista.html">Completar meu cadastro</a></p>'
+            + '<p class="small mute">Depois que estiver completo, nossa meta é conferir em até <strong>2 dias úteis</strong>.</p>'
+            : driver.status === 'pending'
+              ? '<p class="small"><strong>Meta de conferência: até 2 dias úteis</strong> contados do cadastro completo'
+                + (MJ.driverReviewDeadline(driver.updated_at || driver.created_at)
+                  ? ' — prazo-alvo <strong>' + MJ.driverReviewDeadline(driver.updated_at || driver.created_at).toLocaleDateString('pt-BR') + '</strong>'
+                  : '')
+                + '. Se pedirmos correção, o prazo recomeça do reenvio. Acompanhe aqui e pelo Suporte abaixo.</p>'
+              : '')
         + '<p class="small mute">Só motorista aprovado pode ficar online e receber chamadas. '
         + 'Placa ' + MJ.esc(driver.plate || '—') + (driver.vehicle_model ? ' · ' + MJ.esc(driver.vehicle_model) : '') + '.</p>'
         + '<button class="btn online-toggle is-offline" type="button" disabled>Estou offline</button>';
@@ -310,6 +318,207 @@
     });
   }
 
+  /* Extrato + Pix + suporte. Pagamentos confirmados são a fonte do
+     ganho; payout_status separa a receber de já repassado. Ajustes
+     (bônus/multa) vêm de financial_adjustments, liberados ao dono pela
+     migration-lote-motorista-2026-12-16.sql. Sem gateway: a chave Pix
+     é só registro validado para o acerto manual. */
+  var PIX_LABEL = { cpf: 'CPF', email: 'E-mail', phone: 'Telefone',
+    random: 'Chave aleatória' };
+  function soma(rows, fn) {
+    return rows.reduce(function (a, r) { return a + (+fn(r) || 0); }, 0);
+  }
+  function dataBR(v) {
+    return v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+  }
+  async function renderFinance() {
+    var box = document.getElementById('driverStatement');
+    var pixBox = document.getElementById('driverPixBox');
+    if (!driver) {
+      box.innerHTML = '<p class="small mute">Complete o cadastro de motorista para ver ganhos, repasses e registrar a chave Pix.</p>';
+      pixBox.innerHTML = '';
+      return;
+    }
+    var rs = await Promise.all([
+      MJ.sb().from('payments')
+        .select('id,order_id,ride_id,status,method,driver_amount,payout_status,payout_paid_at,paid_at,created_at')
+        .eq('driver_id', s.user.id)
+        .order('created_at', { ascending: false }).limit(500),
+      MJ.sb().from('financial_adjustments')
+        .select('id,kind,amount,reason,payout_status,competence_date,settled_at,created_at')
+        .eq('driver_id', s.user.id)
+        .in('kind', ['bonus', 'penalty', 'adjustment'])
+        .order('created_at', { ascending: false }).limit(500),
+      MJ.sb().from('driver_payout_accounts')
+        .select('pix_key_type,pix_key,holder_name,updated_at')
+        .eq('driver_id', s.user.id).maybeSingle()
+    ]);
+    var payments = (rs[0].data || []).filter(function (p) {
+      return p.status === 'paid';
+    });
+    var ajustes = rs[1].data || [];
+    var ganhos = soma(payments, function (p) { return p.driver_amount; });
+    var recebido = soma(payments.filter(function (p) {
+      return p.payout_status === 'paid';
+    }), function (p) { return p.driver_amount; });
+    var aReceber = ganhos - recebido + soma(ajustes.filter(function (a) {
+      return a.payout_status === 'pending';
+    }), function (a) { return a.amount; });
+    var ajustesLiquidados = soma(ajustes.filter(function (a) {
+      return a.payout_status === 'settled';
+    }), function (a) { return a.amount; });
+    var linhas = payments.slice(0, 30).map(function (p) {
+      return '<tr><td>' + dataBR(p.paid_at || p.created_at) + '</td>'
+        + '<td>' + (p.ride_id ? 'Corrida ' : 'Entrega ')
+        + MJ.esc(MJ.shortId(p.order_id || p.ride_id)) + '</td>'
+        + '<td>' + MJ.brl(p.driver_amount) + '</td>'
+        + '<td>' + (p.payout_status === 'paid'
+          ? '<span class="badge approved">repassado</span>'
+          : '<span class="badge waiting">a receber</span>') + '</td></tr>';
+    }).concat(ajustes.slice(0, 30).map(function (a) {
+      var rotulo = a.kind === 'bonus' ? 'Bônus'
+        : a.kind === 'penalty' ? 'Multa/desconto' : 'Ajuste';
+      return '<tr><td>' + dataBR(a.competence_date || a.created_at) + '</td>'
+        + '<td>' + rotulo + (a.reason ? ' — ' + MJ.esc(a.reason) : '') + '</td>'
+        + '<td>' + MJ.brl(a.amount) + '</td>'
+        + '<td>' + (a.payout_status === 'settled'
+          ? '<span class="badge approved">liquidado</span>'
+          : a.payout_status === 'cancelled'
+            ? '<span class="badge cancelled">cancelado</span>'
+            : '<span class="badge waiting">pendente</span>') + '</td></tr>';
+    }));
+    box.innerHTML = '<div class="stat-grid">'
+      + '<div class="stat"><b>' + MJ.brl(ganhos) + '</b><span>Ganhos confirmados</span></div>'
+      + '<div class="stat"><b>' + MJ.brl(aReceber) + '</b><span>A receber</span></div>'
+      + '<div class="stat"><b>' + MJ.brl(recebido + ajustesLiquidados) + '</b><span>Já repassado/liquidado</span></div>'
+      + '<div class="stat"><b>' + payments.length + '</b><span>Trabalhos pagos</span></div></div>'
+      + (rs[0].error ? '<p class="small">Não foi possível ler pagamentos agora: '
+          + MJ.esc(MJ.errMsg(rs[0].error)) + '</p>' : '')
+      + (rs[1].error ? '<p class="small mute">Bônus e multas aparecem aqui depois da migration do lote do motorista ser rodada no painel.</p>' : '')
+      + (linhas.length
+        ? '<div class="table-scroll"><table><tr><th>Data</th><th>Lançamento</th><th>Valor</th><th>Status</th></tr>'
+          + linhas.join('') + '</table></div>'
+        : '<p class="small mute">Nenhum ganho confirmado ainda. Quando um pagamento for confirmado, ele aparece aqui separado em a receber e já repassado.</p>')
+      + '<p class="small mute">Repasse é acerto manual da equipe nesta fase: registrar a chave Pix não transfere dinheiro automaticamente.</p>';
+
+    var conta = rs[2].data || null;
+    pixBox.innerHTML = '<h3>Chave Pix do repasse</h3>'
+      + (rs[2].error
+        ? '<p class="small">Registro da chave Pix depende da migration do lote do motorista ser rodada no painel.</p>'
+        : conta
+          ? '<p class="small">Cadastrada: <strong>' + MJ.esc(PIX_LABEL[conta.pix_key_type] || conta.pix_key_type)
+            + ' ' + MJ.esc(MJ.pixKeyMask(conta.pix_key_type, conta.pix_key)) + '</strong>'
+            + ' · titular ' + MJ.esc(conta.holder_name)
+            + ' · atualizada em ' + dataBR(conta.updated_at) + '.</p>'
+          : '<p class="small mute">Nenhuma chave cadastrada. Sem ela, a equipe não tem para onde fazer o acerto manual.</p>')
+      + '<form id="driverPixForm"><div class="row2">'
+      + '<div><label for="pixType">Tipo da chave</label><select id="pixType" required>'
+      + Object.keys(PIX_LABEL).map(function (k) {
+          return '<option value="' + k + '"'
+            + (conta && conta.pix_key_type === k ? ' selected' : '') + '>'
+            + PIX_LABEL[k] + '</option>';
+        }).join('') + '</select></div>'
+      + '<div><label for="pixKey">Chave Pix</label>'
+      + '<input id="pixKey" required maxlength="254" autocomplete="off" placeholder="Cole a chave do seu banco"></div></div>'
+      + '<label for="pixHolder">Nome do titular da conta</label>'
+      + '<input id="pixHolder" required maxlength="120" value="'
+      + MJ.esc((conta && conta.holder_name) || s.nome || '') + '">'
+      + '<p class="small"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">'
+      + '<input type="checkbox" id="pixHolderConfirm" required style="width:auto;margin-top:4px">'
+      + ' Confirmo que esta conta Pix está <strong>no meu nome</strong>, igual ao cadastro. '
+      + 'Se a chave for CPF, precisa ser o meu CPF.</label></p>'
+      + '<p><button class="btn" type="submit" id="btnDriverPix">'
+      + (conta ? 'Atualizar chave Pix' : 'Registrar chave Pix') + '</button></p></form>';
+    document.getElementById('driverPixForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var type = document.getElementById('pixType').value;
+      var valid = MJ.pixKeyValidate(type,
+        document.getElementById('pixKey').value, driver.cpf);
+      if (!valid.ok) { MJ.toast(valid.error); return; }
+      if (!document.getElementById('pixHolderConfirm').checked) {
+        MJ.toast('Confirme que a conta Pix está no seu nome.');
+        return;
+      }
+      var btn = document.getElementById('btnDriverPix');
+      btn.disabled = true;
+      var r = await MJ.driverSetPixKey(type, valid.key,
+        document.getElementById('pixHolder').value.trim());
+      btn.disabled = false;
+      if (r.error) {
+        MJ.toast('Não registrou a chave: ' + MJ.errMsg(r.error));
+        return;
+      }
+      MJ.toast('Chave Pix registrada para o acerto manual.');
+      renderFinance();
+    });
+  }
+
+  var SUPPORT_LABEL = { cadastro: 'Cadastro e aprovação',
+    pagamento: 'Pagamento e repasse', atraso: 'Atraso ou chamada',
+    acidente: 'Acidente ou segurança', veiculo: 'Moto e documentos',
+    conta: 'Conta e acesso', reclamacao: 'Reclamação', outro: 'Outro' };
+  var SUPPORT_STATUS = { open: 'Aberto', in_progress: 'Em andamento',
+    resolved: 'Resolvido', closed: 'Fechado' };
+  async function renderSupport() {
+    var box = document.getElementById('driverSupportList');
+    var r = await MJ.sb().from('support_tickets')
+      .select('id,category,subject,message,status,priority,resolution_note,created_at,updated_at')
+      .eq('user_id', s.user.id)
+      .order('created_at', { ascending: false }).limit(30);
+    if (r.error) {
+      box.innerHTML = '<p class="small">Não foi possível ler seus chamados agora: '
+        + MJ.esc(MJ.errMsg(r.error)) + '</p>';
+      return;
+    }
+    var tickets = r.data || [];
+    box.innerHTML = tickets.length
+      ? '<h3>Meus chamados</h3>' + tickets.map(function (t) {
+          return '<div class="support-ticket"><p><strong>' + MJ.esc(t.subject)
+            + '</strong> <span class="badge">' + MJ.esc(SUPPORT_STATUS[t.status] || t.status)
+            + '</span> <span class="small mute">'
+            + MJ.esc(SUPPORT_LABEL[t.category] || t.category || 'Suporte')
+            + ' · ' + MJ.when(t.created_at) + '</span></p>'
+            + '<p class="small">' + MJ.esc(t.message) + '</p>'
+            + (t.resolution_note
+              ? '<p class="small"><strong>Resposta da equipe:</strong> '
+                + MJ.esc(t.resolution_note) + '</p>' : '')
+            + '</div>';
+        }).join('')
+      : '<p class="small mute">Nenhum chamado aberto ainda.</p>';
+  }
+  document.getElementById('driverSupportForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('btnDriverSupport');
+    var payload = {
+      user_id: s.user.id,
+      category: document.getElementById('supportCategory').value,
+      priority: +document.getElementById('supportPriority').value,
+      subject: document.getElementById('supportSubject').value.trim(),
+      message: document.getElementById('supportMessage').value.trim(),
+      status: 'open', channel: 'in_app'
+    };
+    if (payload.subject.length < 3 || payload.message.length < 3) {
+      MJ.toast('Preencha o resumo e conte o que aconteceu.');
+      return;
+    }
+    btn.disabled = true;
+    var r = await MJ.sb().from('support_tickets').insert(payload);
+    if (r.error && /category|column|schema/i.test(MJ.errMsg(r.error))) {
+      /* Banco ainda sem as categorias novas: cai para 'outro' sem
+         perder o chamado; a migration libera as categorias próprias. */
+      payload.category = 'outro';
+      r = await MJ.sb().from('support_tickets').insert(payload);
+    }
+    btn.disabled = false;
+    if (r.error) {
+      MJ.toast('Não abriu o chamado: ' + MJ.errMsg(r.error));
+      return;
+    }
+    e.target.reset();
+    MJ.toast('Chamado aberto. A equipe vê na tela de Ocorrências.');
+    renderSupport();
+  });
+
   /* Estado inicial: cadastro, online salvo e trabalho ativo. */
   var DRV_COLS = 'id,status,is_online,plate,vehicle_model,vehicle_color,last_seen_at,cpf,cnh_number,birth_date,cnh_category,cnh_category_a_since,cnh_ear,specialized_course_completed,reflective_vest,vehicle_rental_category,created_at,updated_at';
   var dr = await MJ.sb().from('drivers')
@@ -327,6 +536,8 @@
   }
   online = !!(driver && driver.status === 'approved' && MJ.driverIsFresh(driver));
   renderState();
+  renderFinance();
+  renderSupport();
   renderJob();
   if (online) { startGeo(); startLoops(); pollOffer(); }
 

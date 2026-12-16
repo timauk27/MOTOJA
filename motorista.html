@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/leaflet-1.9.4/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=33">
 <script src="config.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -67,6 +67,45 @@
 
     <div id="offerBox" aria-live="assertive"></div>
 
+    <h2>Meu extrato e chave Pix</h2>
+    <div class="card" id="driverFinanceCard">
+      <div id="driverStatement"><p class="small mute">Carregando seu extrato…</p></div>
+      <div id="driverPixBox"></div>
+    </div>
+
+    <h2>Suporte MotoJá</h2>
+    <div class="card" id="driverSupportCard">
+      <p class="small mute">Problema com cadastro, chamada, pagamento ou segurança? Abra um chamado aqui. Ele cai na tela de Ocorrências da equipe, com status e resposta neste painel.</p>
+      <form id="driverSupportForm">
+        <div class="row2">
+          <div><label for="supportCategory">Assunto</label>
+            <select id="supportCategory" required>
+              <option value="cadastro">Cadastro e aprovação</option>
+              <option value="pagamento">Pagamento e repasse</option>
+              <option value="atraso">Atraso ou chamada</option>
+              <option value="acidente">Acidente ou segurança</option>
+              <option value="veiculo">Moto e documentos</option>
+              <option value="conta">Conta e acesso</option>
+              <option value="reclamacao">Reclamação</option>
+              <option value="outro">Outro</option>
+            </select></div>
+          <div><label for="supportPriority">Urgência</label>
+            <select id="supportPriority" required>
+              <option value="3">Normal</option>
+              <option value="4">Alta</option>
+              <option value="5">Urgente — segurança</option>
+              <option value="2">Baixa</option>
+            </select></div>
+        </div>
+        <label for="supportSubject">Resumo</label>
+        <input id="supportSubject" required maxlength="160" placeholder="Ex.: meu repasse não apareceu">
+        <label for="supportMessage">O que aconteceu?</label>
+        <textarea id="supportMessage" required maxlength="2000" rows="4" placeholder="Conte com detalhes: data, pedido/corrida se tiver e o que você precisa."></textarea>
+        <p><button class="btn" type="submit" id="btnDriverSupport">Abrir chamado de suporte</button></p>
+      </form>
+      <div id="driverSupportList"><p class="small mute">Carregando seus chamados…</p></div>
+    </div>
+
     <h2>Trabalho atual</h2>
     <div id="activeJob"><div class="card"><p class="small mute">Nenhum trabalho ativo agora.</p></div></div>
 
@@ -79,9 +118,9 @@
 <script src="assets/vendor/leaflet-1.9.4/leaflet.js"></script>
 <script src="mapa.js?v=23"></script>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=36"></script>
 <script src="js/push.js?v=1"></script>
 <script src="js/monitor.js?v=2"></script>
-<script src="js/motorista.js?v=26"></script>
+<script src="js/motorista.js?v=27"></script>
 </body>
 </html>

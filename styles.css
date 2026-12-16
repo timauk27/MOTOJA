@@ -686,3 +686,18 @@ tr.pending-row td{background:#FFFBEB}
 .mt-nivel-3{background:#F59E0B;color:#fff}
 .mt-nivel-4{background:#0B2A4A;color:#FFC400}
 @media (max-width:640px){.mt-barra-linha{grid-template-columns:58px 1fr}.mt-barra-num{grid-column:2}}
+
+/* Lote do motorista: cadastro em etapas, extrato e suporte */
+.signup-progress{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.signup-progress-track{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 10px}
+.signup-progress-track span{display:block;height:100%;width:25%;background:var(--yellow,#FFC400);transition:width .2s ease}
+.signup-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0;margin:0 0 8px;font-size:12.5px;color:var(--mute)}
+.signup-steps li{border-top:3px solid var(--line);padding-top:6px}
+.signup-steps li.on{border-color:var(--yellow,#FFC400);color:var(--navy);font-weight:800}
+.signup-steps li.done{border-color:var(--navy);color:var(--navy)}
+.signup-nav{display:flex;gap:10px;justify-content:space-between;margin-top:18px}
+.signup-nav .btn{flex:1}
+.link-button{background:none;border:0;padding:0;color:var(--navy);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.table-scroll{overflow-x:auto;margin:12px 0}
+.support-ticket{border-top:1px solid var(--line);padding:12px 0}
+@media (max-width:640px){.signup-steps{grid-template-columns:repeat(2,1fr)}}

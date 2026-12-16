@@ -7,7 +7,9 @@
   var podeMexer = MJ.canAdmin(s, 'ocorrencias', 'mexer');
   var tickets = [], pedidosRecentes = [];
   var CAT = { reclamacao: 'Reclamação', atraso: 'Atraso', acidente: 'Acidente',
-    pagamento: 'Pagamento', outro: 'Outro' };
+    pagamento: 'Pagamento', outro: 'Outro', cadastro: 'Cadastro e aprovação',
+    conta: 'Conta e acesso', veiculo: 'Moto e documentos',
+    seguranca: 'Acidente ou segurança' };
   var ST = { open: ['Aberta', 'pending'], in_progress: ['Em andamento', 'transit'],
     resolved: ['Resolvida', 'approved'], closed: ['Fechada', 'blocked'] };
 
