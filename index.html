@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=31">
+<link rel="stylesheet" href="styles.css?v=37">
 <script src="config.js?v=24"></script>
 <script src="banners.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
@@ -54,14 +54,14 @@
       Entre Rios de Minas&nbsp;<strong>MG</strong>
     </button>
     <nav class="nav home-nav" aria-label="Navegação principal">
-      <a href="#leva-e-traz">Leva e traz</a>
-      <a href="#mototaxi">Mototáxi</a>
-      <a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Para lojistas</a>
-      <a href="https://motorista.motoja.eaclique.com.br/cadastro-motorista.html">Para motoristas</a>
+      <a href="#entrega">Entrega</a>
+      <a href="#mototaxi">Mototáxi <span class="badge-soon">Em breve</span></a>
+      <a href="cadastro.html">Para lojistas</a>
+      <a href="cadastro-motorista.html">Para motoristas</a>
     </nav>
     <div class="top-actions">
-      <a class="btn-ghost" href="pedir.html">Pedir sem conta</a> <a class="btn-ghost" href="login.html">Entrar</a>
-      <a class="btn btn-sm" href="https://empresas.motoja.eaclique.com.br/cadastro.html">Criar conta</a>
+      <a class="btn-ghost" href="login.html">Entrar</a>
+      <a class="btn btn-sm" href="pedir.html?tipo=entrega">Pedir entrega</a>
     </div>
   </div>
 </header>
@@ -71,16 +71,57 @@
   <section class="hero4">
     <div class="wrap hero4-grid">
       <div class="hero4-copy">
-        <button type="button" class="hero4-badge" data-mj-expansao aria-haspopup="dialog" title="Quer levar o MotoJá pra sua cidade?"><span class="dot"></span> Entre Rios de Minas - MG</button>
+        <button type="button" class="hero4-badge" data-mj-expansao aria-haspopup="dialog" title="Quer levar o MotoJá pra sua cidade?"><span class="dot"></span> Piloto em Entre Rios de Minas - MG · 3 a 5 lojas</button>
         <h1>Chama a moto.<br><span class="hl-mark">Chega já.</span></h1>
-        <p class="lead4">Mototáxi, entrega e leva-e-traz em Entre Rios de Minas: <strong>R$ 10,00 até 2,5 km</strong>, preço mostrado antes de sair e <strong>sem cadastro</strong> — só nome, telefone e endereço.</p>
-        <p class="hero-ctas"><a class="btn btn-hero" href="pedir.html?tipo=mototaxi">Chamar mototáxi</a>
-        <a class="btn btn-dark btn-hero" href="pedir.html?tipo=entrega">Pedir entrega</a></p>
-        <p class="search-hint">Precisa buscar ou levar algo? <a href="#leva-e-traz">Veja o leva-e-traz</a> — remédio, comida, chaves, documentos e encomendas.</p>
+        <div class="audience-switcher" role="tablist" aria-label="Escolha seu perfil">
+          <button type="button" class="aud-tab is-on" role="tab" aria-selected="true" data-aud="cliente">Preciso de uma entrega</button>
+          <button type="button" class="aud-tab" role="tab" aria-selected="false" data-aud="lojista">Tenho uma loja</button>
+          <button type="button" class="aud-tab" role="tab" aria-selected="false" data-aud="motorista">Quero ser motorista</button>
+        </div>
+        <div class="aud-panel" data-aud-panel="cliente">
+          <p class="lead4"><strong>Comprou na loja? A moto leva.</strong> Sem cardápio: diga onde buscar e onde entregar. <strong>R$ 10,00 até 2,5 km</strong> (+R$ 2,00/km extra), <strong>sem cadastro</strong> — paga ao motorista na entrega.</p>
+          <ul class="aud-4">
+            <li><strong>Para quem é:</strong> Cliente que precisa buscar ou enviar algo na cidade.</li>
+            <li><strong>O que resolve:</strong> Entrega e leva-e-traz sem criar conta.</li>
+            <li><strong>Quanto custa:</strong> R$ 10,00 até 2,5 km (+R$ 2,00/km extra).</li>
+            <li><strong>Depois do pedido:</strong> Acompanha no mapa e paga ao motorista na entrega.</li>
+          </ul>
+          <p class="hero-ctas">
+            <a class="btn btn-hero" href="pedir.html?tipo=entrega">Pedir entrega agora</a>
+            <a class="btn btn-dark btn-hero" href="#mototaxi">Mototáxi (em breve)</a>
+          </p>
+        </div>
+        <div class="aud-panel" data-aud-panel="lojista" hidden>
+          <p class="lead4"><strong>Seu cliente continua pedindo pelo seu WhatsApp</strong> — você só chama a moto pelo painel, sem contratar entregador próprio.</p>
+          <ul class="aud-4">
+            <li><strong>Para quem é:</strong> Lojistas de Entre Rios de Minas (CNPJ ou CPF no piloto).</li>
+            <li><strong>O que resolve:</strong> Entregas rápidas sem parar o balcão.</li>
+            <li><strong>Quem paga o frete:</strong> R$ 10,00 até 2,5 km — a loja decide se absorve ou repassa ao cliente.</li>
+            <li><strong>Depois do cadastro:</strong> Piloto pequeno (3 a 5 lojas); aprovação em até 2 dias úteis.</li>
+          </ul>
+          <p class="hero-ctas">
+            <a class="btn btn-hero" href="cadastro.html">Cadastrar minha loja</a>
+            <a class="btn btn-dark btn-hero" href="login.html">Entrar no painel</a>
+          </p>
+        </div>
+        <div class="aud-panel" data-aud-panel="motorista" hidden>
+          <p class="lead4"><strong>Renda extra com sua moto:</strong> ganhe <strong>R$ 7,80 líquidos por corrida curta</strong> (até 2,5 km) nos horários em que estiver online.</p>
+          <ul class="aud-4">
+            <li><strong>Para quem é:</strong> Motoristas com 21+ anos, CNH A há 2 anos e curso especializado.</li>
+            <li><strong>O que resolve:</strong> Corridas e entregas locais direto no celular.</li>
+            <li><strong>Quanto ganha:</strong> R$ 7,80 líquidos por corrida curta (até 2,5 km).</li>
+            <li><strong>Depois do cadastro:</strong> Conferência em até 2 dias úteis; piloto em ativação.</li>
+          </ul>
+          <p class="hero-ctas">
+            <a class="btn btn-hero" href="cadastro-motorista.html">Quero ser motorista</a>
+            <a class="btn btn-dark btn-hero" href="login.html">Já tenho cadastro</a>
+          </p>
+        </div>
+        <p class="search-hint">Piloto pequeno com motoristas online no horário de funcionamento. Dúvidas? <a href="#como-funciona">Veja como funciona</a>.</p>
         <ul class="hero4-proof">
           <li><strong>R$ 10,00</strong><span>até 2,5 km · +R$ 2,00/km extra</span></li>
-          <li><strong>Sem conta</strong><span>peça direto, sem cadastro</span></li>
-          <li><strong>Motorista conferido</strong><span>documentos e requisitos legais checados</span></li>
+          <li><strong>Sem conta</strong><span>peça entrega direto, sem cadastro</span></li>
+          <li><strong>Paga na entrega</strong><span>Pix ou dinheiro ao motorista</span></li>
         </ul>
       </div>
       <div class="hero4-art" aria-hidden="true">
@@ -154,7 +195,7 @@
         <article class="banner-slide has-image theme-amarelo" role="group" data-bg="assets/banners/banner-5-como-funciona-2-v16.svg" aria-roledescription="banner" hidden aria-label="3 de 6: cliente como funciona 2/3">
           <p class="banner-eyebrow">Cliente, como funciona · 2 de 3</p>
           <h2>Preço fechado, sem surpresa.</h2>
-          <p>R$ 10,00 até 2,5 km + R$ 2,00 por km extra. Pagamento combinado na confirmação do pedido.</p>
+          <p>R$ 10,00 até 2,5 km + R$ 2,00 por km extra. paga ao motorista na entrega (Pix ou dinheiro) do pedido.</p>
           <a class="btn btn-dark" href="pedir.html">Ver como pedir</a>
         </article>
         <article class="banner-slide has-image theme-azul" role="group" data-bg="assets/banners/banner-6-como-funciona-3-v16.svg" aria-roledescription="banner" hidden aria-label="4 de 6: cliente como funciona 3/3">
@@ -183,37 +224,17 @@
     </div>
   </section>
 
-  <section class="wrap services" aria-label="Serviços do MotoJá">
-    <div class="sec-head"><h2>Serviços</h2><p>Cliente primeiro: entre pelo caminho mais rápido para você.</p></div>
-    <div class="services-grid">
-      <a class="service-card service-main" href="pedir.html"><strong>Pedir entrega</strong><span>Da loja até você, sem conta. Comida, mercado, farmácia e mais.</span><em>Pedir agora →</em></a>
-      <a class="service-card service-main" href="#mototaxi"><strong>Chamar mototáxi</strong><span>Você precisa ir: a moto busca você e leva até o destino.</span><em>Chamar uma moto →</em></a>
-      <a class="service-card" href="https://empresas.motoja.eaclique.com.br/cadastro.html"><strong>Para empresas</strong><span>Tem uma loja? Chame a moto pelo painel, sem entregador próprio.</span><em>Cadastrar minha loja →</em></a>
-      <a class="service-card" href="https://motorista.motoja.eaclique.com.br/cadastro-motorista.html"><strong>Para motoristas</strong><span>Ganhe por corrida e entrega, online quando quiser.</span><em>Cadastrar como motorista →</em></a>
-    </div>
-  </section>
-  <section class="wrap paths" aria-label="O que você precisa hoje">
-    <a class="path-card path-delivery" href="pedir.html?tipo=entrega">
-      <span class="path-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2L5 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-      <span class="path-txt"><strong>Pedir entrega</strong><span>Da loja até você: comida, mercado, farmácia e mais, sem sair de casa.</span><em>Pedir entrega agora →</em></span>
-    </a>
-    <a class="path-card path-ride" href="pedir.html?tipo=mototaxi">
-      <span class="path-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="17" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 17 10 9h4l4.5 8M10 9 8.6 5.5H6M14 9l-1.6-3.5H10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span class="path-txt"><strong>Chamar mototáxi</strong><span>Você precisa ir: a moto busca você e leva até o seu destino.</span><em>Chamar uma moto →</em></span>
-    </a>
-  </section>
-
-  <section id="leva-e-traz" class="section4">
+  <section id="entrega" class="section4">
     <div class="wrap">
-      <div class="sec-head"><h2>Leva e traz: a moto busca e entrega pra você</h2><p>Não precisa de loja cadastrada: diga onde buscar e onde entregar, e a moto faz o caminho. R$ 10,00 até 2,5 km + R$ 2,00 por km extra, sem cadastro.</p></div>
+      <div class="sec-head"><h2>Entrega e leva-e-traz: comprou na loja? A moto leva.</h2><p>Não tem cardápio no site — você compra na loja (ou pelo WhatsApp dela) e diz onde buscar e onde entregar. <strong>R$ 10,00 até 2,5 km</strong> (+R$ 2,00/km extra), sem cadastro e paga ao motorista na entrega.</p></div>
       <div class="leva-grid">
         <article class="leva-card"><strong>Remédio da farmácia</strong><span>Esqueceu o remédio ou não pode sair? A moto busca na farmácia e leva até a sua porta.</span></article>
         <article class="leva-card"><strong>Comida e mercado</strong><span>Pedido pronto na loja ou compra separada no mercado: a moto retira e entrega pra você.</span></article>
         <article class="leva-card"><strong>Chaves e documentos</strong><span>Chave esquecida, documento que precisa chegar hoje: vai de moto, rápido e direto.</span></article>
         <article class="leva-card"><strong>Encomendas</strong><span>Pacote, presente ou peça que precisa atravessar a cidade sem você sair de casa.</span></article>
       </div>
-      <p class="leva-cta"><a class="btn btn-hero" href="pedir.html?tipo=entrega">Pedir leva-e-traz agora</a>
-      <a class="btn btn-dark" href="leva-e-traz.html">Como funciona o leva-e-traz</a></p>
+      <p class="leva-cta"><a class="btn btn-hero" href="pedir.html?tipo=entrega">Pedir entrega agora</a>
+      <a class="btn btn-dark" href="leva-e-traz.html">Como funciona a entrega</a></p>
     </div>
   </section>
 
@@ -282,7 +303,7 @@
       </div>
       <div id="precos" class="card" style="margin-top:20px">
         <h3>Preços claros, sem surpresa</h3>
-        <p><strong>Entrega e mototáxi:</strong> R$ 10,00 até 2,5 km · acima disso, mais <strong>R$ 2,00 por km extra</strong> — 4 km = R$ 13,00, 5 km = R$ 15,00, 10 km = R$ 25,00. Contraproposta só fora da tabela: acima de 10 km ou carga especial. Pagamento combinado na confirmação do pedido. Horários conforme motoristas online no piloto.</p>
+        <p><strong>Entrega e leva-e-traz:</strong> R$ 10,00 até 2,5 km · acima disso, mais <strong>R$ 2,00 por km extra</strong> — 4 km = R$ 13,00, 5 km = R$ 15,00, 10 km = R$ 25,00. Contraproposta só fora da tabela: acima de 10 km ou carga especial. <strong>Pagamento:</strong> paga ao motorista na entrega (Pix ou dinheiro). <strong>Piloto pequeno:</strong> 3 a 5 lojas parceiras, com motoristas online no horário de funcionamento.</p>
       </div>
     </div>
   </section>
@@ -313,13 +334,13 @@
     <div class="wrap">
       <div class="band band-ride">
         <div class="band-copy">
-          <p class="band-eyebrow band-eyebrow-dark">Mototáxi</p>
-          <h2>Precisa ir pra algum lugar? Chama a moto.</h2>
-          <p>O segundo serviço do MotoJá, separado da entrega: você chama, o mototáxi busca você e leva até o destino, com preço claro antes de sair.</p>
+          <p class="band-eyebrow band-eyebrow-dark">Mototáxi · Em breve</p>
+          <h2>Mototáxi: em breve na cidade.</h2>
+          <p>O serviço de mototáxi (levar passageiro) <strong>ainda está em fase de autorização junto à Prefeitura de Entre Rios de Minas</strong>. Enquanto isso, as entregas e o leva-e-traz já funcionam normalmente.</p>
           <ul class="check-list check-dark">
-            <li><strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong></li>
+            <li><strong>R$ 10,00 até 2,5 km + R$ 2,00 por km extra</strong> (quando liberado)</li>
             <li>Motoristas aprovados após conferência de documentos e requisitos legais (21 anos, 2 anos de CNH A e curso especializado)</li>
-            <li>Pagamento combinado na confirmação</li>
+            <li>Paga ao motorista na entrega/corrida (Pix ou dinheiro)</li>
           </ul>
         </div>
         <form class="ride-quote" id="rideForm">
@@ -330,7 +351,7 @@
           <input id="rideTo" placeholder="Destino" autocomplete="off" maxlength="200">
           <div class="quote"><div>Valor da corrida<small id="rideInfo">A distância é calculada pelo servidor a partir dos endereços.</small></div><b id="ridePrice">—</b></div>
           <button class="btn btn-line btn-block" type="button" id="rideCotar">Calcular distância e valor</button>
-          <button class="btn btn-dark btn-block" type="submit">Chamar mototáxi</button>
+          <button class="btn btn-dark btn-block" type="button" disabled aria-disabled="true">Mototáxi em breve (aguarda Prefeitura)</button>
           <p class="note">Com pressa? <a href="pedir.html">Peça sem conta</a> ou <a href="login.html">entre na sua conta</a>.</p>
         </form>
       </div>
@@ -385,16 +406,16 @@
     </div>
     <div>
       <h4>Peça pelo MotoJá</h4>
-      <p><a href="#leva-e-traz">Leva e traz</a><br><a href="#mototaxi">Chamar mototáxi</a><br><a href="login.html">Entrar</a><br><a href="pedir.html">Pedir sem conta</a><br><a href="ajuda.html">Ajuda</a><br><a href="instalar.html">Instalar o app</a></p>
+      <p><a href="#entrega">Entrega e leva-e-traz</a><br><a href="#mototaxi">Mototáxi (em breve)</a><br><a href="login.html">Entrar</a><br><a href="pedir.html?tipo=entrega">Pedir sem conta</a><br><a href="ajuda.html">Ajuda</a><br><a href="instalar.html">Instalar o app</a></p>
     </div>
     <div>
       <h4>Para o seu negócio</h4>
-      <p><a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Cadastrar minha loja</a><br><a href="https://motorista.motoja.eaclique.com.br/cadastro-motorista.html">Sou motorista</a></p>
+      <p><a href="cadastro.html">Sou lojista</a><br><a href="cadastro-motorista.html">Sou motorista</a></p>
       <h4>Legal</h4>
       <p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a><br><a href="exclusao-de-dados.html">Exclusão de dados</a></p>
     </div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; paga ao motorista na entrega (Pix ou dinheiro) &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 
 <div class="exp-overlay" id="expansaoOverlay" hidden>
@@ -438,8 +459,8 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=27"></script>
-<script src="js/index.js?v=22"></script>
+<script src="app.js?v=37"></script>
+<script src="js/index.js?v=26"></script>
 
 <script src="js/index-2.js?v=22"></script>
 <script src="js/monitor.js?v=2" defer></script>

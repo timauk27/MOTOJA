@@ -1105,3 +1105,53 @@
     driverAcceptOffer: driverAcceptOffer, driverDeclineOffer: driverDeclineOffer,
     dispatchNext: dispatchNext, driverIsFresh: driverIsFresh };
 })();
+
+/* Global UI & Motion Polish (aplica em todas as páginas) */
+(function () {
+  if (typeof document === 'undefined') return;
+  function initMotion() {
+    var top = document.querySelector('header.top');
+    if (top) {
+      var onScroll = function () {
+        top.classList.toggle('is-scrolled', window.scrollY > 12);
+      };
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+    }
+    var els = document.querySelectorAll('.leva-card, .step4, .band, .social-card, .driver-strip, .faq details, main .card:not(.intro-4)');
+    if (!els.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) {
+      els.forEach(function (el) { el.classList.add('is-in'); });
+      return;
+    }
+    var delays = [0, 55, 100, 135];
+    els.forEach(function (el) {
+      if (el.closest('[hidden]')) return;
+      el.classList.add('mj-reveal');
+      var parent = el.parentElement;
+      if (parent) {
+        var idx = Array.prototype.indexOf.call(parent.children, el);
+        if (idx > 0 && idx < delays.length) {
+          el.style.transitionDelay = delays[idx] + 'ms';
+        }
+      }
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -16px 0px' });
+    els.forEach(function (el) {
+      if (el.classList.contains('mj-reveal')) io.observe(el);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMotion);
+  } else {
+    initMotion();
+  }
+})();

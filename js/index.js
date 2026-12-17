@@ -72,3 +72,55 @@
     window.location.href='pedir.html?'+q.toString();
   });
 })();
+
+(function () {
+  var tabs = document.querySelectorAll('.aud-tab');
+  var panels = document.querySelectorAll('.aud-panel');
+  if (!tabs.length || !panels.length) return;
+  function activate(target) {
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('data-aud') === target;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) {
+      var on = p.getAttribute('data-aud-panel') === target;
+      p.hidden = !on;
+    });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      activate(t.getAttribute('data-aud'));
+    });
+  });
+})();
+
+(function () {
+  var items = document.querySelectorAll('.leva-card, .step4, .band, .social-card, .driver-strip');
+  if (!items.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('is-in'); });
+    return;
+  }
+  var delays = [0, 55, 100, 135];
+  items.forEach(function (el) {
+    el.classList.add('mj-reveal');
+    var parent = el.parentElement;
+    if (parent) {
+      var idx = Array.prototype.indexOf.call(parent.children, el);
+      if (idx > 0 && idx < delays.length) {
+        el.style.transitionDelay = delays[idx] + 'ms';
+      }
+    }
+  });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+  items.forEach(function (el) { io.observe(el); });
+})();

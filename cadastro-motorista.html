@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>App do Entregador — MotoJá</title>
+<title>Cadastro do Motorista — MotoJá</title>
 <meta name="description" content="Cadastre-se como motorista do MotoJá em Entre Rios de Minas - MG. Requisitos legais: 21 anos, CNH categoria A há 2 anos e curso especializado.">
 <link rel="icon" href="assets/icons/icon-192.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=33">
+<link rel="stylesheet" href="styles.css?v=37">
 <script src="config.js?v=24"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B2A4A">
@@ -24,12 +24,12 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="https://motoja.eaclique.com.br/index.html" aria-label="MotoJá — início">
+    <a class="brand" href="index.html" aria-label="MotoJá — início">
       <svg viewBox="0 0 48 48" aria-hidden="true" class="brand-mark"><path d="M6 36 L14 14 L22 36 L26 36 L34 14 L42 36" fill="none" stroke="#FFC400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="38" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
       <span class="brand-word">Moto<span class="brand-ja">Já</span></span>
       <span class="brand-city">Entre Rios de Minas</span>
     </a>
-    <nav class="nav"><a href="https://motoja.eaclique.com.br/index.html#como-funciona">Como funciona</a><a href="https://motoja.eaclique.com.br/index.html#precos">Preços</a><a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Para empresas</a></nav>
+    <nav class="nav"><a href="index.html#como-funciona">Como funciona</a><a href="index.html#precos">Preços</a><a href="cadastro.html">Para lojistas</a><a href="cadastro-motorista.html">Para motoristas</a></nav>
     <a class="btn btn-sm" href="login.html">Entrar</a>
   </div>
 </header>
@@ -37,7 +37,16 @@
 <main class="section">
   <div class="wrap app-wrap">
     <h1>Cadastro do Motorista</h1>
-    <p class="mute">Entregas e mototáxi em Entre Rios de Minas. A aprovação passa por conferência pessoal e documental dos requisitos legais. <strong>Meta de conferência: até 2 dias úteis depois do cadastro completo</strong> — se faltar documento ou der divergência, pedimos correção e o prazo recomeça do reenvio.</p>
+    <p class="mute">Renda extra com entregas em Entre Rios de Minas. Veja quanto você ganha e como funciona o piloto antes de enviar seus documentos.</p>
+    <div class="card intro-4">
+      <h3>Quanto você ganha e como funciona o piloto</h3>
+      <ul class="aud-4">
+        <li><strong>Para quem é:</strong> Motoristas habilitados em Entre Rios de Minas (21+ anos, CNH A há 2 anos e curso especializado).</li>
+        <li><strong>O que resolve:</strong> Você recebe chamados de entrega direto no celular nos horários em que estiver online.</li>
+        <li><strong>Quanto ganha:</strong> <strong>R$ 7,80 líquidos por corrida curta</strong> (até 2,5 km, de R$ 10,00 pagos pelo cliente/loja) — pensado como <strong>renda extra</strong>.</li>
+        <li><strong>O que acontece depois:</strong> Conferência pessoal e documental em <strong>até 2 dias úteis</strong>. <strong>Aviso:</strong> o piloto pequeno (3 a 5 lojas) ainda está em fase de ativação — você será avisado assim que sua aprovação sair e as corridas começarem a tocar.</li>
+      </ul>
+    </div>
     <div class="card">
       <h3>Requisitos legais — confira antes de se cadastrar</h3>
       <p>Desde que a MP 1.360/2026 perdeu a vigência em 15 de setembro de 2026, voltaram a valer as exigências federais para motofrete e mototáxi:</p>
@@ -140,11 +149,11 @@
     <div><h4>Empresa</h4><p><a href="https://empresas.motoja.eaclique.com.br/cadastro.html">Cadastrar Empresa</a><br><a href="login.html">Entrar no painel</a></p></div>
     <div><h4>Legal</h4><p><a href="termos.html">Termos de Uso</a><br><a href="privacidade.html">Privacidade e LGPD</a></p></div>
   </div>
-  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; pagamento combinado na confirmação &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
+  <p class="small foot-legal">MotoJá — Entre Rios de Minas - MG &middot; R$ 10,00 até 2,5 km + R$ 2,00/km extra &middot; paga ao motorista na entrega (Pix ou dinheiro) &middot; <a href="termos.html">Termos</a> e <a href="privacidade.html">Privacidade</a> &middot; <a href="#" data-mj-cookies>Cookies</a></p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/supabase-js-2.120.0/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 <script src="js/captcha.js?v=1"></script>
 <script src="js/cadastro-motorista.js?v=26"></script>
 <script src="js/monitor.js?v=2" defer></script>
